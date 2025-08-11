@@ -1,9 +1,9 @@
-import { type Address, getAddress, zeroAddress } from "viem";
+import { type Address, getAddress, zeroAddress } from 'viem';
 
-import { DynamicCallAction } from "contract-abstractions";
+import { DynamicCallAction } from 'chain-abstraction';
 
-import { LIDO_PROTOCOL_ADDRESSES } from "../address";
-import { LIDO_STACKING_ABI } from "../abi";
+import { LIDO_PROTOCOL_ADDRESSES } from '../address';
+import { LIDO_STACKING_ABI } from '../abi';
 
 type ActionProps = {
   address?: string;
@@ -21,13 +21,13 @@ export class LidoSupplyAction extends DynamicCallAction {
     if (!target && params.address) {
       target = params.address;
     } else {
-      throw new Error("Unknown contract address");
+      throw new Error('Unknown contract address');
     }
 
     super({
       target: getAddress(target),
       abi: LIDO_STACKING_ABI,
-      functionName: "submit",
+      functionName: 'submit',
       value: params.amount,
       args: [params.refCode ?? zeroAddress],
     });

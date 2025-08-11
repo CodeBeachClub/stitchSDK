@@ -6,14 +6,13 @@ import {
   getAddress,
   RpcSchema,
   Transport,
-  zeroAddress,
-} from "viem";
+} from 'viem';
 
-import { DynamicCallAction } from "contract-abstractions";
+import { DynamicCallAction } from 'chain-abstraction';
 
-import { AAVE_POOL_ADDRESSES } from "../address";
-import { AAVE_POOL_ABI } from "../abi";
-import { writeContract } from "viem/actions";
+import { AAVE_POOL_ADDRESSES } from '../address';
+import { AAVE_POOL_ABI } from '../abi';
+import { writeContract } from 'viem/actions';
 
 type ActionProps = {
   address?: string;
@@ -32,13 +31,13 @@ export class AaveSupplyAction extends DynamicCallAction {
     if (!target && params.address) {
       target = params.address;
     } else {
-      throw new Error("Unknown contract address");
+      throw new Error('Unknown contract address');
     }
 
     super({
       target: getAddress(target),
       abi: AAVE_POOL_ABI,
-      functionName: "supply",
+      functionName: 'supply',
       args: [params.asset, params.amount, params.sender, params.refCode ?? 0],
     });
   }

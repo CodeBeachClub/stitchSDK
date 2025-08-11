@@ -1,8 +1,8 @@
-import { type Address, getAddress } from "viem";
+import { type Address, getAddress } from 'viem';
 
-import { DynamicCallAction } from "contract-abstractions";
+import { DynamicCallAction } from 'chain-abstraction';
 
-import { MORPHO_VAULT_ABI } from "../abi";
+import { MORPHO_VAULT_ABI } from '../abi';
 
 type ActionProps = {
   chainId: number;
@@ -17,7 +17,7 @@ export class MorphoSupplyAction extends DynamicCallAction {
     super({
       target: getAddress(params.vault),
       abi: MORPHO_VAULT_ABI,
-      functionName: "deposit",
+      functionName: 'deposit',
       args: [params.amount, params.sender],
     });
   }

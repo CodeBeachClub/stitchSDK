@@ -1,35 +1,29 @@
 import { type Address, getAddress, zeroAddress } from 'viem';
-
 import { DynamicCallAction } from 'chain-abstraction';
+import { LIDO_ADDRESSES } from '../address';
+import { LIDO_ABI } from '../abi';
 
-import { LIDO_PROTOCOL_ADDRESSES } from '../address';
-import { LIDO_STACKING_ABI } from '../abi';
-
-type ActionProps = {
-  address?: string;
+export type LidoSupplyProps = {
   chainId: number;
-
-  asset: Address;
-  amount: bigint;
-  refCode?: Address;
+  amountWei: bigint;
+  referral?: Address;
+  address?: string;
 };
 
 export class LidoSupplyAction extends DynamicCallAction {
-  constructor(params: ActionProps) {
-    let target = LIDO_PROTOCOL_ADDRESSES[params.chainId];
+  constructor(p: LidoSupplyProps) {
+    if (p.amountWei <= 0n) throw new Error('amountWei must be > 0');
 
-    if (!target && params.address) {
-      target = params.address;
-    } else {
-      throw new Error('Unknown contract address');
-    }
+    const mapped = LIDO_ADDRESSES[p.chainId as keyof typeof LIDO_ADDRESSES];
+    const target = mapped ?? p.address;
+    if (!target) throw new Error('Unknown Lido contract address');
 
     super({
       target: getAddress(target),
-      abi: LIDO_STACKING_ABI,
+      abi: LIDO_ABI,
       functionName: 'submit',
-      value: params.amount,
-      args: [params.refCode ?? zeroAddress],
+      args: [p.referral ? getAddress(p.referral) : zeroAddress],
+      value: p.amountWei,
     });
   }
 }

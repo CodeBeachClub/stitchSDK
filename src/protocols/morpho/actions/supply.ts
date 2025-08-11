@@ -1,24 +1,23 @@
 import { type Address, getAddress } from 'viem';
-
 import { DynamicCallAction } from 'chain-abstraction';
+import { MORPHO_VAULT_V2_ABI } from '../abi';
 
-import { MORPHO_VAULT_ABI } from '../abi';
-
-type ActionProps = {
-  chainId: number;
-
+export type MorphoSupplyProps = {
   vault: Address;
-  amount: bigint;
-  sender: Address;
+  assets: bigint;
+  receiver: Address;
 };
 
 export class MorphoSupplyAction extends DynamicCallAction {
-  constructor(params: ActionProps) {
+  constructor(p: MorphoSupplyProps) {
+    if (p.assets <= 0n) throw new Error('assets must be > 0');
+
     super({
-      target: getAddress(params.vault),
-      abi: MORPHO_VAULT_ABI,
+      target: getAddress(p.vault),
+      abi: MORPHO_VAULT_V2_ABI,
       functionName: 'deposit',
-      args: [params.amount, params.sender],
+      args: [p.assets, p.receiver],
+      value: 0n,
     });
   }
 }

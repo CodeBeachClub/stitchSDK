@@ -1,4 +1,4 @@
-import { arbitrum, base, mainnet, optimism, sepolia } from 'viem/chains';
+import { mainnet, sepolia, arbitrum, base, optimism } from 'viem/chains';
 
 export const AAVE_POOL_ADDRESSES: Record<number, string> = {
   [mainnet.id]: '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2',
@@ -30,4 +30,14 @@ export const AAVE_ORACLE_ADDRESSES: Record<number, string> = {
   [arbitrum.id]: '0xb56c2F0B653B2e0b10C9b928C8580Ac5Df02C7C7',
   [base.id]: '0x2Cc0Fc26eD4563A5ce5e8bdcfe1A2878676Ae156',
   [optimism.id]: '0xD81eb3728a631871a7eBBaD631b5f424909f0c77',
+};
+
+export const LIDO_ADDRESSES: Record<number, string> = {
+  [mainnet.id]: '0xae7ab96520de3a18e5e111b5eaab095312d7fe84',
+};
+
+export const MORPHO_ADDRESSES = {
+  [mainnet.id]: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
+  [arbitrum.id]: '0x6c247b1F6182318877311737BaC0844bAa518F5e',
+  [base.id]: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
 };

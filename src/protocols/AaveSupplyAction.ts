@@ -1,25 +1,51 @@
 import { Address, getAddress } from 'viem';
-import { DynamicCallAction } from 'chain-abstraction';
-import { validateAaveSupplyActionBaseProps } from '../utils';
-import { AAVE_POOL_ABI } from './abi';
+import { BatchBuilder, DynamicCallAction, MultichainContract, MultichainToken } from 'chain-abstraction';
+import { validateAaveSupplyActionBaseData } from '../utils';
 
 export type AaveSupply = {
-  pool: Address;
-  asset: Address;
+  pool: MultichainContract;
+  asset: MultichainToken;
   amount: bigint;
   onBehalfOf: Address;
   refCode?: number;
 };
 
 export class AaveSupplyAction extends DynamicCallAction {
-  constructor(p: AaveSupply) {
-    validateAaveSupplyActionBaseProps(p);
+  constructor(readonly supplyData: AaveSupply) {
+    validateAaveSupplyActionBaseData(supplyData);
     super({
-      target: getAddress(p.pool),
-      abi: AAVE_POOL_ABI,
+      target: getAddress('0x0'),
+      abi: supplyData.pool.abi,
       functionName: 'supply',
-      args: [p.asset, p.amount, p.onBehalfOf, p.refCode ?? 0],
+      args: [],
       value: 0n,
     });
+  }
+
+  async encodeCall(batch: BatchBuilder) {
+    const chainId = batch.chainId;
+
+    const poolAddress = this.supplyData.pool.addressOn(chainId);
+    if (!poolAddress) {
+      throw new Error(`Pool address not found on chain ${chainId} for AaveSupply`);
+    }
+
+    const assetAddress = this.supplyData.asset.addressOn(chainId);
+    if (!assetAddress) {
+      throw new Error(`Asset address not found on chain ${chainId} for AaveSupply`);
+    }
+
+    return [
+      {
+        to: poolAddress,
+        data: this.supplyData.pool.encodeFunctionData('supply', [
+          assetAddress,
+          this.supplyData.amount,
+          this.supplyData.onBehalfOf,
+          this.supplyData.refCode ?? 0,
+        ]),
+        value: 0n,
+      },
+    ];
   }
 }

@@ -1475,7 +1475,7 @@ export const AAVE_PROTOCOL_DATA_PROVIDER_ABI = [
   },
 ] as const;
 
-export const UI_INCENTIVE_DATA_PROVIDER_ABI = [
+export const AAVE_UI_INCENTIVE_ABI = [
   {
     inputs: [
       {

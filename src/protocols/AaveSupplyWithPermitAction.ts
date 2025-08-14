@@ -1,8 +1,7 @@
-import { DynamicCallAction } from 'chain-abstraction';
+import { BatchBuilder, DynamicCallAction } from 'chain-abstraction';
 import { getAddress, Hex } from 'viem';
 import { AaveSupply } from './AaveSupplyAction';
-import { validateAaveSupplyActionBaseProps } from '../utils';
-import { AAVE_POOL_ABI } from './abi';
+import { validateAaveSupplyActionBaseData } from 'utils';
 
 export type AaveSupplyWithPermit = AaveSupply & {
   permit: {
@@ -14,20 +13,53 @@ export type AaveSupplyWithPermit = AaveSupply & {
 };
 
 export class AaveSupplyWithPermitAction extends DynamicCallAction {
-  constructor(p: AaveSupplyWithPermit) {
-    validateAaveSupplyActionBaseProps(p);
+  constructor(readonly supplyData: AaveSupplyWithPermit) {
+    validateAaveSupplyActionBaseData(supplyData);
 
-    const permit = p.permit;
+    const permit = supplyData.permit;
     if (!permit || typeof permit.v !== 'number' || !permit.r || !permit.s) {
-      throw new Error('missing permit signature (v,r,s)');
+      throw new Error('Missing permit signature (v, r, s)');
     }
 
     super({
-      target: getAddress(p.pool),
-      abi: AAVE_POOL_ABI,
+      target: getAddress('0x0'),
+      abi: supplyData.pool.abi,
       functionName: 'supplyWithPermit',
-      args: [p.asset, p.amount, p.onBehalfOf, p.refCode ?? 0, permit.deadline, permit.v, permit.r, permit.s],
+      args: [],
       value: 0n,
     });
+  }
+
+  async encodeCall(batch: BatchBuilder) {
+    const chainId = batch.chainId;
+
+    const poolAddress = this.supplyData.pool.addressOn(chainId);
+    if (!poolAddress) {
+      throw new Error(`Pool address not found on chain ${chainId} for AaveSupplyWithPermit`);
+    }
+
+    const assetAddress = this.supplyData.asset.addressOn(chainId);
+    if (!assetAddress) {
+      throw new Error(`Asset address not found on chain ${chainId} for AaveSupplyWithPermit`);
+    }
+
+    const { deadline, v, r, s } = this.supplyData.permit;
+
+    return [
+      {
+        to: poolAddress,
+        data: this.supplyData.pool.encodeFunctionData('supplyWithPermit', [
+          assetAddress,
+          this.supplyData.amount,
+          this.supplyData.onBehalfOf,
+          this.supplyData.refCode ?? 0,
+          deadline,
+          v,
+          r,
+          s,
+        ]),
+        value: 0n,
+      },
+    ];
   }
 }

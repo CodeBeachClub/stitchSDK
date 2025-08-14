@@ -4,4 +4,4 @@ export * from './LidoSupplyAction';
 export * from './MorphoSupplyAction';
 
 export * from './abi/index';
-export * from './addresses/index';
+export * from './deployments/index';

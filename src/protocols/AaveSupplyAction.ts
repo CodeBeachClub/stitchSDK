@@ -1,4 +1,4 @@
-import { Address, getAddress } from 'viem';
+import { Address, getAddress, zeroAddress } from 'viem';
 import { BatchBuilder, DynamicCallAction, MultichainContract, MultichainToken } from 'chain-abstraction';
 import { validateAaveSupplyActionBaseData } from '../utils';
 
@@ -14,7 +14,7 @@ export class AaveSupplyAction extends DynamicCallAction {
   constructor(readonly supplyData: AaveSupply) {
     validateAaveSupplyActionBaseData(supplyData);
     super({
-      target: getAddress('0x0'),
+      target: zeroAddress,
       abi: supplyData.pool.abi,
       functionName: 'supply',
       args: [],

@@ -1,8 +1,8 @@
 import { MultichainContract, MultichainClient } from 'chain-abstraction';
-import { AAVE_ORACLE_ABI } from 'protocols/abi';
-import { AAVE_ORACLE_ADDRESSES } from 'protocols/addresses';
-import { toDeployments } from 'utils';
 import { Abi } from 'viem';
+import { AAVE_ORACLE_ABI } from '../../abi';
+import { toDeployments } from '../../../utils';
+import { AAVE_ORACLE_ADDRESSES } from '../../addresses';
 
 export class AaveOracle extends MultichainContract {
   constructor(client: MultichainClient) {

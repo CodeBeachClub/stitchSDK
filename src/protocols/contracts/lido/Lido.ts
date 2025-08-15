@@ -1,8 +1,8 @@
 import { MultichainContract, MultichainClient } from 'chain-abstraction';
-import { LIDO_ABI } from 'protocols/abi';
-import { LIDO_ADDRESSES } from 'protocols/addresses';
-import { toDeployments } from 'utils';
 import { Abi } from 'viem';
+import { LIDO_ABI } from '../../abi';
+import { toDeployments } from '../../../utils';
+import { LIDO_ADDRESSES } from '../../addresses';
 
 export class Lido extends MultichainContract {
   constructor(client: MultichainClient) {

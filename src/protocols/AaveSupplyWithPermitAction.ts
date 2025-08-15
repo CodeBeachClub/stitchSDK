@@ -1,7 +1,7 @@
 import { BatchBuilder, DynamicCallAction } from 'chain-abstraction';
-import { getAddress, Hex } from 'viem';
+import { getAddress, Hex, zeroAddress } from 'viem';
 import { AaveSupply } from './AaveSupplyAction';
-import { validateAaveSupplyActionBaseData } from 'utils';
+import { validateAaveSupplyActionBaseData } from '../utils';
 
 export type AaveSupplyWithPermit = AaveSupply & {
   permit: {
@@ -22,7 +22,7 @@ export class AaveSupplyWithPermitAction extends DynamicCallAction {
     }
 
     super({
-      target: getAddress('0x0'),
+      target: zeroAddress,
       abi: supplyData.pool.abi,
       functionName: 'supplyWithPermit',
       args: [],

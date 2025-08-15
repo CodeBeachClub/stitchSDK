@@ -1,0 +1,26 @@
+[
+  {
+    "chain": 10,
+    "paymaster": "0x23c1c8bf02493a74a244be276D84805B398B5147",
+    "accountFactory": "0x252AFD853f0fca3B2c3E6aD6616e937dCd0de260",
+    "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
+  },
+  {
+    "chain": 1,
+    "paymaster": "0x23c1c8bf02493a74a244be276D84805B398B5147",
+    "accountFactory": "0x252AFD853f0fca3B2c3E6aD6616e937dCd0de260",
+    "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
+  },
+  {
+    "chain": 8453,
+    "paymaster": "0x23c1c8bf02493a74a244be276D84805B398B5147",
+    "accountFactory": "0x252AFD853f0fca3B2c3E6aD6616e937dCd0de260",
+    "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
+  },
+  {
+    "chain": 42161,
+    "paymaster": "0x23c1c8bf02493a74a244be276D84805B398B5147",
+    "accountFactory": "0x252AFD853f0fca3B2c3E6aD6616e937dCd0de260",
+    "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
+  }
+]

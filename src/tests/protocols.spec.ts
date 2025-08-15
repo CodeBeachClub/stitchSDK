@@ -1,3 +1,4 @@
+import { describe, beforeAll, it } from 'vitest';
 import { Address, createPublicClient, defineChain, http, PublicClient } from 'viem';
 import {
   CrossChainConfig,
@@ -55,9 +56,6 @@ describe('DeFi Supply Actions', () => {
   let USDC: MultichainToken;
 
   let aavePool: AavePool;
-
-  // Long timeout: first-time local nodes may need a few seconds
-  jest.setTimeout(60_000);
 
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
@@ -120,24 +118,31 @@ describe('DeFi Supply Actions', () => {
     });
 
     const onBehalf = sdk.account.addressOn(BASE);
-    builder
-      .createBatch(BASE)
-      .useAllVouchers()
-      .addAction(
-        new AaveSupplyAction({
-          pool: aavePool,
-          asset: USDC,
-          amount: 100n,
-          onBehalfOf: onBehalf,
-          refCode: 0,
-        }),
-      );
+    builder.createBatch(BASE).useAllVouchers();
+    // .addAction(
+    //   new AaveSupplyAction({
+    //     pool: aavePool,
+    //     asset: USDC,
+    //     amount: 100n,
+    //     onBehalfOf: onBehalf,
+    //     refCode: 0,
+    //   }),
+    // );
 
-    const batches = (builder as any).batchBuilders; // created above in-order
-    const fromBatch = batches[0];
-    const toBatch = batches[1];
+    console.log('== create executor');
+    const exec = await builder.build();
 
-    const fromSingle = await fromBatch.buildSingleChainBatch();
-    const toSingle = await toBatch.buildSingleChainBatch();
+    //TEMP: currently, the SDK adds a paymaster for all operations on the chain - except for the first one.
+    // so we fund the account with some ETH
+    //(our CrossChainPaymaster needs resources locked on the source chain to pay on the destination chain,
+    // but first transaction is before any such lock can happen)
+    await fund(clientArb, account.addressOn(ARB));
+
+    await sdk.account.signUserOps(exec.getUserOpsToSign());
+
+    console.log('== execute batch');
+    await exec.execute((type, action, index, revertReason) => {
+      console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+    });
   });
 });

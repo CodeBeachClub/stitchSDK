@@ -1,8 +1,8 @@
 import { MultichainContract, MultichainClient } from 'chain-abstraction';
-import { AAVE_POOL_ABI } from 'protocols/abi';
-import { AAVE_POOL_ADDRESSES } from 'protocols/addresses';
-import { toDeployments } from 'utils';
 import { Abi } from 'viem';
+import { toDeployments } from '../../../utils';
+import { AAVE_POOL_ABI } from '../../abi';
+import { AAVE_POOL_ADDRESSES } from '../../addresses';
 
 export class AavePool extends MultichainContract {
   constructor(client: MultichainClient) {

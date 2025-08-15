@@ -1,8 +1,8 @@
 import { MultichainContract, MultichainClient } from 'chain-abstraction';
-import { MORPHO_ABI } from 'protocols/abi';
-import { MORPHO_ADDRESSES } from 'protocols/addresses';
-import { toDeployments } from 'utils';
 import { Abi } from 'viem';
+import { MORPHO_ABI } from '../../abi';
+import { toDeployments } from '../../../utils';
+import { MORPHO_ADDRESSES } from '../../addresses';
 
 export class Morpho extends MultichainContract {
   constructor(client: MultichainClient) {

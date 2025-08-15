@@ -1,8 +1,8 @@
 import { MultichainContract, MultichainClient } from 'chain-abstraction';
-import { AAVE_UI_INCENTIVE_ABI } from 'protocols/abi';
-import { AAVE_UI_INCENTIVE_DATA_PROVIDER_ADDRESSES } from 'protocols/addresses';
-import { toDeployments } from 'utils';
 import { Abi } from 'viem';
+import { AAVE_UI_INCENTIVE_ABI } from '../../abi';
+import { AAVE_UI_INCENTIVE_DATA_PROVIDER_ADDRESSES } from '../../addresses';
+import { toDeployments } from '../../../utils';
 
 export class AaveUiIncentiveDataProvider extends MultichainContract {
   constructor(client: MultichainClient) {

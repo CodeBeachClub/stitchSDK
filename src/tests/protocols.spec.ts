@@ -1,6 +1,7 @@
-import { describe, beforeAll, it } from 'vitest';
-import { Address, createPublicClient, defineChain, http, PublicClient } from 'viem';
+import { describe, beforeAll, it, expect } from 'vitest';
+import { Address, createPublicClient, defineChain, http, maxUint256, parseAbiItem, PublicClient } from 'viem';
 import {
+  ApproveAction,
   CrossChainConfig,
   CrossChainSdk,
   debugSetTokenAmount,
@@ -23,7 +24,6 @@ const asAddr = (s: string) => s as Address;
 // Deployment (produced by docker compose)
 const deploymentFile = './deployment/deployment.json';
 
-// Chain IDs
 const ARB = BigInt(arbitrum.id);
 const BASE = BigInt(base.id);
 
@@ -56,6 +56,10 @@ describe('DeFi Supply Actions', () => {
   let USDC: MultichainToken;
 
   let aavePool: AavePool;
+
+  const aaveSupplyEventAbi = parseAbiItem(
+    'event Supply(address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint16 indexed referralCode)',
+  );
 
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
@@ -106,43 +110,97 @@ describe('DeFi Supply Actions', () => {
     await fund(arbClientWrapper, account.addressOn(ARB));
 
     // Give the account some USDC notionally
-    await debugSetTokenAmount(arbClientWrapper, USDC, account, 150n);
+    await debugSetTokenAmount(arbClientWrapper, USDC, account, 100000n);
   });
 
-  it('AaveSupplyAction', async () => {
-    const builder = sdk.createBuilder();
+  describe('AaveSupplyAction', () => {
+    it('deposit', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ARB);
+      const supplyAmount = 100n;
 
-    builder.createBatch(ARB).addVoucherRequest({
-      tokens: [{ token: USDC, amount: 100n }],
-      destinationChainId: BASE,
+      builder
+        .createBatch(ARB)
+        .addAction(new ApproveAction({ token: USDC, spender: aavePool.addressOn(ARB), value: maxUint256 }))
+        .addAction(
+          new AaveSupplyAction({
+            pool: aavePool,
+            asset: USDC,
+            amount: supplyAmount,
+            onBehalfOf: onBehalf,
+            refCode: 0,
+          }),
+        );
+
+      const exec = await builder.build();
+
+      //TEMP: currently, the SDK adds a paymaster for all operations on the chain - except for the first one.
+      // so we fund the account with some ETH
+      //(our CrossChainPaymaster needs resources locked on the source chain to pay on the destination chain,
+      // but first transaction is before any such lock can happen)
+      // await fund(clientArb, account.addressOn(ARB));
+
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute(() => {});
+
+      const logs = await clientArb.getLogs({
+        address: aavePool.addressOn(ARB),
+        event: aaveSupplyEventAbi,
+        fromBlock: BigInt(await clientArb.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { reserve, onBehalfOf, referralCode, user, amount } = logs[0].args;
+      expect(reserve).to.be.equal(USDC.addressOn(ARB));
+      expect(onBehalfOf).to.be.equal(onBehalf);
+      expect(referralCode).to.be.equal(0);
+      expect(user).to.be.equal(onBehalf);
+      expect(amount).to.be.equal(supplyAmount);
     });
 
-    const onBehalf = sdk.account.addressOn(BASE);
-    builder.createBatch(BASE).useAllVouchers();
-    // .addAction(
-    //   new AaveSupplyAction({
-    //     pool: aavePool,
-    //     asset: USDC,
-    //     amount: 100n,
-    //     onBehalfOf: onBehalf,
-    //     refCode: 0,
-    //   }),
-    // );
+    it('cross-chain + deposit', async () => {
+      const builder = sdk.createBuilder();
 
-    console.log('== create executor');
-    const exec = await builder.build();
+      const supplyAmount = 123n;
 
-    //TEMP: currently, the SDK adds a paymaster for all operations on the chain - except for the first one.
-    // so we fund the account with some ETH
-    //(our CrossChainPaymaster needs resources locked on the source chain to pay on the destination chain,
-    // but first transaction is before any such lock can happen)
-    await fund(clientArb, account.addressOn(ARB));
+      builder.createBatch(ARB).addVoucherRequest({
+        tokens: [{ token: USDC, amount: supplyAmount }],
+        destinationChainId: BASE,
+      });
 
-    await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const onBehalf = sdk.account.addressOn(BASE);
 
-    console.log('== execute batch');
-    await exec.execute((type, action, index, revertReason) => {
-      console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      builder
+        .createBatch(BASE)
+        .useAllVouchers()
+        .addAction(new ApproveAction({ token: USDC, spender: aavePool.addressOn(BASE), value: maxUint256 }))
+        .addAction(
+          new AaveSupplyAction({
+            pool: aavePool,
+            asset: USDC,
+            amount: supplyAmount,
+            onBehalfOf: onBehalf,
+            refCode: 0,
+          }),
+        );
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute(() => {});
+
+      const logs = await clientBase.getLogs({
+        address: aavePool.addressOn(BASE),
+        event: aaveSupplyEventAbi,
+        fromBlock: BigInt(await clientBase.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { reserve, onBehalfOf, referralCode, user, amount } = logs[0].args;
+      expect(reserve).to.be.equal(USDC.addressOn(BASE));
+      expect(onBehalfOf).to.be.equal(onBehalf);
+      expect(referralCode).to.be.equal(0);
+      expect(user).to.be.equal(onBehalf);
+      expect(amount).to.be.equal(supplyAmount);
     });
   });
 });

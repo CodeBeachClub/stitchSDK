@@ -14,7 +14,7 @@ export class LidoSupplyAction extends DynamicCallAction {
     }
 
     super({
-      target: getAddress('0x0'),
+      target: zeroAddress,
       abi: supplyData.lido.abi,
       functionName: 'submit',
       args: [],

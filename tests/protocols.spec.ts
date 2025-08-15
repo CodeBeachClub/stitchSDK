@@ -1,5 +1,14 @@
 import { describe, beforeAll, it, expect } from 'vitest';
-import { Address, createPublicClient, defineChain, http, maxUint256, parseAbiItem, PublicClient } from 'viem';
+import {
+  Address,
+  createPublicClient,
+  defineChain,
+  http,
+  maxUint256,
+  parseAbiItem,
+  PublicClient,
+  zeroAddress,
+} from 'viem';
 import {
   ApproveAction,
   CrossChainConfig,
@@ -17,21 +26,24 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { entryPoint08Abi, entryPoint08Address, EntryPointVersion } from 'viem/account-abstraction';
 import { toSimpleSmartAccount } from 'permissionless/accounts';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
-import { AavePool, AaveSupplyAction } from '../protocols';
+import { AavePool, AaveSupplyAction, Lido, LidoSupplyAction, MorphoSupplyAction } from '../src';
 
 const asAddr = (s: string) => s as Address;
 
 // Deployment (produced by docker compose)
 const deploymentFile = './deployment/deployment.json';
 
+const ETH = BigInt(mainnet.id);
 const ARB = BigInt(arbitrum.id);
 const BASE = BigInt(base.id);
 
+const paymasterEth: Address = getDeployment(deploymentFile, mainnet.id).paymaster;
 const paymasterArb: Address = getDeployment(deploymentFile, arbitrum.id).paymaster;
 const paymasterBase: Address = getDeployment(deploymentFile, base.id).paymaster;
 const accountFactoryAddress: Address = getDeployment(deploymentFile, arbitrum.id).accountFactory;
 
 // Local bundler RPCs
+const urlEth = 'http://localhost:3000';
 const urlArb = 'http://localhost:3001';
 const urlBase = 'http://localhost:3002';
 
@@ -51,19 +63,21 @@ const entryPoint = {
 describe('DeFi Supply Actions', () => {
   let sdk: CrossChainSdk;
   let account: MultiChainSmartAccount;
+  let clientEth: PublicClient;
   let clientArb: PublicClient;
   let clientBase: PublicClient;
   let USDC: MultichainToken;
 
   let aavePool: AavePool;
-
-  const aaveSupplyEventAbi = parseAbiItem(
-    'event Supply(address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint16 indexed referralCode)',
-  );
+  let lido: Lido;
 
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
 
+    const ethLocal = defineChain({
+      ...mainnet,
+      rpcUrls: { public: { http: [urlEth] }, default: { http: [urlEth] } },
+    });
     const arbLocal = defineChain({
       ...arbitrum,
       rpcUrls: { public: { http: [urlArb] }, default: { http: [urlArb] } },
@@ -73,29 +87,34 @@ describe('DeFi Supply Actions', () => {
       rpcUrls: { public: { http: [urlBase] }, default: { http: [urlBase] } },
     });
 
+    clientEth = createPublicClient({ chain: ethLocal, transport: http(urlEth) }) as any;
     clientArb = createPublicClient({ chain: arbLocal, transport: http(urlArb) }) as any;
     clientBase = createPublicClient({ chain: baseLocal, transport: http(urlBase) }) as any;
 
-    const multichain = new MultichainClient([clientArb, clientBase]);
+    const multichain = new MultichainClient([clientEth, clientArb, clientBase]);
 
     USDC = new MultichainToken(multichain, USDC_ADDRESSES);
 
     aavePool = new AavePool(multichain);
+    lido = new Lido(multichain);
 
     const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
+    await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, USDC, 1_000_000n);
     await debugMintAndDeposit(clientArb, paymasterArb, providerEOA, USDC, 1_000_000n);
     await debugMintAndDeposit(clientBase, paymasterBase, providerEOA, USDC, 1_000_000n);
 
     account = new MultiChainSmartAccount(owner);
     account.addAccounts([
-      await toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
-    ]);
-    account.addAccounts([
-      await toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
+      ...(await Promise.all([
+        toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
+        toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
+        toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
+      ])),
     ]);
 
     const config: CrossChainConfig = {
       chains: [
+        { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth },
         { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb },
         { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase },
       ],
@@ -106,14 +125,28 @@ describe('DeFi Supply Actions', () => {
     sdk = new CrossChainSdk(account, config);
 
     // TEMP: fund the source chain account with a bit of ETH for the first op
+    const ethClientWrapper = sdk.config.chains.on(ETH);
     const arbClientWrapper = sdk.config.chains.on(ARB);
-    await fund(arbClientWrapper, account.addressOn(ARB));
+    const baseClientWrapper = sdk.config.chains.on(BASE);
+    await Promise.all([
+      fund(ethClientWrapper, account.addressOn(ETH)),
+      fund(arbClientWrapper, account.addressOn(ARB)),
+      fund(baseClientWrapper, account.addressOn(BASE)),
+    ]);
 
     // Give the account some USDC notionally
-    await debugSetTokenAmount(arbClientWrapper, USDC, account, 100000n);
+    await Promise.all([
+      debugSetTokenAmount(ethClientWrapper, USDC, account, 1000000n),
+      debugSetTokenAmount(arbClientWrapper, USDC, account, 1000000n),
+      debugSetTokenAmount(baseClientWrapper, USDC, account, 1000000n),
+    ]);
   });
 
   describe('AaveSupplyAction', () => {
+    const aaveSupplyEventAbi = parseAbiItem(
+      'event Supply(address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint16 indexed referralCode)',
+    );
+
     it('deposit', async () => {
       const builder = sdk.createBuilder();
       const onBehalf = sdk.account.addressOn(ARB);
@@ -186,7 +219,9 @@ describe('DeFi Supply Actions', () => {
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
-      await exec.execute(() => {});
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
 
       const logs = await clientBase.getLogs({
         address: aavePool.addressOn(BASE),
@@ -201,6 +236,132 @@ describe('DeFi Supply Actions', () => {
       expect(referralCode).to.be.equal(0);
       expect(user).to.be.equal(onBehalf);
       expect(amount).to.be.equal(supplyAmount);
+    });
+  });
+
+  describe('MorphoSupplyAction', () => {
+    const usdcVaultBase = '0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61';
+    const usdcVaultEth = '0xdd0f28e19C1780eb6396170735D45153D261490d';
+
+    const morphoDepositEventAbi = parseAbiItem(
+      'event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)',
+    );
+
+    it('deposit', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(BASE);
+      const supplyAmount = 200000n;
+
+      builder
+        .createBatch(BASE)
+        .addAction(new ApproveAction({ token: USDC, spender: usdcVaultBase, value: maxUint256 }))
+        .addAction(
+          new MorphoSupplyAction({
+            vault: usdcVaultBase,
+            assets: supplyAmount,
+            receiver: onBehalf,
+          }),
+        );
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientBase.getLogs({
+        address: usdcVaultBase,
+        event: morphoDepositEventAbi,
+        fromBlock: BigInt(await clientBase.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { sender, owner, assets, shares } = logs[0].args;
+      expect(sender).to.be.equal(onBehalf);
+      expect(owner).to.be.equal(onBehalf);
+      expect(shares).to.be.gt(0);
+      expect(assets).to.be.equal(supplyAmount);
+    });
+
+    it('cross-chain + deposit', async () => {
+      const builder = sdk.createBuilder();
+
+      const supplyAmount = 400001n;
+
+      builder.createBatch(ARB).addVoucherRequest({
+        tokens: [{ token: USDC, amount: supplyAmount }],
+        destinationChainId: ETH,
+      });
+
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      builder
+        .createBatch(ETH)
+        .useAllVouchers()
+        .addAction(new ApproveAction({ token: USDC, spender: usdcVaultEth, value: maxUint256 }))
+        .addAction(
+          new MorphoSupplyAction({
+            vault: usdcVaultEth,
+            assets: supplyAmount,
+            receiver: onBehalf,
+          }),
+        );
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: usdcVaultEth,
+        event: morphoDepositEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { sender, owner, assets, shares } = logs[0].args;
+      expect(sender).to.be.equal(onBehalf);
+      expect(owner).to.be.equal(onBehalf);
+      expect(shares).to.be.gt(0);
+      expect(assets).to.be.equal(supplyAmount);
+    });
+  });
+
+  describe('LidoSupplyAction', () => {
+    const lidoSubmitEventAbi = parseAbiItem(
+      'event Submitted(address indexed sender, uint256 amount, address referral)',
+    );
+
+    it('deposit', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+      const supplyAmount = 344444332n;
+
+      builder.createBatch(ETH).addAction(
+        new LidoSupplyAction({
+          lido,
+          amountWei: supplyAmount,
+        }),
+      );
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: lido.addressOn(ETH),
+        event: lidoSubmitEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { sender, amount, referral } = logs[0].args;
+      expect(sender).to.be.equal(onBehalf);
+      expect(amount).to.be.equal(supplyAmount);
+      expect(referral).to.be.equal(zeroAddress);
     });
   });
 });

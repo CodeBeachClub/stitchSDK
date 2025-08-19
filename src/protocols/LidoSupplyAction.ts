@@ -1,5 +1,5 @@
 import { type Address, getAddress, zeroAddress } from 'viem';
-import { BatchBuilder, DynamicCallAction, MultichainContract } from 'chain-abstraction';
+import {BaseAction, BatchBuilder, MultichainContract} from 'chain-abstraction';
 
 export type LidoSupply = {
   lido: MultichainContract;
@@ -7,19 +7,11 @@ export type LidoSupply = {
   referral?: Address;
 };
 
-export class LidoSupplyAction extends DynamicCallAction {
+export class LidoSupplyAction implements BaseAction {
   constructor(readonly supplyData: LidoSupply) {
     if (supplyData.amountWei <= 0n) {
       throw new Error('amountWei must be > 0');
     }
-
-    super({
-      target: zeroAddress,
-      abi: supplyData.lido.abi,
-      functionName: 'submit',
-      args: [],
-      value: 0n,
-    });
   }
 
   async encodeCall(batch: BatchBuilder) {
@@ -34,6 +26,7 @@ export class LidoSupplyAction extends DynamicCallAction {
       {
         to: lidoAddress,
         data: this.supplyData.lido.encodeFunctionData('submit', [
+            // optional
           this.supplyData.referral ? getAddress(this.supplyData.referral) : zeroAddress,
         ]),
         value: this.supplyData.amountWei,

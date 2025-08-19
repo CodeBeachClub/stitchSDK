@@ -1,7 +1,7 @@
-import {BaseAction, BatchBuilder, DynamicCallAction} from 'chain-abstraction';
-import { getAddress, Hex, zeroAddress } from 'viem';
+import {BaseAction, BatchBuilder} from 'chain-abstraction';
+import { Hex } from 'viem';
 import { AaveSupply } from './AaveSupplyAction';
-import { validateAaveSupplyActionBaseData } from '../utils';
+import {validateAaveSupplyActionBaseData} from "../utils";
 
 export type AaveSupplyWithPermit = AaveSupply & {
   permit: {

@@ -1,1 +1,1 @@
-export * from './Lido';
+export * from './MultichainLido';

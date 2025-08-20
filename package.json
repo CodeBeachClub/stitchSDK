@@ -15,7 +15,10 @@
     "dockers-config": "yarn yarnca dockers config",
     "dockers-stop": "yarn yarnca dockers-stop",
     "dockers-up": "yarn yarnca dockers-up",
-    "yarnca": "DEPLOYMENT=$PWD/deployment yarn --cwd node_modules/chain-abstraction"
+    "yarnca": "DEPLOYMENT=$PWD/deployment yarn --cwd node_modules/chain-abstraction",
+    "build": "node esbuild.config.js",
+    "build:watch": "tsc --watch --skipLibCheck",
+    "prepublishOnly": "yarn build"
   },
   "repository": {
     "type": "git",
@@ -31,6 +34,7 @@
     "@types/node": "^24.2.1",
     "@typescript-eslint/eslint-plugin": "^8.39.1",
     "@typescript-eslint/parser": "^8.39.1",
+    "esbuild": "^0.25.9",
     "eslint": "^9.33.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",

@@ -1,3 +1,5 @@
+import {Abi} from "viem";
+
 export const AAVE_POOL_ABI = [
   {
     inputs: [
@@ -1222,7 +1224,7 @@ export const AAVE_POOL_ABI = [
     stateMutability: 'nonpayable',
     type: 'function',
   },
-] as const;
+] as Abi;
 
 export const AAVE_PROTOCOL_DATA_PROVIDER_ABI = [
   {
@@ -1473,7 +1475,7 @@ export const AAVE_PROTOCOL_DATA_PROVIDER_ABI = [
     stateMutability: 'view',
     type: 'function',
   },
-] as const;
+] as Abi;
 
 export const AAVE_UI_INCENTIVE_ABI = [
   {
@@ -2108,7 +2110,7 @@ export const AAVE_UI_INCENTIVE_ABI = [
     stateMutability: 'view',
     type: 'function',
   },
-] as const;
+] as Abi;
 
 export const AAVE_ORACLE_ABI = [
   {
@@ -2250,4 +2252,4 @@ export const AAVE_ORACLE_ABI = [
     stateMutability: 'nonpayable',
     type: 'function',
   },
-] as const;
+] as Abi;

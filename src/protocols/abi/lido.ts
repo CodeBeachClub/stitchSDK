@@ -1,3 +1,5 @@
+import {Abi} from "viem";
+
 export const LIDO_ABI = [
   {
     constant: false,
@@ -872,4 +874,4 @@ export const LIDO_ABI = [
     name: 'ContractVersionSet',
     type: 'event',
   },
-] as const;
+] as Abi;

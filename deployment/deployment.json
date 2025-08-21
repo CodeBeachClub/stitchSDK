@@ -1,26 +1,34 @@
 [
   {
-    "chain": 10,
-    "paymaster": "0x23c1c8bf02493a74a244be276D84805B398B5147",
-    "accountFactory": "0x252AFD853f0fca3B2c3E6aD6616e937dCd0de260",
+    "chainId": 10,
+    "nodeUrl": "http://localhost:8503",
+    "bundlerUrl": "http://localhost:3003",
+    "paymaster": "0x541922547bA1911eBcfff2bD4D4d3f0A4C0d6ab5",
+    "accountFactory": "0xA778Ec8829817967caA30562dC91032f2F4e6B51",
     "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
   },
   {
-    "chain": 1,
-    "paymaster": "0x23c1c8bf02493a74a244be276D84805B398B5147",
-    "accountFactory": "0x252AFD853f0fca3B2c3E6aD6616e937dCd0de260",
+    "chainId": 8453,
+    "nodeUrl": "http://localhost:8502",
+    "bundlerUrl": "http://localhost:3002",
+    "paymaster": "0x541922547bA1911eBcfff2bD4D4d3f0A4C0d6ab5",
+    "accountFactory": "0xA778Ec8829817967caA30562dC91032f2F4e6B51",
     "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
   },
   {
-    "chain": 8453,
-    "paymaster": "0x23c1c8bf02493a74a244be276D84805B398B5147",
-    "accountFactory": "0x252AFD853f0fca3B2c3E6aD6616e937dCd0de260",
+    "chainId": 1,
+    "nodeUrl": "http://localhost:8500",
+    "bundlerUrl": "http://localhost:3000",
+    "paymaster": "0x541922547bA1911eBcfff2bD4D4d3f0A4C0d6ab5",
+    "accountFactory": "0xA778Ec8829817967caA30562dC91032f2F4e6B51",
     "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
   },
   {
-    "chain": 42161,
-    "paymaster": "0x23c1c8bf02493a74a244be276D84805B398B5147",
-    "accountFactory": "0x252AFD853f0fca3B2c3E6aD6616e937dCd0de260",
+    "chainId": 42161,
+    "nodeUrl": "http://localhost:8501",
+    "bundlerUrl": "http://localhost:3001",
+    "paymaster": "0x541922547bA1911eBcfff2bD4D4d3f0A4C0d6ab5",
+    "accountFactory": "0xA778Ec8829817967caA30562dC91032f2F4e6B51",
     "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
   }
 ]

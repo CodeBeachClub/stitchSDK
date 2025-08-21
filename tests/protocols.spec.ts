@@ -26,7 +26,17 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { entryPoint08Abi, entryPoint08Address, EntryPointVersion } from 'viem/account-abstraction';
 import { toSimpleSmartAccount } from 'permissionless/accounts';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
-import { AavePool, AaveSupplyAction, Lido, LidoSupplyAction, MorphoSupplyAction } from '../src';
+
+import {
+  AavePool,
+  AaveSupplyAction,
+  EigenSupplyAction,
+  Lido,
+  LidoSupplyAction,
+  MorphoSupplyAction
+} from '../src';
+
+import { EIGEN_LAYER_ADDRESSES } from '../src/protocols/addresses';
 
 const asAddr = (s: string) => s as Address;
 
@@ -362,6 +372,65 @@ describe('DeFi Supply Actions', () => {
       expect(sender).to.be.equal(onBehalf);
       expect(amount).to.be.equal(supplyAmount);
       expect(referral).to.be.equal(zeroAddress);
+    });
+  });
+
+  describe('EigenSupplyAction', () => {
+    const strategyManagerAddress = EIGEN_LAYER_ADDRESSES[mainnet.id] as Address;
+    const strategyAddress = '0x752c665ae29bf52f3a162a944ae26882d03321e3';
+    const usdcAddress = USDC_ADDRESSES.find(([chainId, _]) => chainId === BigInt(mainnet.id))?.[1];
+
+    if (!usdcAddress) {
+      throw new Error('Address for mainnet not found');
+    }
+
+    const eigenDepositEventAbi = parseAbiItem(
+      'event Deposit(address staker, address strategy, uint256 shares)',
+    );
+
+    it('deposit', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+      const supplyAmount = 200000n;
+
+      builder
+        .createBatch(ETH)
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: strategyManagerAddress,
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new EigenSupplyAction({
+            strategy: strategyAddress,
+            token: usdcAddress,
+            assets: supplyAmount,
+          }),
+        );
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: strategyManagerAddress,
+        event: eigenDepositEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      if (logs.length === 0) {
+        throw new Error('No Deposit events found. Transaction may have failed or event was not emitted.');
+      }
+
+      const { staker, strategy, shares } = logs[0].args;
+      expect(staker?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(strategy?.toLowerCase()).to.be.equal(strategyAddress.toLowerCase());
+      expect(shares).to.be.gt(0);
     });
   });
 });

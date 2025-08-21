@@ -41,3 +41,7 @@ export const MORPHO_ADDRESSES = {
   [arbitrum.id]: '0x6c247b1F6182318877311737BaC0844bAa518F5e',
   [base.id]: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb',
 };
+
+export const EIGEN_LAYER_ADDRESSES = {
+  [mainnet.id]: '0x858646372CC42E1A627fcE94aa7A7033e7CF075A',
+};

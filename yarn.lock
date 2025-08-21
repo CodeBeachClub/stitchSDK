@@ -787,9 +787,9 @@ chai@^5.2.0:
     loupe "^3.1.0"
     pathval "^2.0.0"
 
-chain-abstraction@./chain-abstraction-v1.0.0-20250811.193422.tgz:
-  version "1.0.0-20250811.193422"
-  resolved "./chain-abstraction-v1.0.0-20250811.193422.tgz#edd35a1ef590fd2c45f4996cb0833617c373f307"
+chain-abstraction@./chain-abstraction-v1.0.0-20250820.182812.tgz:
+  version "1.0.0-20250820.182812"
+  resolved "./chain-abstraction-v1.0.0-20250820.182812.tgz#9ffdfcb2b5e421aed0e10d03c2b915d0fced0285"
   dependencies:
     "@account-abstraction/contracts" "^0.8.0"
     viem "^2.30.0"

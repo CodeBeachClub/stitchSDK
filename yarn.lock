@@ -1190,13 +1190,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chain-abstraction@file:./chain-abstraction-v1.0.0-20250811.193422.tgz::locator=conexa-sdk%40workspace%3A.":
-  version: 1.0.0-20250811.193422
-  resolution: "chain-abstraction@file:./chain-abstraction-v1.0.0-20250811.193422.tgz#./chain-abstraction-v1.0.0-20250811.193422.tgz::hash=5affa2&locator=conexa-sdk%40workspace%3A."
+"chain-abstraction@file:./chain-abstraction-v1.0.0-20250821.234731.tgz::locator=conexa-sdk%40workspace%3A.":
+  version: 1.0.0-20250821.234731
+  resolution: "chain-abstraction@file:./chain-abstraction-v1.0.0-20250821.234731.tgz#./chain-abstraction-v1.0.0-20250821.234731.tgz::hash=45c3ce&locator=conexa-sdk%40workspace%3A."
   dependencies:
     "@account-abstraction/contracts": "npm:^0.8.0"
     viem: "npm:^2.30.0"
-  checksum: 10c0/58482d6d96a5f621ee9ffa92bda36c66b414c8fcebbb6a67108bfd0a9c7a6ecbe5ec247799972545b51ddfc46e530f65228edd0c721ffbb1fb0fe41d1635971a
+  bin:
+    ca-dockers: ./docker/ca-dockers
+  checksum: 10c0/bac43ad7062fd1b140ce7f97cd4f6a59a32d52b5328e6a7ac657918cb26573d86b74f91f3d11e3e74da8cff29331b15a37bc4edab7777366d05fc328b49fe9b1
   languageName: node
   linkType: hard
 
@@ -1254,7 +1256,7 @@ __metadata:
     "@types/node": "npm:^24.2.1"
     "@typescript-eslint/eslint-plugin": "npm:^8.39.1"
     "@typescript-eslint/parser": "npm:^8.39.1"
-    chain-abstraction: ./chain-abstraction-v1.0.0-20250811.193422.tgz
+    chain-abstraction: ./chain-abstraction-v1.0.0-20250821.234731.tgz
     dotenv: "npm:^17.2.1"
     eslint: "npm:^9.33.0"
     eslint-config-prettier: "npm:^10.1.8"

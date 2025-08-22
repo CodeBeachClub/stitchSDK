@@ -10,19 +10,19 @@
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
-    "runall": "yarn dockers-run; yarn main; yarn dockers-stop",
-    "dockers-run": "yarn yarnca dockers-run",
-    "dockers-config": "yarn yarnca dockers config",
-    "dockers-stop": "yarn yarnca dockers-stop",
-    "dockers-up": "yarn yarnca dockers-up",
-    "yarnca": "DEPLOYMENT=$PWD/deployment yarn --cwd node_modules/chain-abstraction"
+    "runall": "yarn dockers-run; yarn main; yarn dockers-down",
+    "dockers-run": "ca-dockers run --rm wait-for-all",
+    "dockers-config": "ca-dockers config",
+    "dockers-down": "ca-dockers down",
+    "dockers-up": "ca-dockers up",
+    "yarnca": " source .env && yarn --cwd node_modules/chain-abstraction"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/OfirOrg/sdk.git"
   },
   "dependencies": {
-    "chain-abstraction": "./chain-abstraction-v1.0.0-20250811.193422.tgz",
+    "chain-abstraction": "./chain-abstraction-v1.0.0-20250821.234731.tgz",
     "dotenv": "^17.2.1",
     "permissionless": "^0.2.54",
     "viem": "^2.30.3"

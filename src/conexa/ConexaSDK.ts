@@ -11,7 +11,9 @@ import {
   SupplyActionData,
   SupportedProtocol,
   ProtocolInfo,
-  SUPPORTED_PROTOCOLS
+  SUPPORTED_PROTOCOLS,
+  ExecutionGraph,
+  ExecutionGraphNode
 } from '../types';
 
 import { MultiChainSmartAccount } from 'chain-abstraction';
@@ -109,12 +111,80 @@ export class ConexaSDK {
   }
 
   // Execution methods
-  public getExecutionGraph(): string {
-    const inputCount = this.inputManager.getAssetCount();
-    const outputCount = this.outputManager.getAssetCount();
-    const actionCount = this.actionManager.getActionCount();
+  public getExecutionGraph(): ExecutionGraph | string {
+    const inputs = this.getInputs();
+    const outputs = this.getOutput();
 
-    return `Execution Graph: ${inputCount} inputs, ${outputCount} outputs, ${actionCount} actions`;
+    if (inputs.length === 0 || outputs.length === 0) {
+      const inputCount = this.inputManager.getAssetCount();
+      const outputCount = this.outputManager.getAssetCount();
+      const actionCount = this.actionManager.getActionCount();
+      return `Execution Graph: ${inputCount} inputs, ${outputCount} outputs, ${actionCount} actions`;
+    }
+
+    // For now, we only support single output asset
+    const outputAsset = outputs[0];
+    
+    // Create the root output node
+    const executionGraph: ExecutionGraph = {
+      type: 'output',
+      protocol: outputAsset.protocol,
+      protocolAddress: outputAsset.protocolAddress || '',
+      tokenAddress: outputAsset.tokenAddress || '',
+      chainId: outputAsset.chainId,
+      amount: outputAsset.amount,
+      children: []
+    };
+
+    // Group inputs by chainId for bridge detection
+    const inputsByChain = new Map<number, InputAsset[]>();
+    inputs.forEach(input => {
+      if (!inputsByChain.has(input.chainId)) {
+        inputsByChain.set(input.chainId, []);
+      }
+      inputsByChain.get(input.chainId)!.push(input);
+    });
+
+    // Process each input and create appropriate nodes
+    inputs.forEach(input => {
+      // Check if this input is on the same chain as output (direct input)
+      if (input.chainId === outputAsset.chainId && 
+          input.address && 
+          outputAsset.tokenAddress && 
+          input.address === outputAsset.tokenAddress) {
+        // Direct input - same chain and token
+        executionGraph.children.push({
+          type: 'input',
+          chainId: input.chainId,
+          address: input.address,
+          amount: input.amount
+        });
+      } else {
+        // Cross-chain input - needs bridge
+        executionGraph.children.push({
+          type: 'bridge',
+          fromChainId: input.chainId,
+          toChainId: outputAsset.chainId,
+          children: [{
+            type: 'input',
+            chainId: input.chainId,
+            address: input.address || '',
+            amount: input.amount
+          }]
+        });
+      }
+    });
+
+    return executionGraph;
+  }
+
+  // Get execution graph as JSON string for display
+  public getExecutionGraphString(): string {
+    const graph = this.getExecutionGraph();
+    if (typeof graph === 'string') {
+      return graph;
+    }
+    return JSON.stringify(graph, null, 2);
   }
 
   public async execute(callback?: Function): Promise<string> {

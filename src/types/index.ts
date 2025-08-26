@@ -51,3 +51,27 @@ export type SupplyActionData =
   | LidoSupply 
   | MorphoSupply
   | EigenSupply;
+
+// Execution Graph types
+export interface ExecutionGraphNode {
+  type: 'input' | 'bridge' | 'output';
+  chainId?: number;
+  address?: string;
+  amount?: string | bigint;
+  protocol?: string;
+  protocolAddress?: string;
+  tokenAddress?: string;
+  fromChainId?: number;
+  toChainId?: number;
+  children?: ExecutionGraphNode[];
+}
+
+export interface ExecutionGraph {
+  type: 'output';
+  protocol: string;
+  protocolAddress: string;
+  tokenAddress: string;
+  chainId: number;
+  amount: bigint;
+  children: ExecutionGraphNode[];
+}

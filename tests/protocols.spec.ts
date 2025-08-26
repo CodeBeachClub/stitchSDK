@@ -33,7 +33,7 @@ import {
   EigenSupplyAction,
   Lido,
   LidoSupplyAction,
-  MorphoSupplyAction
+  MorphoSupplyAction,
 } from '../src';
 
 import { EIGEN_LAYER_ADDRESSES } from '../src/protocols/addresses';

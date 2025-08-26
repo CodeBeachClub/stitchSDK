@@ -5,7 +5,7 @@
     "pretty": true,
     "resolveJsonModule": true,
     "sourceMap": true,
-    "target": "esnext",
+    "target": "es2020",
     "outDir": "./dist",
     "baseUrl": "./src",
     "experimentalDecorators": true,
@@ -13,7 +13,8 @@
     "esModuleInterop": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "noEmitOnError": false
+    "noEmitOnError": false,
+    "useDefineForClassFields": true
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "src/**/*.spec.ts"]

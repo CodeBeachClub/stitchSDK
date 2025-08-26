@@ -125,103 +125,110 @@ export class ExecutionEngine {
   }
 
   private isCrossChainOperation(inputAssets: any[], outputAsset: any): boolean {
-    // Check if input and output are on different chains
-    const inputChainId = inputAssets[0]?.chainId;
+    // Check if any input asset is on a different chain than output
     const outputChainId = outputAsset.chainId;
     
-    return inputChainId !== outputChainId;
+    return inputAssets.some(asset => asset.chainId !== outputChainId);
   }
 
   private async executeCrossChain(
-    inputAssets: any[], 
-    outputAsset: any, 
-    actions: SupplyAction[], 
+    inputAssets: any[],
+    outputAsset: any,
+    actions: SupplyAction[],
     callback?: Function
   ): Promise<string> {
     console.log('Executing cross-chain operation...');
     console.log('Input assets:', inputAssets);
     console.log('Output asset:', outputAsset);
     console.log('Actions:', actions.map(action => action.constructor.name));
-    
+
     // Check if crossChainSdk is available
     if (!this.crossChainSdk) {
       throw new Error('CrossChainSdk not available for cross-chain operation');
     }
-    
+
     try {
       const actionResults = [];
       const builder = this.crossChainSdk.createBuilder();
-      
-      // Step 1: Create voucher request on source chain
-      const sourceChainId = BigInt(inputAssets[0].chainId);
-      //const sourceBatch = builder.createBatch(sourceChainId);
 
-      // Create proper MultichainToken objects for voucher request
-      //const { MultichainToken } = require('chain-abstraction');
+      // Step 1: Group input assets by chainId and create voucher requests for each source chain
+      const assetsByChain = new Map<number, any[]>();
       
-              const tokens = inputAssets.map(asset => {
+      // Group assets by their chainId
+      inputAssets.forEach(asset => {
+        const chainId = asset.chainId;
+        if (!assetsByChain.has(chainId)) {
+          assetsByChain.set(chainId, []);
+        }
+        assetsByChain.get(chainId)!.push(asset);
+      });
+
+      console.log('Assets grouped by chain:', Object.fromEntries(assetsByChain));
+
+      // Create voucher requests for each source chain
+      for (const [sourceChainId, assets] of assetsByChain) {
+        console.log(`Creating voucher request for chain ${sourceChainId} with ${assets.length} assets`);
+        
+        const tokens = assets.map(asset => {
           console.log('Processing asset for voucher request:', {
             chainId: asset.chainId,
             address: asset.address,
             amount: asset.amount,
             decimals: asset.decimals
           });
-        
-        // Validate that asset has a valid address
-        if (!asset.address) {
-          throw new Error(`Asset on chain ${asset.chainId} has no address. Cannot create voucher request for native assets.`);
-        }
-        
-        // Create addresses array for MultichainToken constructor
-        // For cross-chain operations, we need BOTH source and destination chain addresses
-        const addresses: Array<[bigint, Address]> = [
-          [BigInt(asset.chainId), asset.address as Address], // Source chain
-          [BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address] // Destination chain
-        ];
-        
-                  console.log('Created addresses array for cross-chain MultichainToken:', addresses);
-        
-        // Create a real MultichainToken instance
-        if (!this.multichainClient) {
-          throw new Error('MultichainClient not set. Call setMultichainClient() first.');
-        }
-        
-                  console.log('Creating MultichainToken with addresses:', addresses);
-          const token = new MultichainToken(this.multichainClient, addresses);
-          
-          console.log('MultichainToken created successfully');
-        
-        return {
-          token,
-          amount: BigInt(asset.amount)
-        };
-      });
-      
-      builder.createBatch(sourceChainId).addVoucherRequest({
-        tokens,
-        destinationChainId: BigInt(outputAsset.chainId)
-      });;
 
-      // Add voucher request for cross-chain transfer
-      /*sourceBatch.addVoucherRequest({
-        tokens,
-        destinationChainId: BigInt(outputAsset.chainId)
-      });*/
-      
-              console.log(`Voucher request created on chain ${sourceChainId}`);
-      
+          // Validate that asset has a valid address
+          if (!asset.address) {
+            throw new Error(`Asset on chain ${asset.chainId} has no address. Cannot create voucher request for native assets.`);
+          }
+
+          // Create addresses array for MultichainToken constructor
+          // For cross-chain operations, we need BOTH source and destination chain addresses
+          const addresses: Array<[bigint, Address]> = [
+            [BigInt(asset.chainId), asset.address as Address], // Source chain
+            [BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address] // Destination chain
+          ];
+
+          console.log('Created addresses array for cross-chain MultichainToken:', addresses);
+
+          // Create a real MultichainToken instance
+          if (!this.multichainClient) {
+            throw new Error('MultichainClient not set. Call setMultichainClient() first.');
+          }
+
+          console.log('Creating MultichainToken with addresses:', addresses);
+          const token = new MultichainToken(this.multichainClient, addresses);
+
+          console.log('MultichainToken created successfully');
+
+          return {
+            token,
+            amount: BigInt(asset.amount)
+          };
+        });
+
+        // Create batch for this source chain and add voucher request
+        const sourceBatch = builder.createBatch(BigInt(sourceChainId));
+        sourceBatch.addVoucherRequest({
+          tokens,
+          destinationChainId: BigInt(outputAsset.chainId)
+        });
+
+        console.log(`Voucher request created on chain ${sourceChainId}`);
+      }
+
       // Step 2: Create actions on destination chain
       const destChainId = BigInt(outputAsset.chainId);
       const destBatch = builder.createBatch(destChainId);
-      
-      // Use vouchers from source chain
+
+      // Use vouchers from all source chains
       destBatch.useAllVouchers();
-      
+
       // Add actions on destination chain
       for (const action of actions) {
         try {
           console.log('Processing action:', action.constructor.name);
-          
+
           // Add approve action if needed
           if (this.needsApproval(action)) {
             console.log('Adding ApproveAction...');
@@ -229,7 +236,7 @@ export class ExecutionEngine {
             destBatch.addAction(approveAction);
             console.log('ApproveAction added successfully');
           }
-          
+
           // Add the main action
           console.log('Adding main action...');
           console.log('Action details:', {
@@ -239,17 +246,17 @@ export class ExecutionEngine {
             args: (action as any).args,
             value: (action as any).value
           });
-          
+
           destBatch.addAction(action);
           console.log('Main action added successfully');
-          
+
           actionResults.push({
             actionType: action.constructor.name,
             status: 'pending',
             timestamp: new Date().toISOString()
           });
-                    } catch (error) {
-              console.log('Error processing action:', error);
+        } catch (error) {
+          console.log('Error processing action:', error);
           actionResults.push({
             actionType: action.constructor.name,
             status: 'error',
@@ -258,32 +265,32 @@ export class ExecutionEngine {
           });
         }
       }
-      
+
       // Build and execute cross-chain operation
       console.log('Building cross-chain operation...');
       const exec = await builder.build();
       console.log('Cross-chain operation built successfully');
-      
+
       console.log('Signing user operations...');
       await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
       console.log('User operations signed successfully');
-      
+
       console.log('Executing cross-chain operation...');
       await exec.execute(callback as ExecCallback || (() => {}));
       console.log('Cross-chain operation executed successfully');
-      
+
       this.executionDump = JSON.stringify({
         timestamp: new Date().toISOString(),
         status: 'completed',
         actions: actionResults,
-        sourceChainId: sourceChainId.toString(),
+        sourceChains: Array.from(assetsByChain.keys()),
         destinationChainId: destChainId.toString(),
         type: 'cross-chain'
       });
-      
+
       if (callback) callback();
       return "Cross-chain operation completed successfully";
-      
+
     } catch (error) {
       this.executionDump = JSON.stringify({
         timestamp: new Date().toISOString(),

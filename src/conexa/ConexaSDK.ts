@@ -23,9 +23,6 @@ import { AccountFactory, CrossChainSdkFactory, ClientFactory } from './factories
 
 /* Only for local testing
 import { PAYMASTER_ADDRESSES } from './config';
-
-import { MorphoSupplyAction } from '../protocols';
-
 const asAddr = (s: string) => s as Address;
 */
 
@@ -50,8 +47,8 @@ export class ConexaSDK {
   }
 
   private async initialize(owner: LocalAccount): Promise<void> {
-    // Create account
-    this.account = await AccountFactory.createMultiChainAccount(owner);
+    // Create account (without adding individual chain accounts yet)
+    this.account = AccountFactory.createMultiChainAccount(owner);
 
     // Create multichain client
     this.multichainClient = CrossChainSdkFactory.createMultichainClient();
@@ -60,43 +57,6 @@ export class ConexaSDK {
     const clients = ClientFactory.createAllClients();
     const config = CrossChainSdkFactory.createConfig(clients);
     this.crossChainSdk = new CrossChainSdk(this.account, config);
-
-    // Only for local testing
-    /*
-    const ETH = BigInt(mainnet.id);
-    const ARB = BigInt(arbitrum.id);
-    const BASE = BigInt(base.id);
-
-    const USDC_ADDRESSES: Array<[bigint, Address]> = [
-      [BigInt(mainnet.id), asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48')],
-      [BigInt(arbitrum.id), asAddr('0xaf88d065e77c8cC2239327C5EDb3A432268e5831')],
-      [BigInt(base.id), asAddr('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')],
-      [BigInt(optimism.id), asAddr('0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85')],
-    ];
-
-    const ethClientWrapper = this.crossChainSdk.config.chains.on(ETH);
-    const arbClientWrapper = this.crossChainSdk.config.chains.on(ARB);
-    const baseClientWrapper = this.crossChainSdk.config.chains.on(BASE);
-
-    await Promise.all([
-      fund(ethClientWrapper, this.account.addressOn(ETH)),
-      fund(arbClientWrapper, this.account.addressOn(ARB)),
-      fund(baseClientWrapper, this.account.addressOn(BASE)),
-    ]);
-
-    const USDC = new MultichainToken(this.multichainClient, USDC_ADDRESSES);
-
-    const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
-    await debugMintAndDeposit(clients[mainnet.id], PAYMASTER_ADDRESSES[mainnet.id], providerEOA, USDC, 1_000_000n);
-    await debugMintAndDeposit(clients[arbitrum.id], PAYMASTER_ADDRESSES[arbitrum.id], providerEOA, USDC, 1_000_000n);
-    await debugMintAndDeposit(clients[base.id], PAYMASTER_ADDRESSES[base.id], providerEOA, USDC, 1_000_000n);
-
-    // Give the account some USDC notionally
-    await Promise.all([
-      debugSetTokenAmount(ethClientWrapper, USDC, this.account, 1000000n),
-      debugSetTokenAmount(arbClientWrapper, USDC, this.account, 1000000n),
-      debugSetTokenAmount(baseClientWrapper, USDC, this.account, 1000000n),
-    ]);*/
 
     // Set CrossChainSdk in ExecutionEngine
     this.executionEngine.setCrossChainSdk(this.crossChainSdk);
@@ -158,6 +118,59 @@ export class ConexaSDK {
   }
 
   public async execute(callback?: Function): Promise<string> {
+    // Check if individual chain accounts need to be added
+    if (!this.account.accounts || this.account.accounts.size === 0) {
+      console.log('Adding individual chain accounts to MultiChainSmartAccount...');
+      try {
+        const chainAccounts = await AccountFactory.createChainAccounts(this.account.owner);
+        this.account.addAccounts(chainAccounts);
+        console.log(`Successfully added ${chainAccounts.length} chain accounts`);
+      } catch (error) {
+        console.log('Error adding chain accounts:', error);
+        throw new Error(`Failed to add chain accounts: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
+    } else {
+      console.log('Chain accounts already exist, skipping addition...');
+    }
+
+    // Only for local testing    
+    /*const ETH = BigInt(mainnet.id);
+    const ARB = BigInt(arbitrum.id);
+    const BASE = BigInt(base.id);
+
+    const USDC_ADDRESSES: Array<[bigint, Address]> = [
+      [BigInt(mainnet.id), asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48')],
+      [BigInt(arbitrum.id), asAddr('0xaf88d065e77c8cC2239327C5EDb3A432268e5831')],
+      [BigInt(base.id), asAddr('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')],
+      [BigInt(optimism.id), asAddr('0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85')],
+    ];
+
+    const ethClientWrapper = this.crossChainSdk.config.chains.on(ETH);
+    const arbClientWrapper = this.crossChainSdk.config.chains.on(ARB);
+    const baseClientWrapper = this.crossChainSdk.config.chains.on(BASE);
+
+    await Promise.all([
+      fund(ethClientWrapper, this.account.addressOn(ETH)),
+      fund(arbClientWrapper, this.account.addressOn(ARB)),
+      fund(baseClientWrapper, this.account.addressOn(BASE)),
+    ]);
+
+    const USDC = new MultichainToken(this.multichainClient, USDC_ADDRESSES);
+
+    const clients = ClientFactory.createAllClients();
+
+    const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
+    await debugMintAndDeposit(clients[mainnet.id], PAYMASTER_ADDRESSES[mainnet.id], providerEOA, USDC, 1_000_000n);
+    await debugMintAndDeposit(clients[arbitrum.id], PAYMASTER_ADDRESSES[arbitrum.id], providerEOA, USDC, 1_000_000n);
+    await debugMintAndDeposit(clients[base.id], PAYMASTER_ADDRESSES[base.id], providerEOA, USDC, 1_000_000n);
+
+    // Give the account some USDC notionally
+    await Promise.all([
+      debugSetTokenAmount(ethClientWrapper, USDC, this.account, 1000000n),
+      debugSetTokenAmount(arbClientWrapper, USDC, this.account, 1000000n),
+      debugSetTokenAmount(baseClientWrapper, USDC, this.account, 1000000n),
+    ]);*/
+
     const inputs = this.getInputs();
     const outputs = this.getOutput();
 

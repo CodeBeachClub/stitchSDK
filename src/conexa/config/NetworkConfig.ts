@@ -1,6 +1,10 @@
 import { Address } from 'viem';
 import { mainnet, arbitrum, base, optimism } from 'viem/chains';
-import { getDeployment } from 'chain-abstraction/dist/src/deployments/DeploymentFile';
+import { 
+  getPaymasterAddress, 
+  getAccountFactoryAddress, 
+  getBundlerUrl 
+} from './DeploymentConfig';
 
 export const SUPPORTED_CHAINS = {
   ETH: mainnet.id,
@@ -11,34 +15,18 @@ export const SUPPORTED_CHAINS = {
 
 export type SupportedChainId = typeof mainnet.id | typeof arbitrum.id | typeof base.id | typeof optimism.id;
 
-// Try different possible paths for deployment file
-const findDeploymentFile = () => {
-  const possiblePaths = [
-    './deployment/deployment.json',
-    '../deployment/deployment.json',
-    '../../deployment/deployment.json',
-    './src/deployment/deployment.json'
-  ];
-  
-  // For now, return the most likely path
-  // In production, you might want to check if file exists
-  return possiblePaths[0];
-};
-
-export const DEPLOYMENT_FILE = findDeploymentFile();
-
 export const PAYMASTER_ADDRESSES: Record<SupportedChainId, Address> = {
-  [mainnet.id]: getDeployment(DEPLOYMENT_FILE, mainnet.id).paymaster,
-  [arbitrum.id]: getDeployment(DEPLOYMENT_FILE, arbitrum.id).paymaster,
-  [base.id]: getDeployment(DEPLOYMENT_FILE, base.id).paymaster,
-  [optimism.id]: getDeployment(DEPLOYMENT_FILE, optimism.id).paymaster,
+  [mainnet.id]: getPaymasterAddress(mainnet.id),
+  [arbitrum.id]: getPaymasterAddress(arbitrum.id),
+  [base.id]: getPaymasterAddress(base.id),
+  [optimism.id]: getPaymasterAddress(optimism.id),
 } as const;
 
-export const ACCOUNT_FACTORY_ADDRESS = getDeployment(DEPLOYMENT_FILE, arbitrum.id).accountFactory;
+export const ACCOUNT_FACTORY_ADDRESS = getAccountFactoryAddress(arbitrum.id);
 
 export const BUNDLER_URLS: Record<SupportedChainId, string> = {
-  [mainnet.id]: 'http://localhost:3000',
-  [arbitrum.id]: 'http://localhost:3001',
-  [base.id]: 'http://localhost:3002',
-  [optimism.id]: 'http://localhost:3003',
+  [mainnet.id]: getBundlerUrl(mainnet.id),
+  [arbitrum.id]: getBundlerUrl(arbitrum.id),
+  [base.id]: getBundlerUrl(base.id),
+  [optimism.id]: getBundlerUrl(optimism.id),
 } as const;

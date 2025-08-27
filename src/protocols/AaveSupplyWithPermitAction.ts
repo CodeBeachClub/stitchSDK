@@ -1,7 +1,7 @@
-import { BatchBuilder, DynamicCallAction } from 'chain-abstraction';
-import { getAddress, Hex, zeroAddress } from 'viem';
+import {BaseAction, BatchBuilder} from 'chain-abstraction';
+import { Hex } from 'viem';
 import { AaveSupply } from './AaveSupplyAction';
-import { validateAaveSupplyActionBaseData } from '../utils';
+import {validateAaveSupplyActionBaseData} from "../utils";
 
 export type AaveSupplyWithPermit = AaveSupply & {
   permit: {
@@ -12,22 +12,14 @@ export type AaveSupplyWithPermit = AaveSupply & {
   };
 };
 
-export class AaveSupplyWithPermitAction extends DynamicCallAction {
+export class AaveSupplyWithPermitAction implements BaseAction {
   constructor(readonly supplyData: AaveSupplyWithPermit) {
     validateAaveSupplyActionBaseData(supplyData);
 
     const permit = supplyData.permit;
-    if (!permit || typeof permit.v !== 'number' || !permit.r || !permit.s) {
+    if (!permit || !permit.r || !permit.s) {
       throw new Error('Missing permit signature (v, r, s)');
     }
-
-    super({
-      target: zeroAddress,
-      abi: supplyData.pool.abi,
-      functionName: 'supplyWithPermit',
-      args: [],
-      value: 0n,
-    });
   }
 
   async encodeCall(batch: BatchBuilder) {

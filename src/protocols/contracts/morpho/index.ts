@@ -1,1 +1,1 @@
-export * from './Morpho';
+export * from './MultichainMorpho';

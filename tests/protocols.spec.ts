@@ -28,10 +28,10 @@ import { toSimpleSmartAccount } from 'permissionless/accounts';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
 import {
-  AavePool,
+  MultichainAavePool,
   AaveSupplyAction,
   EigenSupplyAction,
-  Lido,
+  MultichainLido,
   LidoSupplyAction,
   MorphoSupplyAction,
 } from '../src';
@@ -78,8 +78,8 @@ describe('DeFi Supply Actions', () => {
   let clientBase: PublicClient;
   let USDC: MultichainToken;
 
-  let aavePool: AavePool;
-  let lido: Lido;
+  let aavePool: MultichainAavePool;
+  let lido: MultichainLido;
 
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
@@ -105,8 +105,8 @@ describe('DeFi Supply Actions', () => {
 
     USDC = new MultichainToken(multichain, USDC_ADDRESSES);
 
-    aavePool = new AavePool(multichain);
-    lido = new Lido(multichain);
+    aavePool = new MultichainAavePool(multichain);
+    lido = new MultichainLido(multichain);
 
     const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
     await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, USDC, 1_000_000n);

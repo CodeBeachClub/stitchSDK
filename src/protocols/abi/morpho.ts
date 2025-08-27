@@ -1,3 +1,5 @@
+import {Abi} from "viem";
+
 export const MORPHO_ABI = [
   {
     inputs: [{ internalType: 'address', name: 'newOwner', type: 'address' }],
@@ -860,7 +862,7 @@ export const MORPHO_ABI = [
     stateMutability: 'nonpayable',
     type: 'function',
   },
-] as const;
+] as Abi;
 
 export const MORPHO_VAULT_V2_ABI = [
   {
@@ -2255,4 +2257,4 @@ export const MORPHO_VAULT_V2_ABI = [
     stateMutability: 'view',
     type: 'function',
   },
-] as const;
+] as Abi;

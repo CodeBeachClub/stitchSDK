@@ -2,7 +2,6 @@ import { Address, maxUint256 } from 'viem';
 import { SupplyAction } from '../types';
 import { 
   CrossChainSdk, 
-  BatchBuilder, 
   ApproveAction, 
   MultichainToken,
   MultichainClient,
@@ -50,12 +49,12 @@ export class ExecutionEngine {
       const isCrossChain = this.isCrossChainOperation(inputAssets, outputAsset);
       
       if (isCrossChain) {
-        console.log(`🌐 Cross-chain operation detected: ${inputAssets[0]?.chainId} → ${outputAsset.chainId}`);
+        console.log(`Cross-chain operation detected: ${inputAssets[0]?.chainId} → ${outputAsset.chainId}`);
         return await this.executeCrossChain(inputAssets, outputAsset, actions, callback);
       }
       
       // Single chain execution
-      console.log(`🚀 Executing actions on chain: ${chainId}`);
+      console.log(`Executing actions on chain: ${chainId}`);
       
       // Create builder and add actions
       const builder = this.crossChainSdk.createBuilder();
@@ -332,10 +331,7 @@ export class ExecutionEngine {
     }
     
     console.log('Token and spender addresses for cross-chain approval:', { tokenAddress, spenderAddress });
-    
-    // Import ApproveAction from chain-abstraction
-    const { ApproveAction, MultichainToken } = require('chain-abstraction');
-    
+        
     // Create a proper MultichainToken for the destination chain
     // This is what ApproveAction expects
     const token = new MultichainToken(this.multichainClient!, addresses);

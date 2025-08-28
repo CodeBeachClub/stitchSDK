@@ -2,7 +2,8 @@
   "name": "conexa-sdk",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "dist/index.js",
+  "types": "dist/types/index.d.ts",
   "author": "",
   "license": "ISC",
   "type": "module",
@@ -16,7 +17,7 @@
     "dockers-stop": "yarn yarnca dockers-stop",
     "dockers-up": "yarn yarnca dockers-up",
     "yarnca": "DEPLOYMENT=$PWD/deployment yarn --cwd node_modules/chain-abstraction",
-    "build": "node esbuild.config.js",
+    "build": "node esbuild.config.js && tsc --emitDeclarationOnly --declaration --noEmitOnError",
     "build:watch": "tsc --watch --skipLibCheck",
     "prepublishOnly": "yarn build"
   },
@@ -25,7 +26,7 @@
     "url": "git+https://github.com/OfirOrg/sdk.git"
   },
   "dependencies": {
-    "chain-abstraction": "./chain-abstraction-v1.0.0-20250821.234731.tgz",
+    "chain-abstraction": "./deps/chain-abstraction-v1.0.0-20250821.234731.tgz",
     "dotenv": "^17.2.1",
     "permissionless": "^0.2.54",
     "viem": "^2.30.3"
@@ -43,6 +44,16 @@
     "typescript": "^5.9.2",
     "typescript-eslint-parser": "^22.0.0",
     "vitest": "^3.2.4"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./ConexaSDK": {
+      "types": "./dist/types/conexa/ConexaSDK.d.ts",
+      "default": "./dist/ConexaSDK.js"
+    }
   },
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
 }

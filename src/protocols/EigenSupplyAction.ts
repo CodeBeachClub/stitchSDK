@@ -1,6 +1,5 @@
 import { type Address } from 'viem';
-import { mainnet } from 'viem/chains';
-import { DynamicCallAction, BatchBuilder } from 'chain-abstraction';
+import { DynamicCallAction } from 'chain-abstraction';
 
 import { EIGEN_LAYER_ABI } from './abi';
 import { EIGEN_LAYER_ADDRESSES } from './addresses';

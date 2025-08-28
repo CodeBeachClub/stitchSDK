@@ -18,8 +18,10 @@ export * from './Protocols';
 export interface InputAsset {
   chainId: number;
   address: string | null; // null for native asset
-  amount: string;
+  amount: bigint;
   decimals: number; // default 18
+  symbol: string;
+  price: number;
 }
 
 export interface OutputAsset {
@@ -29,6 +31,10 @@ export interface OutputAsset {
   chainId: number;
   amount: bigint;
   decimals: number; // default 18
+  symbol: string;
+  price: number;
+  apy: number;
+  tvl: number;
 }
 
 export interface ProtocolAction {
@@ -55,15 +61,19 @@ export type SupplyActionData =
 // Execution Graph types
 export interface ExecutionGraphNode {
   type: 'input' | 'bridge' | 'output';
+  id?: number;
+  parentId?: number;
   chainId?: number;
   address?: string;
   amount?: string | bigint;
+  decimals?: number;
+  symbol?: string;
+  price?: number;
   protocol?: string;
   protocolAddress?: string;
   tokenAddress?: string;
   fromChainId?: number;
   toChainId?: number;
-  children?: ExecutionGraphNode[];
 }
 
 export interface ExecutionGraph {
@@ -73,5 +83,8 @@ export interface ExecutionGraph {
   tokenAddress: string;
   chainId: number;
   amount: bigint;
-  children: ExecutionGraphNode[];
+  id: number;
+  symbol: string;
+  apy?: number;
+  tvl?: number;
 }

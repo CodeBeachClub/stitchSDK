@@ -1,4 +1,4 @@
-import { LocalAccount, Address } from 'viem';
+import { LocalAccount } from 'viem';
 import { toSimpleSmartAccount } from 'permissionless/accounts';
 import { MultiChainSmartAccount } from 'chain-abstraction';
 import { getEntryPointAddress, getAccountFactoryAddress } from '../config/DeploymentConfig';

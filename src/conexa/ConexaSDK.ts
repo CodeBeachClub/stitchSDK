@@ -111,7 +111,7 @@ export class ConexaSDK {
   }
 
   // Execution methods
-  public getExecutionGraph(): ExecutionGraph | string {
+  public getExecutionGraph(): (ExecutionGraph | ExecutionGraphNode)[] | string {
     const inputs = this.getInputs();
     const outputs = this.getOutput();
 
@@ -125,16 +125,22 @@ export class ConexaSDK {
     // For now, we only support single output asset
     const outputAsset = outputs[0];
     
-    // Create the root output node
-    const executionGraph: ExecutionGraph = {
+    const executionGraph: (ExecutionGraph | ExecutionGraphNode)[] = [];
+    
+    // Create the root output node with id = 1
+    const outputNode: ExecutionGraph = {
       type: 'output',
       protocol: outputAsset.protocol,
       protocolAddress: outputAsset.protocolAddress || '',
       tokenAddress: outputAsset.tokenAddress || '',
       chainId: outputAsset.chainId,
       amount: outputAsset.amount,
-      children: []
+      id: 1,
+      symbol: outputAsset.symbol,
+      apy: outputAsset.apy,
+      tvl: outputAsset.tvl,
     };
+    executionGraph.push(outputNode);
 
     // Group inputs by chainId for bridge detection
     const inputsByChain = new Map<number, InputAsset[]>();
@@ -145,6 +151,8 @@ export class ConexaSDK {
       inputsByChain.get(input.chainId)!.push(input);
     });
 
+    let nextId = 2; // Start from 2 since output has id = 1
+
     // Process each input and create appropriate nodes
     inputs.forEach(input => {
       // Check if this input is on the same chain as output (direct input)
@@ -153,25 +161,46 @@ export class ConexaSDK {
           outputAsset.tokenAddress && 
           input.address === outputAsset.tokenAddress) {
         // Direct input - same chain and token
-        executionGraph.children.push({
+        executionGraph.push({
           type: 'input',
+          id: nextId,
+          parentId: 1, // Direct connection to output
           chainId: input.chainId,
           address: input.address,
-          amount: input.amount
+          amount: input.amount,
+          decimals: input.decimals,
+          symbol: input.symbol,
+          price: input.price
         });
+        nextId++;
       } else {
         // Cross-chain input - needs bridge
-        executionGraph.children.push({
+        const bridgeId = nextId;
+        executionGraph.push({
           type: 'bridge',
+          id: bridgeId,
+          parentId: 1, // Bridge connects to output
           fromChainId: input.chainId,
           toChainId: outputAsset.chainId,
-          children: [{
-            type: 'input',
-            chainId: input.chainId,
-            address: input.address || '',
-            amount: input.amount
-          }]
+          decimals: outputAsset.decimals, // decimals from destination chain
+          symbol: outputAsset.symbol,
+          price: outputAsset.price // price from destination chain
         });
+        nextId++;
+
+        // Add input node under the bridge
+        executionGraph.push({
+          type: 'input',
+          id: nextId,
+          parentId: bridgeId, // Input connects to bridge
+          chainId: input.chainId,
+          address: input.address || '',
+          amount: input.amount,
+          decimals: input.decimals,
+          symbol: input.symbol,
+          price: input.price
+        });
+        nextId++;
       }
     });
 

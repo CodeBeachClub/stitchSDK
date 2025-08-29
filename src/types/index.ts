@@ -85,6 +85,7 @@ export interface ExecutionGraph {
   amount: bigint;
   id: number;
   symbol: string;
+  decimals: number;
   apy?: number;
   tvl?: number;
 }

@@ -23,10 +23,9 @@ import { ActionManager } from './ActionManager';
 import { ExecutionEngine } from './ExecutionEngine';
 import { AccountFactory, CrossChainSdkFactory, ClientFactory } from './factories';
 
-/* Only for local testing
+/* Only for local testing */
 import { PAYMASTER_ADDRESSES } from './config';
 const asAddr = (s: string) => s as Address;
-*/
 
 export class ConexaSDK {
   private account!: MultiChainSmartAccount;
@@ -137,6 +136,7 @@ export class ConexaSDK {
       amount: outputAsset.amount,
       id: 1,
       symbol: outputAsset.symbol,
+      decimals: outputAsset.decimals,
       apy: outputAsset.apy,
       tvl: outputAsset.tvl,
     };
@@ -159,7 +159,7 @@ export class ConexaSDK {
       if (input.chainId === outputAsset.chainId && 
           input.address && 
           outputAsset.tokenAddress && 
-          input.address === outputAsset.tokenAddress) {
+          input.address.toLowerCase() === outputAsset.tokenAddress.toLowerCase()) {
         // Direct input - same chain and token
         executionGraph.push({
           type: 'input',
@@ -182,6 +182,8 @@ export class ConexaSDK {
           parentId: 1, // Bridge connects to output
           fromChainId: input.chainId,
           toChainId: outputAsset.chainId,
+          address: outputAsset.tokenAddress || '',
+          amount: outputAsset.amount,
           decimals: outputAsset.decimals, // decimals from destination chain
           symbol: outputAsset.symbol,
           price: outputAsset.price // price from destination chain
@@ -233,7 +235,7 @@ export class ConexaSDK {
     }
 
     // Only for local testing    
-    /*const ETH = BigInt(mainnet.id);
+    const ETH = BigInt(mainnet.id);
     const ARB = BigInt(arbitrum.id);
     const BASE = BigInt(base.id);
 
@@ -268,7 +270,7 @@ export class ConexaSDK {
       debugSetTokenAmount(ethClientWrapper, USDC, this.account, 1000000n),
       debugSetTokenAmount(arbClientWrapper, USDC, this.account, 1000000n),
       debugSetTokenAmount(baseClientWrapper, USDC, this.account, 1000000n),
-    ]);*/
+    ]);
 
     const inputs = this.getInputs();
     const outputs = this.getOutput();

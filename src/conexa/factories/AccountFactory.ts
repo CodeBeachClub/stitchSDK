@@ -7,10 +7,10 @@ import { ClientFactory } from './ClientFactory';
 import { mainnet, arbitrum, base, optimism } from 'viem/chains';
 
 export class AccountFactory {
-  static createMultiChainAccount(owner: LocalAccount): MultiChainSmartAccount {
+  static createMultiChainAccount(owner: LocalAccount, accounts: any[]): MultiChainSmartAccount {
     // Simply create and return the MultiChainSmartAccount
     // Accounts will be added later in ConexaSDK.execute if needed
-    return new MultiChainSmartAccount(owner);
+    return new MultiChainSmartAccount(owner, accounts);
   }
 
   // Helper method to create individual chain accounts (used in ConexaSDK.execute)

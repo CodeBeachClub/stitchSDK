@@ -1,34 +1,44 @@
 import { type Address } from 'viem';
-import { DynamicCallAction } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, MultichainToken } from 'chain-abstraction';
 
-import { EIGEN_LAYER_ABI } from './abi';
 import { EIGEN_LAYER_ADDRESSES } from './addresses';
 
 type ValidChainId = keyof typeof EIGEN_LAYER_ADDRESSES;
 
 export type EigenSupply = {
-  strategy: Address;
-  token: Address;
+  strategyManager: MultichainContract;
+  strategyAddress: Address;
+  token: MultichainToken;
   assets: bigint;
   chainId?: ValidChainId;
 };
 
-export class EigenSupplyAction extends DynamicCallAction {
+export class EigenSupplyAction implements BaseAction {
   constructor(readonly supplyData: EigenSupply) {
     if (supplyData.assets <= 0n) throw new Error('assets must be > 0');
+  }
 
-    const chainId: ValidChainId = (supplyData.chainId || 1) as ValidChainId;
+  async encodeCall(batch: BatchBuilder) {
+    const chainId = batch.chainId;
 
-    if (!(chainId in EIGEN_LAYER_ADDRESSES)) {
-      throw new Error(`EigenLayer address not found for chain ID: ${chainId}`);
+    const strategyManagerAddress = this.supplyData.strategyManager.addressOn(chainId);
+    if (!strategyManagerAddress) {
+      throw new Error(`Eigen Strategy contract address not found on chain ${chainId}`);
     }
 
-    super({
-      target: EIGEN_LAYER_ADDRESSES[chainId] as Address,
-      abi: EIGEN_LAYER_ABI,
-      functionName: 'depositIntoStrategy',
-      args: [supplyData.strategy, supplyData.token, supplyData.assets],
-      value: 0n,
-    });
+    const assetAddress = this.supplyData.token.addressOn(chainId);
+    if (!assetAddress) {
+      throw new Error(`Asset address not found on chain ${chainId} for AaveSupply`);
+    }
+
+    return [
+      {
+        to: strategyManagerAddress,
+        data: this.supplyData.strategyManager.encodeFunctionData('depositIntoStrategy', [
+          this.supplyData.strategyAddress, assetAddress, this.supplyData.assets
+        ]),
+        value: 0n,
+      },
+    ];
   }
 }

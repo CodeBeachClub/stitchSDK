@@ -1,5 +1,5 @@
 import { Address, maxUint256 } from 'viem';
-import { SupplyAction } from '../types';
+import { InputAsset, OutputAsset, SupplyAction } from '../types';
 import { 
   CrossChainSdk, 
   ApproveAction, 
@@ -114,12 +114,14 @@ export class ExecutionEngine {
     // For supply actions, we need approval if:
     // 1. It's a token-based action (not native ETH)
     // 2. The action involves transferring tokens to a contract
-    
+
     // Check if action has properties that indicate token transfer
-    if ('vault' in action) return true;        // Morpho, Eigen
-    if ('pool' in action) return true;         // Aave
-    if ('lido' in action) return false;        // Lido uses native ETH
-    
+    const data = action.supplyData ?? action;
+
+    if ('vault' in data) return true;        // Morpho, Eigen
+    if ('pool' in data) return true;         // Aave
+    if ('lido' in data) return false;        // Lido uses native ETH
+
     return true; // Default to true for safety
   }
 
@@ -131,8 +133,8 @@ export class ExecutionEngine {
   }
 
   private async executeCrossChain(
-    inputAssets: any[],
-    outputAsset: any,
+    inputAssets: InputAsset[],
+    outputAsset: OutputAsset,
     actions: SupplyAction[],
     callback?: Function
   ): Promise<string> {
@@ -154,13 +156,16 @@ export class ExecutionEngine {
       const assetsByChain = new Map<number, any[]>();
       
       // Group assets by their chainId
-      inputAssets.forEach(asset => {
-        const chainId = asset.chainId;
-        if (!assetsByChain.has(chainId)) {
-          assetsByChain.set(chainId, []);
+      inputAssets
+        .filter((asset) => asset.chainId !== outputAsset.chainId)
+        .forEach((asset) => {
+          const chainId = asset.chainId;
+          if (!assetsByChain.has(chainId)) {
+            assetsByChain.set(chainId, []);
+          }
+          assetsByChain.get(chainId)!.push(asset);
         }
-        assetsByChain.get(chainId)!.push(asset);
-      });
+      );
 
       console.log('Assets grouped by chain:', Object.fromEntries(assetsByChain));
 

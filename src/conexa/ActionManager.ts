@@ -88,7 +88,10 @@ export class ActionManager {
   }
 
   private isEigenData(data: SupplyActionData): boolean {
-    return 'eigen' in data && 'amount' in data;
+    return 'strategyManager' in data &&
+      'strategyAddress' in data &&
+      'token' in data &&
+      'assets' in data;
   }
 
   getAction(actionKey: string): SupplyAction | undefined {

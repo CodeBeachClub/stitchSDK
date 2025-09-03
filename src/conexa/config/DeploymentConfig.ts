@@ -17,34 +17,34 @@ export const DEPLOYMENT_CONFIG: ChainDeployment[] = [
     chainId: 1, // Ethereum Mainnet
     nodeUrl: 'http://localhost:8500',
     bundlerUrl: 'http://localhost:3000',
-    paymaster: '0xcE738d2C34aa53Feb41A8CE06BB21e35D1F64F9D' as Address,
-    accountFactory: '0xA778Ec8829817967caA30562dC91032f2F4e6B51' as Address,
-    entryPoint: '0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108' as Address
+    paymaster: '0x15c72ECA73644a73CA9De976d7bBcB3076559AD6' as Address,
+    accountFactory: '0x64F64fB3706c4c4bc01D11C2BaAF0D3dfF216931' as Address,
+    entryPoint: '0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108' as Address,
   },
   {
     chainId: 10, // Optimism
     nodeUrl: 'http://localhost:8503',
     bundlerUrl: 'http://localhost:3003',
-    paymaster: '0xcE738d2C34aa53Feb41A8CE06BB21e35D1F64F9D' as Address,
-    accountFactory: '0xA778Ec8829817967caA30562dC91032f2F4e6B51' as Address,
-    entryPoint: '0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108' as Address
+    paymaster: '0x15c72ECA73644a73CA9De976d7bBcB3076559AD6' as Address,
+    accountFactory: '0x64F64fB3706c4c4bc01D11C2BaAF0D3dfF216931' as Address,
+    entryPoint: '0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108' as Address,
   },
   {
     chainId: 8453, // Base
     nodeUrl: 'http://localhost:8502',
     bundlerUrl: 'http://localhost:3002',
-    paymaster: '0xcE738d2C34aa53Feb41A8CE06BB21e35D1F64F9D' as Address,
-    accountFactory: '0xA778Ec8829817967caA30562dC91032f2F4e6B51' as Address,
-    entryPoint: '0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108' as Address
+    paymaster: '0x15c72ECA73644a73CA9De976d7bBcB3076559AD6' as Address,
+    accountFactory: '0x64F64fB3706c4c4bc01D11C2BaAF0D3dfF216931' as Address,
+    entryPoint: '0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108' as Address,
   },
   {
     chainId: 42161, // Arbitrum
     nodeUrl: 'http://localhost:8501',
     bundlerUrl: 'http://localhost:3001',
-    paymaster: '0xcE738d2C34aa53Feb41A8CE06BB21e35D1F64F9D' as Address,
-    accountFactory: '0xA778Ec8829817967caA30562dC91032f2F4e6B51' as Address,
-    entryPoint: '0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108' as Address
-  }
+    paymaster: '0x15c72ECA73644a73CA9De976d7bBcB3076559AD6' as Address,
+    accountFactory: '0x64F64fB3706c4c4bc01D11C2BaAF0D3dfF216931' as Address,
+    entryPoint: '0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108' as Address,
+  },
 ];
 
 // Helper functions to get deployment data

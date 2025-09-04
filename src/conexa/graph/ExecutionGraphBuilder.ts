@@ -2,7 +2,7 @@ import { MultichainToken } from 'chain-abstraction';
 import { InputAsset, OutputAsset, ExecutionGraph, ExecutionGraphNode } from '../../types';
 import { SwapManager } from '../swap/SwapManager';
 import { TokenManager } from '../tokens/TokenManager';
-import { requiresMultichainToken, supportsNativeTokens } from '../../utils/protocolUtils';
+import { requiresMultichainToken } from '../../utils/protocolUtils';
 
 export class ExecutionGraphBuilder {
   constructor(

@@ -26,12 +26,15 @@
     "url": "git+https://github.com/OfirOrg/sdk.git"
   },
   "dependencies": {
-    "chain-abstraction": "./deps/chain-abstraction-v1.0.0-20250831.164645.tgz",
+    "axios": "^1.11.0",
+    "chain-abstraction": "https://ca-proj.surge.sh/chain-abstraction-v1.0.0-20250901.135853.tar.gz",
     "dotenv": "^17.2.1",
+    "multichain-tokens": "file:./deps/mutichain-tokens-1.0.11.tgz",
     "permissionless": "^0.2.54",
     "viem": "^2.30.3"
   },
   "devDependencies": {
+    "@types/axios": "^0.14.4",
     "@types/node": "^24.2.1",
     "@typescript-eslint/eslint-plugin": "^8.39.1",
     "@typescript-eslint/parser": "^8.39.1",

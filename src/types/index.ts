@@ -11,6 +11,7 @@ import {
   type EigenSupply
 } from '../protocols';
 
+import { MultichainToken } from 'chain-abstraction';
 import { SupportedProtocol } from './Protocols';
 
 export * from './Protocols';
@@ -22,6 +23,7 @@ export interface InputAsset {
   decimals: number; // default 18
   symbol: string;
   price: number;
+  multichainToken?: MultichainToken | null; // Added for swap support, allow null for native tokens
 }
 
 export interface OutputAsset {
@@ -35,6 +37,24 @@ export interface OutputAsset {
   price: number;
   apy: number;
   tvl: number;
+  multichainToken?: MultichainToken; // Added for swap support
+}
+
+// Swap related types
+export interface SwapRequest {
+  fromToken: MultichainToken;
+  toToken: MultichainToken;
+  fromChainId: number;
+  toChainId: number;
+  amount: bigint;
+  slippage?: number; // Default 0.3%
+}
+
+export interface SwapResult {
+  success: boolean;
+  transactionHash?: string;
+  error?: string;
+  outputAmount?: bigint;
 }
 
 export interface ProtocolAction {
@@ -58,9 +78,9 @@ export type SupplyActionData =
   | MorphoSupply
   | EigenSupply;
 
-// Execution Graph types
+// Execution Graph types with swap support
 export interface ExecutionGraphNode {
-  type: 'input' | 'bridge' | 'output';
+  type: 'input' | 'bridge' | 'output' | 'swap'; // Added swap type
   id?: number;
   parentId?: number;
   chainId?: number;
@@ -74,6 +94,10 @@ export interface ExecutionGraphNode {
   tokenAddress?: string;
   fromChainId?: number;
   toChainId?: number;
+  // Swap specific fields
+  fromTokenAddress?: string;
+  toTokenAddress?: string;
+  swapProvider?: string;
 }
 
 export interface ExecutionGraph {

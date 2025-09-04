@@ -103,7 +103,7 @@ export class ConexaSDK {
     this.morpho = new MultichainMorpho(this.multichainClient);
 
     // Initialize managers
-    this.swapManager = new SwapManager();
+    this.swapManager = new SwapManager(this.crossChainSdk);
     this.tokenManager = new TokenManager(this.multichainClient);
     this.executionGraphBuilder = new ExecutionGraphBuilder(this.swapManager, this.tokenManager);
     this.protocolActionBuilder = new ProtocolActionBuilder(
@@ -236,7 +236,6 @@ export class ConexaSDK {
             fromChainId: input.chainId,
             toChainId: input.chainId, // Same chain swap
             amount: input.amount,
-            slippage: 0.3 // 0.3% default slippage
           };
 
           const swapResult = await this.swapManager.performSwap(swapRequest);

@@ -47,7 +47,6 @@ export interface SwapRequest {
   fromChainId: number;
   toChainId: number;
   amount: bigint;
-  slippage?: number; // Default 0.3%
 }
 
 export interface SwapResult {

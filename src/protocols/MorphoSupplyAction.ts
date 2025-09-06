@@ -23,9 +23,7 @@ export class MorphoSupplyAction implements BaseAction {
     return [
       {
         to: vaultAddress,
-        data: this.supplyData.vault.encodeFunctionData('deposit', [
-          this.supplyData.assets, this.supplyData.receiver
-        ]),
+        data: this.supplyData.vault.encodeFunctionData('deposit', [this.supplyData.assets, this.supplyData.receiver]),
         value: 0n,
       },
     ];

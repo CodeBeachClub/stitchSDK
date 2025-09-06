@@ -49,7 +49,7 @@ export const DEPLOYMENT_CONFIG: ChainDeployment[] = [
 
 // Helper functions to get deployment data
 export const getDeploymentByChainId = (chainId: number): ChainDeployment | undefined => {
-  return DEPLOYMENT_CONFIG.find(deployment => deployment.chainId === chainId);
+  return DEPLOYMENT_CONFIG.find((deployment) => deployment.chainId === chainId);
 };
 
 export const getPaymasterAddress = (chainId: number): Address => {
@@ -90,4 +90,4 @@ export const getNodeUrl = (chainId: number): string => {
     throw new Error(`No deployment configuration found for chain ${chainId}`);
   }
   return deployment.nodeUrl;
-}; 
+};

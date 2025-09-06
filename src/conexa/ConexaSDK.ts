@@ -1,17 +1,23 @@
 import { Chain, LocalAccount, Address } from 'viem';
-import { CrossChainSdk, MultichainClient, debugSetTokenAmount, MultichainToken, MultichainContract } from 'chain-abstraction';
+import {
+  CrossChainSdk,
+  MultichainClient,
+  debugSetTokenAmount,
+  MultichainToken,
+  MultichainContract,
+} from 'chain-abstraction';
 
 import { fund, debugMintAndDeposit } from 'chain-abstraction/dist/src/sdk/testnet';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
-import { 
+import {
   InputAsset,
   OutputAsset,
   SupportedProtocol,
   ProtocolInfo,
   SUPPORTED_PROTOCOLS,
   ExecutionGraph,
-  ExecutionGraphNode
+  ExecutionGraphNode,
 } from '../types';
 
 import { MultiChainSmartAccount } from 'chain-abstraction';
@@ -22,12 +28,7 @@ import { ExecutionEngine } from './ExecutionEngine';
 import { AccountFactory, CrossChainSdkFactory, ClientFactory } from './factories';
 
 // Import protocol contracts
-import { 
-  MultichainAavePool,
-  MultichainEigen,
-  MultichainLido,
-  MultichainMorpho
-} from '../protocols';
+import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../protocols';
 
 /* Only for local testing */
 import { PAYMASTER_ADDRESSES } from './config';
@@ -73,7 +74,7 @@ export class ConexaSDK {
       console.log('Adding individual chain accounts to MultiChainSmartAccount...');
 
       const chainAccounts = await AccountFactory.createChainAccounts(owner);
-      
+
       this.account = AccountFactory.createMultiChainAccount(owner, chainAccounts);
       console.log(`Successfully added ${chainAccounts.length} chain accounts`);
     } catch (error) {
@@ -103,22 +104,18 @@ export class ConexaSDK {
   // Helper methods to create protocol contracts
   private createMorphoVaultContract(vaultAddress: Address, chainId: number): MultichainContract {
     // Create specific vault contract using MultichainMorpho.createMultichainContract
-    const deployments: Array<[bigint, Address]> = [
-      [BigInt(chainId), vaultAddress]
-    ];
+    const deployments: Array<[bigint, Address]> = [[BigInt(chainId), vaultAddress]];
     return MultichainMorpho.createMultichainContract(this.multichainClient, deployments);
   }
 
   private createEigenStrategyContract(strategyAddress: Address, chainId: number): MultichainContract {
     // Create specific strategy contract using MultichainEigen.createMultichainContract
-    const deployments: Array<[bigint, Address]> = [
-      [BigInt(chainId), strategyAddress]
-    ];
+    const deployments: Array<[bigint, Address]> = [[BigInt(chainId), strategyAddress]];
     return MultichainEigen.createMultichainContract(this.multichainClient, deployments);
   }
 
   // Methods for working with protocols
-  
+
   // Get list of all available protocols
   public getAvailableProtocols(): SupportedProtocol[] {
     return SUPPORTED_PROTOCOLS;
@@ -136,9 +133,7 @@ export class ConexaSDK {
 
   // Get list of protocols with detailed information
   public getProtocolsList(): ProtocolInfo[] {
-    return this.getAvailableProtocols().map(protocol => 
-      this.getProtocolInfo(protocol)
-    );
+    return this.getAvailableProtocols().map((protocol) => this.getProtocolInfo(protocol));
   }
 
   // Asset management methods
@@ -146,7 +141,7 @@ export class ConexaSDK {
     this.inputManager.addAsset(asset);
   }
 
-  public setInputs(assets: (InputAsset)[]): void {
+  public setInputs(assets: InputAsset[]): void {
     this.inputManager.setAssets(assets);
   }
 
@@ -176,9 +171,9 @@ export class ConexaSDK {
 
     // For now, we only support single output asset
     const outputAsset = outputs[0];
-    
+
     const executionGraph: (ExecutionGraph | ExecutionGraphNode)[] = [];
-    
+
     // Create the root output node with id = 1
     const outputNode: ExecutionGraph = {
       type: 'output',
@@ -197,7 +192,7 @@ export class ConexaSDK {
 
     // Group inputs by chainId for bridge detection
     const inputsByChain = new Map<number, InputAsset[]>();
-    inputs.forEach(input => {
+    inputs.forEach((input) => {
       if (!inputsByChain.has(input.chainId)) {
         inputsByChain.set(input.chainId, []);
       }
@@ -207,12 +202,14 @@ export class ConexaSDK {
     let nextId = 2; // Start from 2 since output has id = 1
 
     // Process each input and create appropriate nodes
-    inputs.forEach(input => {
+    inputs.forEach((input) => {
       // Check if this input is on the same chain as output (direct input)
-      if (input.chainId === outputAsset.chainId && 
-          input.address && 
-          outputAsset.tokenAddress && 
-          input.address.toLowerCase() === outputAsset.tokenAddress.toLowerCase()) {
+      if (
+        input.chainId === outputAsset.chainId &&
+        input.address &&
+        outputAsset.tokenAddress &&
+        input.address.toLowerCase() === outputAsset.tokenAddress.toLowerCase()
+      ) {
         // Direct input - same chain and token
         executionGraph.push({
           type: 'input',
@@ -223,7 +220,7 @@ export class ConexaSDK {
           amount: input.amount,
           decimals: input.decimals,
           symbol: input.symbol,
-          price: input.price
+          price: input.price,
         });
         nextId++;
       } else {
@@ -239,7 +236,7 @@ export class ConexaSDK {
           amount: outputAsset.amount,
           decimals: outputAsset.decimals, // decimals from destination chain
           symbol: outputAsset.symbol,
-          price: outputAsset.price // price from destination chain
+          price: outputAsset.price, // price from destination chain
         });
         nextId++;
 
@@ -253,7 +250,7 @@ export class ConexaSDK {
           amount: input.amount,
           decimals: input.decimals,
           symbol: input.symbol,
-          price: input.price
+          price: input.price,
         });
         nextId++;
       }
@@ -292,12 +289,12 @@ export class ConexaSDK {
     switch (outputAsset.protocol) {
       case 'morpho':
         console.log('Creating MorphoSupplyAction with outputAsset:', outputAsset);
-        
+
         const vaultAddress = outputAsset.protocolAddress;
         if (!vaultAddress) {
           throw new Error('Morpho vault address not provided in protocolAddress');
         }
-        
+
         const morphoVaultContract = this.createMorphoVaultContract(vaultAddress as Address, outputAsset.chainId);
         const receiverAddress = this.getAccountAddress(outputAsset.chainId);
 
@@ -312,7 +309,7 @@ export class ConexaSDK {
 
       case 'aave':
         console.log('Creating AaveSupplyAction with outputAsset:', outputAsset);
-        
+
         const aaveReceiverAddress = this.getAccountAddress(outputAsset.chainId);
 
         // Get the correct Aave pool address for the chain
@@ -323,7 +320,7 @@ export class ConexaSDK {
 
         // Create token addresses array for the specific chain
         const aaveTokenAddresses: Array<[bigint, Address]> = [
-          [BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address]
+          [BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address],
         ];
 
         const aaveToken = new MultichainToken(this.multichainClient, aaveTokenAddresses);
@@ -354,7 +351,7 @@ export class ConexaSDK {
 
       case 'eigen':
         console.log('Creating EigenSupplyAction with outputAsset:', outputAsset);
-        
+
         // Get the correct Eigen strategy manager address for the chain
         const eigenStrategyManagerAddress = this.eigen.addressOn(BigInt(outputAsset.chainId));
         if (!eigenStrategyManagerAddress) {
@@ -368,11 +365,11 @@ export class ConexaSDK {
 
         // Create token addresses array for the specific chain
         const eigenTokenAddresses: Array<[bigint, Address]> = [
-          [BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address]
+          [BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address],
         ];
 
         const eigenToken = new MultichainToken(this.multichainClient, eigenTokenAddresses);
-        
+
         const eigenData = {
           strategyManager: this.eigen,
           strategyAddress: strategyAddress as Address,
@@ -417,11 +414,11 @@ export class ConexaSDK {
     console.log('Getting account address for chainId:', chainId);
     console.log('crossChainSdk exists:', !!this.crossChainSdk);
     console.log('account exists:', !!this.crossChainSdk?.account);
-    
+
     if (!this.crossChainSdk) {
       throw new Error('CrossChainSdk not initialized');
     }
-    
+
     const address = this.crossChainSdk.account.addressOn(BigInt(chainId));
     console.log('Account address:', address);
     return address as Address;
@@ -452,7 +449,7 @@ export class ConexaSDK {
       outputs: this.outputManager.getAssetCount(),
       actions: this.actionManager.getActionCount(),
       supportedProtocols: this.getAvailableProtocols().length,
-      executionStatus: this.executionEngine.getExecutionStatus()
+      executionStatus: this.executionEngine.getExecutionStatus(),
     };
   }
 

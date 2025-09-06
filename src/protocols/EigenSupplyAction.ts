@@ -35,7 +35,9 @@ export class EigenSupplyAction implements BaseAction {
       {
         to: strategyManagerAddress,
         data: this.supplyData.strategyManager.encodeFunctionData('depositIntoStrategy', [
-          this.supplyData.strategyAddress, assetAddress, this.supplyData.assets
+          this.supplyData.strategyAddress,
+          assetAddress,
+          this.supplyData.assets,
         ]),
         value: 0n,
       },

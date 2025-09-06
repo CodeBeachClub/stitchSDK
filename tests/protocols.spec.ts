@@ -255,13 +255,9 @@ describe('DeFi Supply Actions', () => {
     const usdcVaultBase = '0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61';
     const usdcVaultEth = '0xdd0f28e19C1780eb6396170735D45153D261490d';
 
-    const usdcVaultBaseContract = MultichainMorpho.createMultichainContract(multichain, [
-      [BASE, usdcVaultBase],
-    ]);
+    const usdcVaultBaseContract = MultichainMorpho.createMultichainContract(multichain, [[BASE, usdcVaultBase]]);
 
-    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [
-      [ETH, usdcVaultEth],
-    ]);
+    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [[ETH, usdcVaultEth]]);
 
     const morphoDepositEventAbi = parseAbiItem(
       'event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)',
@@ -405,9 +401,7 @@ describe('DeFi Supply Actions', () => {
       throw new Error('Address for mainnet not found');
     }
 
-    const eigenDepositEventAbi = parseAbiItem(
-      'event Deposit(address staker, address strategy, uint256 shares)',
-    );
+    const eigenDepositEventAbi = parseAbiItem('event Deposit(address staker, address strategy, uint256 shares)');
 
     it('deposit', async () => {
       const builder = sdk.createBuilder();

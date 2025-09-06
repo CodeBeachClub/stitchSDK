@@ -12,7 +12,13 @@ await build({
   outfile: 'dist/index.js',
   external: [
     // Exclude Node.js built-in modules
-    'fs', 'path', 'crypto', 'stream', 'util', 'events', 'buffer'
+    'fs',
+    'path',
+    'crypto',
+    'stream',
+    'util',
+    'events',
+    'buffer',
   ],
   sourcemap: true,
   minify: false,
@@ -30,7 +36,13 @@ await build({
   outfile: 'dist/ConexaSDK.js',
   external: [
     // Exclude Node.js built-in modules
-    'fs', 'path', 'crypto', 'stream', 'util', 'events', 'buffer'
+    'fs',
+    'path',
+    'crypto',
+    'stream',
+    'util',
+    'events',
+    'buffer',
   ],
   sourcemap: true,
   minify: false,
@@ -48,7 +60,13 @@ await build({
   outfile: 'dist/protocols/index.js',
   external: [
     // Exclude Node.js built-in modules
-    'fs', 'path', 'crypto', 'stream', 'util', 'events', 'buffer'
+    'fs',
+    'path',
+    'crypto',
+    'stream',
+    'util',
+    'events',
+    'buffer',
   ],
   sourcemap: true,
   minify: false,
@@ -64,7 +82,13 @@ await build({
   outfile: 'dist/types/index.js',
   external: [
     // Exclude Node.js built-in modules
-    'fs', 'path', 'crypto', 'stream', 'util', 'events', 'buffer'
+    'fs',
+    'path',
+    'crypto',
+    'stream',
+    'util',
+    'events',
+    'buffer',
   ],
   sourcemap: true,
   minify: false,
@@ -80,7 +104,13 @@ await build({
   outfile: 'dist/utils/index.js',
   external: [
     // Exclude Node.js built-in modules
-    'fs', 'path', 'crypto', 'stream', 'util', 'events', 'buffer'
+    'fs',
+    'path',
+    'crypto',
+    'stream',
+    'util',
+    'events',
+    'buffer',
   ],
   sourcemap: true,
   minify: false,
@@ -95,11 +125,11 @@ if (existsSync(deploymentSource)) {
   if (!existsSync(deploymentDest)) {
     mkdirSync(deploymentDest, { recursive: true });
   }
-  
+
   // Copy deployment.json
   const sourceFile = join(deploymentSource, 'deployment.json');
   const destFile = join(deploymentDest, 'deployment.json');
-  
+
   if (existsSync(sourceFile)) {
     copyFileSync(sourceFile, destFile);
     console.log('Deployment folder copied to dist/');

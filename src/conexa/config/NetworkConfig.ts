@@ -1,10 +1,6 @@
 import { Address } from 'viem';
 import { mainnet, arbitrum, base, optimism } from 'viem/chains';
-import { 
-  getPaymasterAddress, 
-  getAccountFactoryAddress, 
-  getBundlerUrl 
-} from './DeploymentConfig';
+import { getPaymasterAddress, getAccountFactoryAddress, getBundlerUrl } from './DeploymentConfig';
 
 export const SUPPORTED_CHAINS = {
   ETH: mainnet.id,

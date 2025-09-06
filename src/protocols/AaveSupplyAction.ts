@@ -1,5 +1,5 @@
-import {Address, Call, } from 'viem';
-import {BaseAction, BatchBuilder,  MultichainContract, MultichainToken} from 'chain-abstraction';
+import { Address, Call } from 'viem';
+import { BaseAction, BatchBuilder, MultichainContract, MultichainToken } from 'chain-abstraction';
 import { validateAaveSupplyActionBaseData } from '../utils';
 
 export type AaveSupply = {
@@ -15,7 +15,7 @@ export class AaveSupplyAction implements BaseAction {
     validateAaveSupplyActionBaseData(supplyData);
   }
 
-  async encodeCall(batch: BatchBuilder):Promise<Call[]> {
+  async encodeCall(batch: BatchBuilder): Promise<Call[]> {
     const chainId = batch.chainId;
 
     const poolAddress = this.supplyData.pool.addressOn(chainId);

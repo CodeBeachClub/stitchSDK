@@ -23,36 +23,36 @@ export class AccountFactory {
         client: clients[arbitrum.id],
         entryPoint: {
           ...ENTRY_POINT_CONFIG,
-          address: getEntryPointAddress(arbitrum.id)
+          address: getEntryPointAddress(arbitrum.id),
         },
-        factoryAddress: getAccountFactoryAddress(arbitrum.id)
+        factoryAddress: getAccountFactoryAddress(arbitrum.id),
       }),
       toSimpleSmartAccount({
         owner,
         client: clients[mainnet.id],
         entryPoint: {
           ...ENTRY_POINT_CONFIG,
-          address: getEntryPointAddress(mainnet.id)
+          address: getEntryPointAddress(mainnet.id),
         },
-        factoryAddress: getAccountFactoryAddress(mainnet.id)
+        factoryAddress: getAccountFactoryAddress(mainnet.id),
       }),
       toSimpleSmartAccount({
         owner,
         client: clients[base.id],
         entryPoint: {
           ...ENTRY_POINT_CONFIG,
-          address: getEntryPointAddress(base.id)
+          address: getEntryPointAddress(base.id),
         },
-        factoryAddress: getAccountFactoryAddress(base.id)
+        factoryAddress: getAccountFactoryAddress(base.id),
       }),
       toSimpleSmartAccount({
         owner,
         client: clients[optimism.id],
         entryPoint: {
           ...ENTRY_POINT_CONFIG,
-          address: getEntryPointAddress(optimism.id)
+          address: getEntryPointAddress(optimism.id),
         },
-        factoryAddress: getAccountFactoryAddress(optimism.id)
+        factoryAddress: getAccountFactoryAddress(optimism.id),
       }),
     ]);
 

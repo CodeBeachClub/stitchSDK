@@ -1,5 +1,5 @@
 import { type Address, getAddress, zeroAddress } from 'viem';
-import {BaseAction, BatchBuilder, MultichainContract} from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract } from 'chain-abstraction';
 
 export type LidoSupply = {
   lido: MultichainContract;
@@ -26,7 +26,7 @@ export class LidoSupplyAction implements BaseAction {
       {
         to: lidoAddress,
         data: this.supplyData.lido.encodeFunctionData('submit', [
-            // optional
+          // optional
           this.supplyData.referral ? getAddress(this.supplyData.referral) : zeroAddress,
         ]),
         value: this.supplyData.amountWei,

@@ -1,14 +1,14 @@
-import { 
-  AaveSupplyAction, 
-  AaveSupplyWithPermitAction, 
-  LidoSupplyAction, 
+import {
+  AaveSupplyAction,
+  AaveSupplyWithPermitAction,
+  LidoSupplyAction,
   MorphoSupplyAction,
   EigenSupplyAction,
   type AaveSupply,
   type AaveSupplyWithPermit,
   type LidoSupply,
   type MorphoSupply,
-  type EigenSupply
+  type EigenSupply,
 } from '../protocols';
 
 import { SupportedProtocol } from './Protocols';
@@ -25,8 +25,8 @@ export interface InputAsset {
 }
 
 export interface OutputAsset {
-  protocol: SupportedProtocol,
-  protocolAddress:  string | null;
+  protocol: SupportedProtocol;
+  protocolAddress: string | null;
   tokenAddress: string | null; // null for native asset
   chainId: number;
   amount: bigint;
@@ -43,20 +43,15 @@ export interface ProtocolAction {
 }
 
 // Union types for supply actions
-export type SupplyAction = 
-  | AaveSupplyAction 
-  | AaveSupplyWithPermitAction 
-  | LidoSupplyAction 
+export type SupplyAction =
+  | AaveSupplyAction
+  | AaveSupplyWithPermitAction
+  | LidoSupplyAction
   | MorphoSupplyAction
   | EigenSupplyAction;
 
 // Union types for supply action data
-export type SupplyActionData = 
-  | AaveSupply 
-  | AaveSupplyWithPermit 
-  | LidoSupply 
-  | MorphoSupply
-  | EigenSupply;
+export type SupplyActionData = AaveSupply | AaveSupplyWithPermit | LidoSupply | MorphoSupply | EigenSupply;
 
 // Execution Graph types
 export interface ExecutionGraphNode {

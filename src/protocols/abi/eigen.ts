@@ -4,122 +4,122 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'contract IAllocationManager',
         name: '_allocationManager',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IDelegationManager',
         name: '_delegation',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IPauserRegistry',
         name: '_pauserRegistry',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'string',
         name: '_version',
-        type: 'string'
-      }
+        type: 'string',
+      },
     ],
     stateMutability: 'nonpayable',
-    type: 'constructor'
+    type: 'constructor',
   },
   {
     inputs: [],
     name: 'CurrentlyPaused',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'InputAddressZero',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'InvalidNewPausedStatus',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'InvalidShortString',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'InvalidSignature',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'MaxStrategiesExceeded',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'OnlyDelegationManager',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'OnlyPauser',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'OnlyStrategyWhitelister',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'OnlyUnpauser',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'SharesAmountTooHigh',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'SharesAmountZero',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'SignatureExpired',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'StakerAddressZero',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'StrategyAlreadyInSlash',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'StrategyNotFound',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [],
     name: 'StrategyNotWhitelisted',
-    type: 'error'
+    type: 'error',
   },
   {
     inputs: [
       {
         internalType: 'string',
         name: 'str',
-        type: 'string'
-      }
+        type: 'string',
+      },
     ],
     name: 'StringTooLong',
-    type: 'error'
+    type: 'error',
   },
   {
     anonymous: false,
@@ -129,40 +129,40 @@ export const EIGEN_LAYER_ABI = [
           {
             internalType: 'address',
             name: 'avs',
-            type: 'address'
+            type: 'address',
           },
           {
             internalType: 'uint32',
             name: 'id',
-            type: 'uint32'
-          }
+            type: 'uint32',
+          },
         ],
         indexed: false,
         internalType: 'struct OperatorSet',
         name: 'operatorSet',
-        type: 'tuple'
+        type: 'tuple',
       },
       {
         indexed: false,
         internalType: 'uint256',
         name: 'slashId',
-        type: 'uint256'
+        type: 'uint256',
       },
       {
         indexed: false,
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         indexed: false,
         internalType: 'uint256',
         name: 'shares',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'BurnOrRedistributableSharesDecreased',
-    type: 'event'
+    type: 'event',
   },
   {
     anonymous: false,
@@ -172,40 +172,40 @@ export const EIGEN_LAYER_ABI = [
           {
             internalType: 'address',
             name: 'avs',
-            type: 'address'
+            type: 'address',
           },
           {
             internalType: 'uint32',
             name: 'id',
-            type: 'uint32'
-          }
+            type: 'uint32',
+          },
         ],
         indexed: false,
         internalType: 'struct OperatorSet',
         name: 'operatorSet',
-        type: 'tuple'
+        type: 'tuple',
       },
       {
         indexed: false,
         internalType: 'uint256',
         name: 'slashId',
-        type: 'uint256'
+        type: 'uint256',
       },
       {
         indexed: false,
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         indexed: false,
         internalType: 'uint256',
         name: 'shares',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'BurnOrRedistributableSharesIncreased',
-    type: 'event'
+    type: 'event',
   },
   {
     anonymous: false,
@@ -214,17 +214,17 @@ export const EIGEN_LAYER_ABI = [
         indexed: false,
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         indexed: false,
         internalType: 'uint256',
         name: 'shares',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'BurnableSharesDecreased',
-    type: 'event'
+    type: 'event',
   },
   {
     anonymous: false,
@@ -233,23 +233,23 @@ export const EIGEN_LAYER_ABI = [
         indexed: false,
         internalType: 'address',
         name: 'staker',
-        type: 'address'
+        type: 'address',
       },
       {
         indexed: false,
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         indexed: false,
         internalType: 'uint256',
         name: 'shares',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'Deposit',
-    type: 'event'
+    type: 'event',
   },
   {
     anonymous: false,
@@ -258,11 +258,11 @@ export const EIGEN_LAYER_ABI = [
         indexed: false,
         internalType: 'uint8',
         name: 'version',
-        type: 'uint8'
-      }
+        type: 'uint8',
+      },
     ],
     name: 'Initialized',
-    type: 'event'
+    type: 'event',
   },
   {
     anonymous: false,
@@ -271,17 +271,17 @@ export const EIGEN_LAYER_ABI = [
         indexed: true,
         internalType: 'address',
         name: 'previousOwner',
-        type: 'address'
+        type: 'address',
       },
       {
         indexed: true,
         internalType: 'address',
         name: 'newOwner',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'OwnershipTransferred',
-    type: 'event'
+    type: 'event',
   },
   {
     anonymous: false,
@@ -290,17 +290,17 @@ export const EIGEN_LAYER_ABI = [
         indexed: true,
         internalType: 'address',
         name: 'account',
-        type: 'address'
+        type: 'address',
       },
       {
         indexed: false,
         internalType: 'uint256',
         name: 'newPausedStatus',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'Paused',
-    type: 'event'
+    type: 'event',
   },
   {
     anonymous: false,
@@ -309,11 +309,11 @@ export const EIGEN_LAYER_ABI = [
         indexed: false,
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'StrategyAddedToDepositWhitelist',
-    type: 'event'
+    type: 'event',
   },
   {
     anonymous: false,
@@ -322,11 +322,11 @@ export const EIGEN_LAYER_ABI = [
         indexed: false,
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'StrategyRemovedFromDepositWhitelist',
-    type: 'event'
+    type: 'event',
   },
   {
     anonymous: false,
@@ -335,17 +335,17 @@ export const EIGEN_LAYER_ABI = [
         indexed: false,
         internalType: 'address',
         name: 'previousAddress',
-        type: 'address'
+        type: 'address',
       },
       {
         indexed: false,
         internalType: 'address',
         name: 'newAddress',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'StrategyWhitelisterChanged',
-    type: 'event'
+    type: 'event',
   },
   {
     anonymous: false,
@@ -354,17 +354,17 @@ export const EIGEN_LAYER_ABI = [
         indexed: true,
         internalType: 'address',
         name: 'account',
-        type: 'address'
+        type: 'address',
       },
       {
         indexed: false,
         internalType: 'uint256',
         name: 'newPausedStatus',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'Unpaused',
-    type: 'event'
+    type: 'event',
   },
   {
     inputs: [],
@@ -373,11 +373,11 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'address',
         name: '',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -386,58 +386,58 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'bytes32',
         name: '',
-        type: 'bytes32'
-      }
+        type: 'bytes32',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'staker',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'uint256',
         name: 'shares',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'addShares',
     outputs: [
       {
         internalType: 'uint256',
         name: '',
-        type: 'uint256'
+        type: 'uint256',
       },
       {
         internalType: 'uint256',
         name: '',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'contract IStrategy[]',
         name: 'strategiesToWhitelist',
-        type: 'address[]'
-      }
+        type: 'address[]',
+      },
     ],
     name: 'addStrategiesToDepositWhitelist',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -446,68 +446,68 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'contract IAllocationManager',
         name: '',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'burnShares',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'staker',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IERC20',
         name: 'token',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'uint256',
         name: 'amount',
-        type: 'uint256'
+        type: 'uint256',
       },
       {
         internalType: 'uint256',
         name: 'nonce',
-        type: 'uint256'
+        type: 'uint256',
       },
       {
         internalType: 'uint256',
         name: 'expiry',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'calculateStrategyDepositDigestHash',
     outputs: [
       {
         internalType: 'bytes32',
         name: '',
-        type: 'bytes32'
-      }
+        type: 'bytes32',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
@@ -516,34 +516,34 @@ export const EIGEN_LAYER_ABI = [
           {
             internalType: 'address',
             name: 'avs',
-            type: 'address'
+            type: 'address',
           },
           {
             internalType: 'uint32',
             name: 'id',
-            type: 'uint32'
-          }
+            type: 'uint32',
+          },
         ],
         internalType: 'struct OperatorSet',
         name: 'operatorSet',
-        type: 'tuple'
+        type: 'tuple',
       },
       {
         internalType: 'uint256',
         name: 'slashId',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'clearBurnOrRedistributableShares',
     outputs: [
       {
         internalType: 'uint256[]',
         name: '',
-        type: 'uint256[]'
-      }
+        type: 'uint256[]',
+      },
     ],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
@@ -552,39 +552,39 @@ export const EIGEN_LAYER_ABI = [
           {
             internalType: 'address',
             name: 'avs',
-            type: 'address'
+            type: 'address',
           },
           {
             internalType: 'uint32',
             name: 'id',
-            type: 'uint32'
-          }
+            type: 'uint32',
+          },
         ],
         internalType: 'struct OperatorSet',
         name: 'operatorSet',
-        type: 'tuple'
+        type: 'tuple',
       },
       {
         internalType: 'uint256',
         name: 'slashId',
-        type: 'uint256'
+        type: 'uint256',
       },
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'clearBurnOrRedistributableSharesByStrategy',
     outputs: [
       {
         internalType: 'uint256',
         name: '',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -593,84 +593,84 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'contract IDelegationManager',
         name: '',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IERC20',
         name: 'token',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'uint256',
         name: 'amount',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'depositIntoStrategy',
     outputs: [
       {
         internalType: 'uint256',
         name: 'depositShares',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IERC20',
         name: 'token',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'uint256',
         name: 'amount',
-        type: 'uint256'
+        type: 'uint256',
       },
       {
         internalType: 'address',
         name: 'staker',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'uint256',
         name: 'expiry',
-        type: 'uint256'
+        type: 'uint256',
       },
       {
         internalType: 'bytes',
         name: 'signature',
-        type: 'bytes'
-      }
+        type: 'bytes',
+      },
     ],
     name: 'depositIntoStrategyWithSignature',
     outputs: [
       {
         internalType: 'uint256',
         name: 'depositShares',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -679,11 +679,11 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'bytes32',
         name: '',
-        type: 'bytes32'
-      }
+        type: 'bytes32',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
@@ -692,34 +692,34 @@ export const EIGEN_LAYER_ABI = [
           {
             internalType: 'address',
             name: 'avs',
-            type: 'address'
+            type: 'address',
           },
           {
             internalType: 'uint32',
             name: 'id',
-            type: 'uint32'
-          }
+            type: 'uint32',
+          },
         ],
         internalType: 'struct OperatorSet',
         name: 'operatorSet',
-        type: 'tuple'
+        type: 'tuple',
       },
       {
         internalType: 'uint256',
         name: 'slashId',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'getBurnOrRedistributableCount',
     outputs: [
       {
         internalType: 'uint256',
         name: '',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
@@ -728,39 +728,39 @@ export const EIGEN_LAYER_ABI = [
           {
             internalType: 'address',
             name: 'avs',
-            type: 'address'
+            type: 'address',
           },
           {
             internalType: 'uint32',
             name: 'id',
-            type: 'uint32'
-          }
+            type: 'uint32',
+          },
         ],
         internalType: 'struct OperatorSet',
         name: 'operatorSet',
-        type: 'tuple'
+        type: 'tuple',
       },
       {
         internalType: 'uint256',
         name: 'slashId',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'getBurnOrRedistributableShares',
     outputs: [
       {
         internalType: 'contract IStrategy[]',
         name: '',
-        type: 'address[]'
+        type: 'address[]',
       },
       {
         internalType: 'uint256[]',
         name: '',
-        type: 'uint256[]'
-      }
+        type: 'uint256[]',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
@@ -769,82 +769,82 @@ export const EIGEN_LAYER_ABI = [
           {
             internalType: 'address',
             name: 'avs',
-            type: 'address'
+            type: 'address',
           },
           {
             internalType: 'uint32',
             name: 'id',
-            type: 'uint32'
-          }
+            type: 'uint32',
+          },
         ],
         internalType: 'struct OperatorSet',
         name: 'operatorSet',
-        type: 'tuple'
+        type: 'tuple',
       },
       {
         internalType: 'uint256',
         name: 'slashId',
-        type: 'uint256'
+        type: 'uint256',
       },
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'getBurnOrRedistributableShares',
     outputs: [
       {
         internalType: 'uint256',
         name: '',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'getBurnableShares',
     outputs: [
       {
         internalType: 'uint256',
         name: '',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'staker',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'getDeposits',
     outputs: [
       {
         internalType: 'contract IStrategy[]',
         name: '',
-        type: 'address[]'
+        type: 'address[]',
       },
       {
         internalType: 'uint256[]',
         name: '',
-        type: 'uint256[]'
-      }
+        type: 'uint256[]',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -855,21 +855,21 @@ export const EIGEN_LAYER_ABI = [
           {
             internalType: 'address',
             name: 'avs',
-            type: 'address'
+            type: 'address',
           },
           {
             internalType: 'uint32',
             name: 'id',
-            type: 'uint32'
-          }
+            type: 'uint32',
+          },
         ],
         internalType: 'struct OperatorSet[]',
         name: 'operatorSet',
-        type: 'tuple[]'
-      }
+        type: 'tuple[]',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
@@ -878,48 +878,48 @@ export const EIGEN_LAYER_ABI = [
           {
             internalType: 'address',
             name: 'avs',
-            type: 'address'
+            type: 'address',
           },
           {
             internalType: 'uint32',
             name: 'id',
-            type: 'uint32'
-          }
+            type: 'uint32',
+          },
         ],
         internalType: 'struct OperatorSet',
         name: 'operatorSet',
-        type: 'tuple'
-      }
+        type: 'tuple',
+      },
     ],
     name: 'getPendingSlashIds',
     outputs: [
       {
         internalType: 'uint256[]',
         name: '',
-        type: 'uint256[]'
-      }
+        type: 'uint256[]',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'staker',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'getStakerStrategyList',
     outputs: [
       {
         internalType: 'contract IStrategy[]',
         name: '',
-        type: 'address[]'
-      }
+        type: 'address[]',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -928,16 +928,16 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'address[]',
         name: '',
-        type: 'address[]'
+        type: 'address[]',
       },
       {
         internalType: 'uint256[]',
         name: '',
-        type: 'uint256[]'
-      }
+        type: 'uint256[]',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
@@ -946,80 +946,80 @@ export const EIGEN_LAYER_ABI = [
           {
             internalType: 'address',
             name: 'avs',
-            type: 'address'
+            type: 'address',
           },
           {
             internalType: 'uint32',
             name: 'id',
-            type: 'uint32'
-          }
+            type: 'uint32',
+          },
         ],
         internalType: 'struct OperatorSet',
         name: 'operatorSet',
-        type: 'tuple'
+        type: 'tuple',
       },
       {
         internalType: 'uint256',
         name: 'slashId',
-        type: 'uint256'
+        type: 'uint256',
       },
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'uint256',
         name: 'sharesToBurn',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'increaseBurnOrRedistributableShares',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'initialOwner',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'address',
         name: 'initialStrategyWhitelister',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'uint256',
         name: 'initialPausedStatus',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'initialize',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'signer',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'nonces',
     outputs: [
       {
         internalType: 'uint256',
         name: 'nonce',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -1028,50 +1028,50 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'address',
         name: '',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'uint256',
         name: 'newPausedStatus',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'pause',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
     name: 'pauseAll',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'uint8',
         name: 'index',
-        type: 'uint8'
-      }
+        type: 'uint8',
+      },
     ],
     name: 'paused',
     outputs: [
       {
         internalType: 'bool',
         name: '',
-        type: 'bool'
-      }
+        type: 'bool',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -1080,11 +1080,11 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'uint256',
         name: '',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -1093,159 +1093,159 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'contract IPauserRegistry',
         name: '',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'staker',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'uint256',
         name: 'depositSharesToRemove',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'removeDepositShares',
     outputs: [
       {
         internalType: 'uint256',
         name: '',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'contract IStrategy[]',
         name: 'strategiesToRemoveFromWhitelist',
-        type: 'address[]'
-      }
+        type: 'address[]',
+      },
     ],
     name: 'removeStrategiesFromDepositWhitelist',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
     name: 'renounceOwnership',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'newStrategyWhitelister',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'setStrategyWhitelister',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'staker',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'stakerDepositShares',
     outputs: [
       {
         internalType: 'uint256',
         name: 'shares',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'staker',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'uint256',
         name: '',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'stakerStrategyList',
     outputs: [
       {
         internalType: 'contract IStrategy',
         name: 'strategies',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'staker',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'stakerStrategyListLength',
     outputs: [
       {
         internalType: 'uint256',
         name: '',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'strategyIsWhitelistedForDeposit',
     outputs: [
       {
         internalType: 'bool',
         name: 'whitelisted',
-        type: 'bool'
-      }
+        type: 'bool',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -1254,37 +1254,37 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'address',
         name: '',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'newOwner',
-        type: 'address'
-      }
+        type: 'address',
+      },
     ],
     name: 'transferOwnership',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'uint256',
         name: 'newPausedStatus',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'unpause',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [],
@@ -1293,38 +1293,38 @@ export const EIGEN_LAYER_ABI = [
       {
         internalType: 'string',
         name: '',
-        type: 'string'
-      }
+        type: 'string',
+      },
     ],
     stateMutability: 'view',
-    type: 'function'
+    type: 'function',
   },
   {
     inputs: [
       {
         internalType: 'address',
         name: 'staker',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IStrategy',
         name: 'strategy',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'contract IERC20',
         name: 'token',
-        type: 'address'
+        type: 'address',
       },
       {
         internalType: 'uint256',
         name: 'shares',
-        type: 'uint256'
-      }
+        type: 'uint256',
+      },
     ],
     name: 'withdrawSharesAsTokens',
     outputs: [],
     stateMutability: 'nonpayable',
-    type: 'function'
-  }
+    type: 'function',
+  },
 ] as const;

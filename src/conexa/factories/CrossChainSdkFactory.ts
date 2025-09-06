@@ -21,7 +21,7 @@ export class CrossChainSdkFactory {
         {
           chainId: BigInt(SUPPORTED_CHAINS.BASE),
           publicClient: clients[base.id],
-          paymasterAddress: PAYMASTER_ADDRESSES[base.id]
+          paymasterAddress: PAYMASTER_ADDRESSES[base.id],
         },
       ],
       preferredProviders: [],

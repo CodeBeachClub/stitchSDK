@@ -1,8 +1,8 @@
 import { SupplyAction, SupplyActionData, SupportedProtocol, ProtocolInfo } from '../types';
-import { 
-  AaveSupplyAction, 
-  AaveSupplyWithPermitAction, 
-  LidoSupplyAction, 
+import {
+  AaveSupplyAction,
+  AaveSupplyWithPermitAction,
+  LidoSupplyAction,
   MorphoSupplyAction,
   EigenSupplyAction,
 } from '../protocols';
@@ -27,7 +27,7 @@ export class ActionManager {
   // ONLY method for adding actions
   addAction(protocolType: SupportedProtocol, actionData: SupplyActionData): string {
     console.log('ActionManager.addAction called with:', { protocolType, actionData });
-    
+
     // Check if the protocol is supported
     if (!this.isProtocolSupported(protocolType)) {
       const supported = this.getSupportedProtocolTypes().join(', ');
@@ -44,11 +44,11 @@ export class ActionManager {
     console.log('Creating action with factory for protocol:', protocolType);
     const action = factory(actionData);
     console.log('Action created successfully:', action.constructor.name);
-    
+
     // Generate unique key
     const key = `${protocolType}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     this.actions.set(key, action);
-    
+
     return key;
   }
 
@@ -88,10 +88,7 @@ export class ActionManager {
   }
 
   private isEigenData(data: SupplyActionData): boolean {
-    return 'strategyManager' in data &&
-      'strategyAddress' in data &&
-      'token' in data &&
-      'assets' in data;
+    return 'strategyManager' in data && 'strategyAddress' in data && 'token' in data && 'assets' in data;
   }
 
   getAction(actionKey: string): SupplyAction | undefined {
@@ -103,8 +100,8 @@ export class ActionManager {
   }
 
   getActionsByType(type: string): SupplyAction[] {
-    return Array.from(this.actions.values()).filter(action => 
-      action.constructor.name.toLowerCase().includes(type.toLowerCase())
+    return Array.from(this.actions.values()).filter((action) =>
+      action.constructor.name.toLowerCase().includes(type.toLowerCase()),
     );
   }
 
@@ -130,47 +127,47 @@ export class ActionManager {
 
   getProtocolInfo(protocolType: SupportedProtocol): ProtocolInfo {
     const protocolInfo: Record<SupportedProtocol, Omit<ProtocolInfo, 'type'>> = {
-      'aave': { 
-        name: 'Aave', 
+      aave: {
+        name: 'Aave',
         description: 'Lending protocol for supply actions',
         supported: true,
         version: '3.0',
-        chains: ['ethereum', 'polygon', 'avalanche']
+        chains: ['ethereum', 'polygon', 'avalanche'],
       },
-      'aave_permit': { 
-        name: 'Aave with Permit', 
+      aave_permit: {
+        name: 'Aave with Permit',
         description: 'Aave supply with permit signature',
         supported: true,
         version: '3.0',
-        chains: ['ethereum', 'polygon']
+        chains: ['ethereum', 'polygon'],
       },
-      'lido': { 
-        name: 'Lido', 
+      lido: {
+        name: 'Lido',
         description: 'Liquid staking protocol',
         supported: true,
         version: '2.0',
-        chains: ['ethereum']
+        chains: ['ethereum'],
       },
-      'morpho': { 
-        name: 'Morpho', 
+      morpho: {
+        name: 'Morpho',
         description: 'Optimized lending protocol',
         supported: true,
         version: '1.0',
-        chains: ['ethereum']
+        chains: ['ethereum'],
       },
-      'eigen': { 
-        name: 'EigenLayer', 
+      eigen: {
+        name: 'EigenLayer',
         description: 'Restaking protocol',
         supported: true,
         version: '1.0',
-        chains: ['ethereum']
-      }
+        chains: ['ethereum'],
+      },
     };
 
     const info = protocolInfo[protocolType];
     return {
       type: protocolType,
-      ...info
+      ...info,
     };
   }
 }

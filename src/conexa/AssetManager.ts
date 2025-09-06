@@ -11,7 +11,7 @@ export class AssetManager {
 
   setAssets(assets: (InputAsset | OutputAsset)[]): void {
     this.assets.clear();
-    assets.forEach(asset => {
+    assets.forEach((asset) => {
       const key = this.generateAssetKey(asset);
       this.assets.set(key, asset);
     });

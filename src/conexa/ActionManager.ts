@@ -1,5 +1,5 @@
 import { SupplyAction, SupplyActionData, SupportedProtocol, ProtocolInfo } from '../types';
-import { AaveSupplyAction, AaveSupplyWithPermitAction, LidoSupplyAction, MorphoSupplyAction, EigenSupplyAction } from '../protocols';
+import { AaveSupplyAction, LidoSupplyAction, MorphoSupplyAction, EigenSupplyAction } from '../protocols';
 
 export class ActionManager {
   private actions: Map<string, SupplyAction> = new Map();
@@ -12,7 +12,7 @@ export class ActionManager {
   private registerProtocols(): void {
     // Register factories for each protocol
     this.protocolFactories.set('aave', (data) => new AaveSupplyAction(data));
-    this.protocolFactories.set('aave_permit', (data) => new AaveSupplyWithPermitAction(data));
+    this.protocolFactories.set('aave_permit', (data) => new AaveSupplyAction(data));
     this.protocolFactories.set('lido', (data) => new LidoSupplyAction(data));
     this.protocolFactories.set('morpho', (data) => new MorphoSupplyAction(data));
     this.protocolFactories.set('eigen', (data) => new EigenSupplyAction(data));

@@ -1,6 +1,6 @@
 import { Address, Call } from 'viem';
 import { BaseAction, BatchBuilder, MultichainContract, MultichainToken } from 'chain-abstraction';
-import { validateAaveSupplyActionBaseData } from '../utils';
+import { validateAaveSupplyActionBaseData } from '../../utils';
 
 export type AaveSupply = {
   pool: MultichainContract;

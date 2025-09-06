@@ -1,8 +1,8 @@
 import { MultichainContract, MultichainClient } from 'chain-abstraction';
 import { Abi, type Address } from 'viem';
-import { EIGEN_LAYER_ABI } from '../../abi';
-import { toDeployments } from '../../../utils';
-import { EIGEN_LAYER_ADDRESSES } from '../../addresses';
+import { toDeployments } from '../../utils';
+import { EIGEN_LAYER_ADDRESSES } from '../addresses';
+import { EIGEN_LAYER_ABI } from './abi';
 
 export class MultichainEigen extends MultichainContract {
   constructor(client: MultichainClient) {

@@ -1,7 +1,7 @@
 import { type Address } from 'viem';
 import { BaseAction, BatchBuilder, MultichainContract, MultichainToken } from 'chain-abstraction';
 
-import { EIGEN_LAYER_ADDRESSES } from './addresses';
+import { EIGEN_LAYER_ADDRESSES } from '../addresses';
 
 type ValidChainId = keyof typeof EIGEN_LAYER_ADDRESSES;
 

@@ -43,12 +43,7 @@ export interface ProtocolAction {
 }
 
 // Union types for supply actions
-export type SupplyAction =
-  | AaveSupplyAction
-  | AaveSupplyWithPermitAction
-  | LidoSupplyAction
-  | MorphoSupplyAction
-  | EigenSupplyAction;
+export type SupplyAction = AaveSupplyAction | AaveSupplyWithPermitAction | LidoSupplyAction | MorphoSupplyAction | EigenSupplyAction;
 
 // Union types for supply action data
 export type SupplyActionData = AaveSupply | AaveSupplyWithPermit | LidoSupply | MorphoSupply | EigenSupply;

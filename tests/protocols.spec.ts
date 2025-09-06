@@ -1,14 +1,5 @@
 import { describe, beforeAll, it, expect } from 'vitest';
-import {
-  Address,
-  createPublicClient,
-  defineChain,
-  http,
-  maxUint256,
-  parseAbiItem,
-  PublicClient,
-  zeroAddress,
-} from 'viem';
+import { Address, createPublicClient, defineChain, http, maxUint256, parseAbiItem, PublicClient, zeroAddress } from 'viem';
 import {
   ApproveAction,
   CrossChainConfig,
@@ -259,9 +250,7 @@ describe('DeFi Supply Actions', () => {
 
     const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [[ETH, usdcVaultEth]]);
 
-    const morphoDepositEventAbi = parseAbiItem(
-      'event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)',
-    );
+    const morphoDepositEventAbi = parseAbiItem('event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)');
 
     it('deposit', async () => {
       const builder = sdk.createBuilder();
@@ -357,9 +346,7 @@ describe('DeFi Supply Actions', () => {
   });
 
   describe('LidoSupplyAction', () => {
-    const lidoSubmitEventAbi = parseAbiItem(
-      'event Submitted(address indexed sender, uint256 amount, address referral)',
-    );
+    const lidoSubmitEventAbi = parseAbiItem('event Submitted(address indexed sender, uint256 amount, address referral)');
 
     it('deposit', async () => {
       const builder = sdk.createBuilder();

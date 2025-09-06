@@ -1,24 +1,10 @@
 import { Chain, LocalAccount, Address } from 'viem';
-import {
-  CrossChainSdk,
-  MultichainClient,
-  debugSetTokenAmount,
-  MultichainToken,
-  MultichainContract,
-} from 'chain-abstraction';
+import { CrossChainSdk, MultichainClient, debugSetTokenAmount, MultichainToken, MultichainContract } from 'chain-abstraction';
 
 import { fund, debugMintAndDeposit } from 'chain-abstraction/dist/src/sdk/testnet';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
-import {
-  InputAsset,
-  OutputAsset,
-  SupportedProtocol,
-  ProtocolInfo,
-  SUPPORTED_PROTOCOLS,
-  ExecutionGraph,
-  ExecutionGraphNode,
-} from '../types';
+import { InputAsset, OutputAsset, SupportedProtocol, ProtocolInfo, SUPPORTED_PROTOCOLS, ExecutionGraph, ExecutionGraphNode } from '../types';
 
 import { MultiChainSmartAccount } from 'chain-abstraction';
 
@@ -319,9 +305,7 @@ export class ConexaSDK {
         }
 
         // Create token addresses array for the specific chain
-        const aaveTokenAddresses: Array<[bigint, Address]> = [
-          [BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address],
-        ];
+        const aaveTokenAddresses: Array<[bigint, Address]> = [[BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address]];
 
         const aaveToken = new MultichainToken(this.multichainClient, aaveTokenAddresses);
 
@@ -364,9 +348,7 @@ export class ConexaSDK {
         }
 
         // Create token addresses array for the specific chain
-        const eigenTokenAddresses: Array<[bigint, Address]> = [
-          [BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address],
-        ];
+        const eigenTokenAddresses: Array<[bigint, Address]> = [[BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address]];
 
         const eigenToken = new MultichainToken(this.multichainClient, eigenTokenAddresses);
 
@@ -393,13 +375,7 @@ export class ConexaSDK {
     }
 
     // Execute the action through execution engine
-    const result = await this.executionEngine.execute(
-      [action],
-      BigInt(outputAsset.chainId),
-      inputs,
-      outputAsset,
-      callback,
-    );
+    const result = await this.executionEngine.execute([action], BigInt(outputAsset.chainId), inputs, outputAsset, callback);
 
     return result;
   }

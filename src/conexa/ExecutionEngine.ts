@@ -18,13 +18,7 @@ export class ExecutionEngine {
     this.multichainClient = client;
   }
 
-  async execute(
-    actions: SupplyAction[],
-    chainId: bigint,
-    inputAssets: any[],
-    outputAsset: any,
-    callback?: Function,
-  ): Promise<string> {
+  async execute(actions: SupplyAction[], chainId: bigint, inputAssets: any[], outputAsset: any, callback?: Function): Promise<string> {
     if (this.isExecuting) {
       throw new Error('Execution already in progress');
     }
@@ -123,12 +117,7 @@ export class ExecutionEngine {
     return inputAssets.some((asset) => asset.chainId !== outputChainId);
   }
 
-  private async executeCrossChain(
-    inputAssets: InputAsset[],
-    outputAsset: OutputAsset,
-    actions: SupplyAction[],
-    callback?: Function,
-  ): Promise<string> {
+  private async executeCrossChain(inputAssets: InputAsset[], outputAsset: OutputAsset, actions: SupplyAction[], callback?: Function): Promise<string> {
     console.log('Executing cross-chain operation...');
     console.log('Input assets:', inputAssets);
     console.log('Output asset:', outputAsset);
@@ -176,9 +165,7 @@ export class ExecutionEngine {
 
           // Validate that asset has a valid address
           if (!asset.address) {
-            throw new Error(
-              `Asset on chain ${asset.chainId} has no address. Cannot create voucher request for native assets.`,
-            );
+            throw new Error(`Asset on chain ${asset.chainId} has no address. Cannot create voucher request for native assets.`);
           }
 
           // Create addresses array for MultichainToken constructor
@@ -300,12 +287,7 @@ export class ExecutionEngine {
     }
   }
 
-  private createApproveAction(
-    action: SupplyAction,
-    chainId: bigint,
-    inputAssets: any[],
-    outputAsset: any,
-  ): ApproveAction {
+  private createApproveAction(action: SupplyAction, chainId: bigint, inputAssets: any[], outputAsset: any): ApproveAction {
     console.log('Creating ApproveAction with:', {
       chainId: chainId.toString(),
       inputAssets: inputAssets.map((asset) => ({ chainId: asset.chainId, address: asset.address })),

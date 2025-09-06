@@ -1,11 +1,5 @@
 import { SupplyAction, SupplyActionData, SupportedProtocol, ProtocolInfo } from '../types';
-import {
-  AaveSupplyAction,
-  AaveSupplyWithPermitAction,
-  LidoSupplyAction,
-  MorphoSupplyAction,
-  EigenSupplyAction,
-} from '../protocols';
+import { AaveSupplyAction, AaveSupplyWithPermitAction, LidoSupplyAction, MorphoSupplyAction, EigenSupplyAction } from '../protocols';
 
 export class ActionManager {
   private actions: Map<string, SupplyAction> = new Map();
@@ -100,9 +94,7 @@ export class ActionManager {
   }
 
   getActionsByType(type: string): SupplyAction[] {
-    return Array.from(this.actions.values()).filter((action) =>
-      action.constructor.name.toLowerCase().includes(type.toLowerCase()),
-    );
+    return Array.from(this.actions.values()).filter((action) => action.constructor.name.toLowerCase().includes(type.toLowerCase()));
   }
 
   removeAction(actionKey: string): boolean {

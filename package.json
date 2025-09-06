@@ -19,7 +19,9 @@
     "yarnca": "DEPLOYMENT=$PWD/deployment yarn --cwd node_modules/chain-abstraction",
     "build": "node esbuild.config.js && tsc --emitDeclarationOnly --declaration --noEmitOnError",
     "build:watch": "tsc --watch --skipLibCheck",
-    "prepublishOnly": "yarn build"
+    "prepublishOnly": "yarn build",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "repository": {
     "type": "git",

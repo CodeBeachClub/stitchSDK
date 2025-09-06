@@ -1,23 +1,37 @@
-import { Chain, LocalAccount, Address } from 'viem';
-import { CrossChainSdk, MultichainClient, debugSetTokenAmount, MultichainToken, MultichainContract } from 'chain-abstraction';
+import { Address, Chain, LocalAccount } from 'viem';
+import {
+  CrossChainSdk,
+  debugSetTokenAmount,
+  MultichainClient,
+  MultichainContract,
+  MultiChainSmartAccount,
+  MultichainToken,
+} from 'chain-abstraction';
 
-import { fund, debugMintAndDeposit } from 'chain-abstraction/dist/src/sdk/testnet';
+import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testnet';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
-import { InputAsset, OutputAsset, SupportedProtocol, ProtocolInfo, SUPPORTED_PROTOCOLS, ExecutionGraph, ExecutionGraphNode } from '../types';
-
-import { MultiChainSmartAccount } from 'chain-abstraction';
+import {
+  ExecutionGraph,
+  ExecutionGraphNode,
+  InputAsset,
+  OutputAsset,
+  ProtocolInfo,
+  SUPPORTED_PROTOCOLS,
+  SupportedProtocol,
+} from '../types';
 
 import { AssetManager } from './AssetManager';
 import { ActionManager } from './ActionManager';
 import { ExecutionEngine } from './ExecutionEngine';
-import { AccountFactory, CrossChainSdkFactory, ClientFactory } from './factories';
+import { AccountFactory, ClientFactory, CrossChainSdkFactory } from './factories';
 
 // Import protocol contracts
 import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../protocols';
 
 /* Only for local testing */
 import { PAYMASTER_ADDRESSES } from './config';
+
 const asAddr = (s: string) => s as Address;
 
 export class ConexaSDK {
@@ -144,7 +158,7 @@ export class ConexaSDK {
   }
 
   // Execution methods
-  public getExecutionGraph(): (ExecutionGraph | ExecutionGraphNode)[] | string {
+  public getExecutionGraph(): Array<ExecutionGraph | ExecutionGraphNode> | string {
     const inputs = this.getInputs();
     const outputs = this.getOutput();
 
@@ -158,7 +172,7 @@ export class ConexaSDK {
     // For now, we only support single output asset
     const outputAsset = outputs[0];
 
-    const executionGraph: (ExecutionGraph | ExecutionGraphNode)[] = [];
+    const executionGraph: Array<ExecutionGraph | ExecutionGraphNode> = [];
 
     // Create the root output node with id = 1
     const outputNode: ExecutionGraph = {
@@ -375,9 +389,7 @@ export class ConexaSDK {
     }
 
     // Execute the action through execution engine
-    const result = await this.executionEngine.execute([action], BigInt(outputAsset.chainId), inputs, outputAsset, callback);
-
-    return result;
+    return await this.executionEngine.execute([action], BigInt(outputAsset.chainId), inputs, outputAsset, callback);
   }
 
   // Helper methods to get protocol addresses
@@ -430,9 +442,8 @@ export class ConexaSDK {
   }
 
   public static restore(executionDump: string, owner: LocalAccount, chains: Chain[]): ConexaSDK {
-    const sdk = new ConexaSDK(owner, chains);
     // Here you can restore the state from the dump
-    return sdk;
+    return new ConexaSDK(owner, chains);
   }
 
   // Only for local testing

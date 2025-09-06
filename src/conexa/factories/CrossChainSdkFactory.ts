@@ -1,5 +1,5 @@
-import { Chain, PublicClient } from 'viem';
-import { CrossChainConfig, CrossChainSdk, MultichainClient } from 'chain-abstraction';
+import { PublicClient } from 'viem';
+import { CrossChainConfig, MultichainClient } from 'chain-abstraction';
 import { SUPPORTED_CHAINS, PAYMASTER_ADDRESSES, SupportedChainId } from '../config';
 import { ClientFactory } from './ClientFactory';
 import { mainnet, arbitrum, base } from 'viem/chains';

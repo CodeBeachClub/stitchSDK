@@ -1,7 +1,4 @@
-import { PublicClient } from 'viem';
 import { CrossChainConfig, MultichainClient } from 'chain-abstraction';
-import { SupportedChainId } from '../config';
-import { mainnet, arbitrum, base } from 'viem/chains';
 import { DEPLOYMENTS } from '../config/ChainDeployment';
 import { ChainIds } from '../enums/ChainIds';
 

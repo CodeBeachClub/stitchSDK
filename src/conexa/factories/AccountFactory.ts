@@ -20,7 +20,6 @@ export class AccountFactory {
 
   // Helper method to create individual chain accounts (used in ConexaSDK.execute)
   static async createChainAccounts(owner: LocalAccount): Promise<any[]> {
-
     return await Promise.all([
       toSimpleSmartAccount({
         owner,

@@ -9,13 +9,14 @@ import { ExecutionGraph, ExecutionGraphNode, InputAsset, OutputAsset, ProtocolIn
 import { AssetManager } from './AssetManager';
 import { ActionManager } from './ActionManager';
 import { ExecutionEngine } from './ExecutionEngine';
-import { AccountFactory, ClientFactory, CrossChainSdkFactory } from './factories';
+import { AccountFactory,  CrossChainSdkFactory } from './factories';
 
 // Import protocol contracts
 import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../protocols';
 
 /* Only for local testing */
-import { PAYMASTER_ADDRESSES } from './config';
+import { DEPLOYMENTS } from './config/ChainDeployment';
+import { ChainIds } from './enums/ChainIds';
 
 const asAddr = (s: string) => s as Address;
 
@@ -77,8 +78,7 @@ export class ConexaSDK {
     this.morpho = new MultichainMorpho(this.multichainClient);
 
     // Create CrossChainSdk
-    const clients = ClientFactory.createAllClients();
-    const config = CrossChainSdkFactory.createConfig(clients);
+    const config = CrossChainSdkFactory.createConfig();
     this.crossChainSdk = new CrossChainSdk(this.account, config);
 
     // Set CrossChainSdk in ExecutionEngine
@@ -456,12 +456,10 @@ export class ConexaSDK {
 
     const USDC = new MultichainToken(this.multichainClient, USDC_ADDRESSES);
 
-    const clients = ClientFactory.createAllClients();
-
     const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
-    await debugMintAndDeposit(clients[mainnet.id], PAYMASTER_ADDRESSES[mainnet.id], providerEOA, USDC, 1_000_000n);
-    await debugMintAndDeposit(clients[arbitrum.id], PAYMASTER_ADDRESSES[arbitrum.id], providerEOA, USDC, 1_000_000n);
-    await debugMintAndDeposit(clients[base.id], PAYMASTER_ADDRESSES[base.id], providerEOA, USDC, 1_000_000n);
+    await debugMintAndDeposit(DEPLOYMENTS[ChainIds.ETH].getPublicClient(), DEPLOYMENTS[ChainIds.ETH].paymaster, providerEOA, USDC, 1_000_000n);
+    await debugMintAndDeposit(DEPLOYMENTS[ChainIds.ARB].getPublicClient(), DEPLOYMENTS[ChainIds.ARB].paymaster, providerEOA, USDC, 1_000_000n);
+    await debugMintAndDeposit(DEPLOYMENTS[ChainIds.BASE].getPublicClient(), DEPLOYMENTS[ChainIds.BASE].paymaster, providerEOA, USDC, 1_000_000n);
 
     // Give the account some USDC notionally
     await Promise.all([

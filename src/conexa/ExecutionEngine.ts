@@ -51,6 +51,7 @@ export class ExecutionEngine {
       for (const action of actions) {
         try {
           // Add approve action if needed (for token transfers)
+          //need approval should be insode the action
           if (this.needsApproval(action)) {
             const approveAction = this.createApproveAction(action, chainId, inputAssets, outputAsset);
             batch.addAction(approveAction);
@@ -94,6 +95,7 @@ export class ExecutionEngine {
     }
   }
 
+  //should be part of the action
   private needsApproval(action: SupplyAction): boolean {
     // Check if action needs token approval
     // For supply actions, we need approval if:
@@ -287,7 +289,11 @@ export class ExecutionEngine {
     }
   }
 
+  //approval action should be generated from the action!
+  //each action should have its own implementation of this function
+  //action not in use, "any" parameters
   private createApproveAction(action: SupplyAction, chainId: bigint, inputAssets: any[], outputAsset: any): ApproveAction {
+    //inputAssets in in use only for logging
     console.log('Creating ApproveAction with:', {
       chainId: chainId.toString(),
       inputAssets: inputAssets.map((asset) => ({ chainId: asset.chainId, address: asset.address })),

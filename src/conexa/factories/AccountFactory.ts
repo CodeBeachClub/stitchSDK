@@ -1,10 +1,9 @@
 import { LocalAccount } from 'viem';
 import { toSimpleSmartAccount } from 'permissionless/accounts';
 import { MultiChainSmartAccount } from 'chain-abstraction';
-import { ClientFactory } from './ClientFactory';
-import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 import { entryPoint08Abi, entryPoint08Address, EntryPointVersion } from 'viem/account-abstraction';
-import { getAccountFactoryAddress, getEntryPointAddress } from '../config';
+import { DEPLOYMENTS } from '../config/ChainDeployment';
+import { ChainIds } from '../enums/ChainIds';
 
 export const ENTRY_POINT_CONFIG = {
   version: '0.8' as EntryPointVersion,
@@ -21,35 +20,31 @@ export class AccountFactory {
 
   // Helper method to create individual chain accounts (used in ConexaSDK.execute)
   static async createChainAccounts(owner: LocalAccount): Promise<any[]> {
-    const clients = ClientFactory.createAllClients();
 
     return await Promise.all([
       toSimpleSmartAccount({
         owner,
-        client: clients[arbitrum.id],
+        client: DEPLOYMENTS[ChainIds.ARB].getPublicClient(),
         entryPoint: ENTRY_POINT_CONFIG,
-        factoryAddress: getAccountFactoryAddress(arbitrum.id),
+        factoryAddress: DEPLOYMENTS[ChainIds.ARB].accountFactory,
       }),
       toSimpleSmartAccount({
         owner,
-        client: clients[mainnet.id],
-        entryPoint: {
-          ...ENTRY_POINT_CONFIG,
-          address: getEntryPointAddress(mainnet.id),
-        },
-        factoryAddress: getAccountFactoryAddress(mainnet.id),
+        client: DEPLOYMENTS[ChainIds.ETH].getPublicClient(),
+        entryPoint: ENTRY_POINT_CONFIG,
+        factoryAddress: DEPLOYMENTS[ChainIds.ETH].accountFactory,
       }),
       toSimpleSmartAccount({
         owner,
-        client: clients[base.id],
+        client: DEPLOYMENTS[ChainIds.BASE].getPublicClient(),
         entryPoint: ENTRY_POINT_CONFIG,
-        factoryAddress: getAccountFactoryAddress(base.id),
+        factoryAddress: DEPLOYMENTS[ChainIds.BASE].accountFactory,
       }),
       toSimpleSmartAccount({
         owner,
-        client: clients[optimism.id],
+        client: DEPLOYMENTS[ChainIds.OPTIMISM].getPublicClient(),
         entryPoint: ENTRY_POINT_CONFIG,
-        factoryAddress: getAccountFactoryAddress(optimism.id),
+        factoryAddress: DEPLOYMENTS[ChainIds.OPTIMISM].accountFactory,
       }),
     ]);
   }

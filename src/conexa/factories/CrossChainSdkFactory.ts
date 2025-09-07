@@ -1,5 +1,5 @@
 import { CrossChainConfig, MultichainClient } from 'chain-abstraction';
-import { DEPLOYMENTS } from '../config/ChainDeployment';
+import { deployments } from '../config/ChainDeployment';
 import { ChainIds } from '../enums/ChainIds';
 
 export class CrossChainSdkFactory {
@@ -8,18 +8,18 @@ export class CrossChainSdkFactory {
       chains: [
         {
           chainId: BigInt(ChainIds.ETH),
-          publicClient: DEPLOYMENTS[ChainIds.ETH].getPublicClient(),
-          paymasterAddress: DEPLOYMENTS[ChainIds.ETH].paymaster,
+          publicClient: deployments[ChainIds.ETH].getPublicClient(),
+          paymasterAddress: deployments[ChainIds.ETH].paymaster,
         },
         {
           chainId: BigInt(ChainIds.ETH),
-          publicClient: DEPLOYMENTS[ChainIds.ARB].getPublicClient(),
-          paymasterAddress: DEPLOYMENTS[ChainIds.ARB].paymaster,
+          publicClient: deployments[ChainIds.ARB].getPublicClient(),
+          paymasterAddress: deployments[ChainIds.ARB].paymaster,
         },
         {
           chainId: BigInt(ChainIds.ETH),
-          publicClient: DEPLOYMENTS[ChainIds.BASE].getPublicClient(),
-          paymasterAddress: DEPLOYMENTS[ChainIds.BASE].paymaster,
+          publicClient: deployments[ChainIds.BASE].getPublicClient(),
+          paymasterAddress: deployments[ChainIds.BASE].paymaster,
         },
       ],
       preferredProviders: [],

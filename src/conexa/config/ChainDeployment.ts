@@ -1,6 +1,14 @@
-import { Address, Chain, createPublicClient, defineChain, http, PublicClient } from 'viem';
+import { Address, Chain, createPublicClient, defineChain, http, LocalAccount, PublicClient } from 'viem';
 import { mainnet, arbitrum, base, optimism } from 'viem/chains';
 import { ChainIds } from '../enums/ChainIds';
+import { toSimpleSmartAccount } from 'permissionless/accounts';
+import { entryPoint08Abi, entryPoint08Address, EntryPointVersion, SmartAccount } from 'viem/account-abstraction';
+
+export const ENTRY_POINT_CONFIG = {
+  version: '0.8' as EntryPointVersion,
+  address: entryPoint08Address,
+  abi: entryPoint08Abi,
+};
 
 export class ChainDeployment {
   constructor(
@@ -26,9 +34,18 @@ export class ChainDeployment {
       transport: http(this.bundlerUrl),
     }) as any;
   }
+
+  async getSimpleSmartAccount(owner: LocalAccount): Promise<SmartAccount> {
+    return await toSimpleSmartAccount({
+      owner,
+      client: this.getPublicClient(),
+      entryPoint: ENTRY_POINT_CONFIG,
+      factoryAddress: this.accountFactory,
+    });
+  }
 }
 
-export const DEPLOYMENTS = {
+export const deployments = {
   [ChainIds.ETH]: new ChainDeployment(
     mainnet,
     'http://localhost:8500',

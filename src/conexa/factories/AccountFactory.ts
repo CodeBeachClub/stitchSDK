@@ -1,10 +1,16 @@
 import { LocalAccount } from 'viem';
 import { toSimpleSmartAccount } from 'permissionless/accounts';
 import { MultiChainSmartAccount } from 'chain-abstraction';
-import { getEntryPointAddress, getAccountFactoryAddress } from '../config/DeploymentConfig';
-import { ENTRY_POINT_CONFIG } from '../config/EntryPointConfig';
 import { ClientFactory } from './ClientFactory';
-import { mainnet, arbitrum, base, optimism } from 'viem/chains';
+import { arbitrum, base, mainnet, optimism } from 'viem/chains';
+import { entryPoint08Abi, entryPoint08Address, EntryPointVersion } from 'viem/account-abstraction';
+import { getAccountFactoryAddress, getEntryPointAddress } from '../config';
+
+export const ENTRY_POINT_CONFIG = {
+  version: '0.8' as EntryPointVersion,
+  address: entryPoint08Address,
+  abi: entryPoint08Abi,
+};
 
 export class AccountFactory {
   static createMultiChainAccount(owner: LocalAccount, accounts: any[]): MultiChainSmartAccount {
@@ -17,14 +23,11 @@ export class AccountFactory {
   static async createChainAccounts(owner: LocalAccount): Promise<any[]> {
     const clients = ClientFactory.createAllClients();
 
-    const accounts = await Promise.all([
+    return await Promise.all([
       toSimpleSmartAccount({
         owner,
         client: clients[arbitrum.id],
-        entryPoint: {
-          ...ENTRY_POINT_CONFIG,
-          address: getEntryPointAddress(arbitrum.id),
-        },
+        entryPoint: ENTRY_POINT_CONFIG,
         factoryAddress: getAccountFactoryAddress(arbitrum.id),
       }),
       toSimpleSmartAccount({
@@ -39,23 +42,15 @@ export class AccountFactory {
       toSimpleSmartAccount({
         owner,
         client: clients[base.id],
-        entryPoint: {
-          ...ENTRY_POINT_CONFIG,
-          address: getEntryPointAddress(base.id),
-        },
+        entryPoint: ENTRY_POINT_CONFIG,
         factoryAddress: getAccountFactoryAddress(base.id),
       }),
       toSimpleSmartAccount({
         owner,
         client: clients[optimism.id],
-        entryPoint: {
-          ...ENTRY_POINT_CONFIG,
-          address: getEntryPointAddress(optimism.id),
-        },
+        entryPoint: ENTRY_POINT_CONFIG,
         factoryAddress: getAccountFactoryAddress(optimism.id),
       }),
     ]);
-
-    return accounts;
   }
 }

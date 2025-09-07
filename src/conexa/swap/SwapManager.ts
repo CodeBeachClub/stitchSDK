@@ -1,5 +1,3 @@
-import axios from 'axios';
-
 import { Address, createPublicClient, createWalletClient, http } from 'viem';
 import { MultichainToken, ApproveAction, CrossChainSdk } from 'chain-abstraction';
 import { SWAP_CONFIG } from '../config';
@@ -59,20 +57,21 @@ export class SwapManager {
         pathId: quote.pathId,
         simulate: true
       };
-      const assembleResponse = await this.assembleOdosTransaction(assembleRequest);
-
-      // Check simulation result
-      if (!assembleResponse.simulation.isSuccess) {
-        throw new Error(assembleResponse.simulation.simulationError.errorMessage);
-      }
 
       // 3. Approve token
       await this.approveToken(
         swapRequest.fromToken,
         swapRequest.fromChainId,
         swapRequest.amount,
-        assembleResponse.transaction.to as Address,
+        SWAP_CONFIG.ROUTER_CONTRACTS[swapRequest.fromChainId as keyof typeof SWAP_CONFIG.ROUTER_CONTRACTS],
       );
+
+      const assembleResponse = await this.assembleOdosTransaction(assembleRequest);
+
+      // Check simulation result
+      if (!assembleResponse.simulation.isSuccess) {
+        throw new Error(assembleResponse.simulation.simulationError.errorMessage);
+      }
 
       // 4. Execute the actual transaction (without simulation)
       assembleRequest.simulate = false;
@@ -95,14 +94,21 @@ export class SwapManager {
 
   private async getOdosQuote(request: QuoteRequest): Promise<QuoteResponse> {
     try {
-      const response = await axios.post(
+      const response = await fetch(
         `${SWAP_CONFIG.ODOS_API_URL}/sor/quote/v2`,
-        request,
         {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(request),
         },
       );
-      return response.data as QuoteResponse;
+
+      if (!response.ok) {
+        const errorData = (await response.json().catch(() => ({}))) as { message?: string };
+        throw new Error(errorData.message || `HTTP error ${response.status}`);
+      }
+
+      return (await response.json()) as QuoteResponse;
     } catch (error: any) {
       throw new Error(`Error getting quote: ${error.response?.data?.message || error.message}`);
     }
@@ -110,14 +116,21 @@ export class SwapManager {
 
   private async assembleOdosTransaction(request: AssembleRequest): Promise<AssembleResponse> {
     try {
-      const response = await axios.post(
-        `${SWAP_CONFIG.ODOS_API_URL}/sor/assemble`,
-        request,
+      const response = await fetch(
+        `${SWAP_CONFIG.ODOS_API_URL}/sor/assemble`,        
         {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(request),
         },
       );
-      return response.data as AssembleResponse;
+
+      if (!response.ok) {
+        const errorData = (await response.json().catch(() => ({}))) as { message?: string };
+        throw new Error(errorData.message || `HTTP error ${response.status}`);
+      }
+
+      return (await response.json()) as AssembleResponse;
     } catch (error: any) {
       throw new Error(`Error assembling transaction: ${error.response?.data?.message || error.message}`);
     }

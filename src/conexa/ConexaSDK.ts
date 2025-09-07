@@ -77,7 +77,7 @@ export class ConexaSDK {
     const sdk = new ConexaSDK(owner, chains);
     await sdk.initialize(owner);
     // Only for local testing
-    await sdk.localMint();
+    // await sdk.localMint();
     return sdk;
   }
 
@@ -103,9 +103,7 @@ export class ConexaSDK {
     this.morpho = new MultichainMorpho(this.multichainClient);
 
     // Initialize managers
-    this.swapManager = new SwapManager(this.crossChainSdk);
     this.tokenManager = new TokenManager(this.multichainClient);
-    this.executionGraphBuilder = new ExecutionGraphBuilder(this.swapManager, this.tokenManager);
     this.protocolActionBuilder = new ProtocolActionBuilder(
       this.actionManager,
       this.aavePool,
@@ -123,6 +121,12 @@ export class ConexaSDK {
     // Set CrossChainSdk in ExecutionEngine
     this.executionEngine.setCrossChainSdk(this.crossChainSdk);
     this.executionEngine.setMultichainClient(this.multichainClient);
+
+    // Set CrossChainSdk in SwapManager
+    this.swapManager = new SwapManager(this.crossChainSdk);
+
+    // Initialize ExecutionGraphBuilder
+    this.executionGraphBuilder = new ExecutionGraphBuilder(this.swapManager, this.tokenManager);
   }
 
   // Methods for working with protocols

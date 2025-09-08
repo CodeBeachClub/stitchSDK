@@ -44,15 +44,18 @@ export class AaveSupplyAction implements BaseAction {
 
     let dataArgs = [assetAddress, this.supplyData.amount, this.supplyData.onBehalfOf, this.supplyData.refCode ?? 0];
 
+    let functionName = 'supply';
     if (this.supplyData.permit) {
       const { deadline, v, r, s } = this.supplyData.permit;
       dataArgs = [...dataArgs, deadline, v, r, s];
+
+      functionName = 'supplyWithPermit';
     }
 
     return [
       {
         to: poolAddress,
-        data: this.supplyData.pool.encodeFunctionData('supplyWithPermit', dataArgs),
+        data: this.supplyData.pool.encodeFunctionData(functionName, dataArgs),
         value: 0n,
       },
     ];

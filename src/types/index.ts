@@ -112,3 +112,23 @@ export interface ExecutionGraph {
   apy?: number;
   tvl?: number;
 }
+
+// New state type for execution callbacks
+export interface ExecutionState {
+  status: 'executing' | 'done' | 'failed';
+  id: number;
+  parentId: number;
+  type: 'swap' | 'bridge' | 'supply';
+}
+
+// Callback data should be flat structure
+export interface ExecutionCallbackData {
+  status: 'executing' | 'done' | 'failed';
+  id: number;
+  parentId: number;
+  type: 'swap' | 'bridge' | 'supply';
+  // Additional data
+  message?: string;
+  error?: string;
+  [key: string]: any;
+}

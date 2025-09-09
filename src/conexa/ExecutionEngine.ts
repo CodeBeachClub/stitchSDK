@@ -1,5 +1,5 @@
 import { Address, maxUint256 } from 'viem';
-import { InputAsset, OutputAsset, SupplyAction } from '../types';
+import { InputAsset, OutputAsset, SupplyAction, ExecutionState, ExecutionCallbackData } from '../types';
 import { 
   CrossChainSdk, 
   ApproveAction, 
@@ -89,7 +89,17 @@ export class ExecutionEngine {
       // Build and execute
       const exec = await builder.build();
       await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
-      await exec.execute(callback as ExecCallback || (() => {}));
+      await exec.execute((type, action, index, revertReason) => {
+        if (callback && index == 0) {
+          const callbackData = {
+            status: type,
+            id: 2, // Input ID
+            parentId: 1, // Connects to supply operation
+            type: 'supply',
+          };
+          callback(callbackData, action, index, revertReason);
+        }
+      });
 
       this.executionDump = JSON.stringify({
         timestamp: new Date().toISOString(),
@@ -98,10 +108,23 @@ export class ExecutionEngine {
         chainId: chainId.toString(),
         type: 'single-chain'
       });
-
-      if (callback) callback();
+      
       return "OK";
 
+    } catch (error) {
+      // Send failed state for supply operation
+      if (callback) {
+        const callbackData = {
+          status: 'failed',
+          id: 2,
+          parentId: 1,
+          type: 'supply',
+          error: error instanceof Error ? error.message : 'Unknown error',
+          chainId: chainId.toString()
+        };
+        callback(callbackData, undefined, undefined, undefined);
+      }
+      throw error;
     } finally {
       this.isExecuting = false;
     }
@@ -280,7 +303,17 @@ export class ExecutionEngine {
       console.log('User operations signed successfully');
 
       console.log('Executing cross-chain operation...');
-      await exec.execute(callback as ExecCallback || (() => {}));
+
+      await exec.execute((type, action, index, revertReason) => {        
+        if (callback) {
+          let bridgeDoneSeen = false;
+
+          console.log(type, { ...action, index, revertReason });
+          const logData = this.processLogs(type, bridgeDoneSeen, action, 2, 1, index, revertReason);
+          callback(logData, action, index, revertReason);
+        }
+      });
+
       console.log('Cross-chain operation executed successfully');
 
       this.executionDump = JSON.stringify({
@@ -292,17 +325,25 @@ export class ExecutionEngine {
         type: 'cross-chain'
       });
 
-      if (callback) callback();
       return "Cross-chain operation completed successfully";
 
     } catch (error) {
-      this.executionDump = JSON.stringify({
-        timestamp: new Date().toISOString(),
-        status: 'error',
-        error: error instanceof Error ? error.message : 'Unknown error',
-        type: 'cross-chain'
-      });
+      // Send failed state for bridge operation
+      if (callback) {
+        const callbackData = {
+          status: 'failed',
+          id: 2,
+          parentId: 1,
+          type: 'bridge',
+          error: error instanceof Error ? error.message : 'Unknown error',
+          sourceChains: inputAssets.map(asset => asset.chainId),
+          destinationChain: outputAsset.chainId
+        };
+        callback(callbackData, undefined, undefined, undefined);
+      }
       throw error;
+    } finally {
+      this.isExecuting = false;
     }
   }
 
@@ -383,4 +424,40 @@ export class ExecutionEngine {
     this.executionDump = null;
     this.isExecuting = false;
   }
+
+  private processLogs(
+    state: string,
+    bridgeDoneSeen: boolean,
+    action: any,
+    id: number,
+    parentId: number,
+    index?: number,
+    revertReason?: any,
+  ): any {
+    let type: 'supply' | 'bridge' = 'supply';
+    let status: 'executing' | 'done' | 'failed' = 'done';
+
+    const isVoucherRelated = 
+      (action.inputVoucherRequests && action.inputVoucherRequests.length > 0) ||
+      (action.outVoucherRequests && action.outVoucherRequests.length > 0);
+
+    if (isVoucherRelated) {
+      if (state === 'executing') {
+        type = 'bridge';
+        status = 'executing';
+      } else if (state === 'done') {
+        if (!bridgeDoneSeen) {
+          bridgeDoneSeen = true;
+
+          type = 'bridge';
+          status = 'done';
+        } else {
+          type = 'supply';
+          status = 'done';
+        }
+      }
+    }
+
+    return { type, status, id, parentId };
+  };
 }

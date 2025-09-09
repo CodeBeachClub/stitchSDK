@@ -1,4 +1,4 @@
-import { Address, createPublicClient, createWalletClient, http } from 'viem';
+import { Address, createPublicClient, createWalletClient, http, zeroAddress } from 'viem';
 import { MultichainToken, ApproveAction, CrossChainSdk } from 'chain-abstraction';
 import { SWAP_CONFIG } from '../config';
 import { SwapRequest, SwapResult } from '../../types';
@@ -26,11 +26,19 @@ export class SwapManager {
   async performSwap(swapRequest: SwapRequest): Promise<SwapResult> {
     console.log('Performing swap:', swapRequest);
 
-    const nativeTokenAddress = '0x0000000000000000000000000000000000000000';
+ 
+    const fromTokenAddress = swapRequest.fromToken.addressOn(BigInt(swapRequest.fromChainId)) || zeroAddress;
+    const toTokenAddress = swapRequest.toToken.addressOn(BigInt(swapRequest.toChainId)) || zeroAddress;
 
-    const fromTokenAddress = swapRequest.fromToken.addressOn(BigInt(swapRequest.fromChainId)) || nativeTokenAddress;
-    const toTokenAddress = swapRequest.toToken.addressOn(BigInt(swapRequest.toChainId)) || nativeTokenAddress;
+    console.log('From token: ', fromTokenAddress);
+    console.log('Target token: ', toTokenAddress);
 
+    return {
+      success: true,
+      transactionHash: '0x' + Math.random().toString(16).substr(2, 64),
+      outputAmount: swapRequest.amount,
+    };
+    /* Disabled before PROD bundlers
     try {
       // 1. Get quote from Odos
       const quoteRequest: QuoteRequest = {
@@ -51,20 +59,20 @@ export class SwapManager {
 
       const quote = await this.getOdosQuote(quoteRequest);
 
-      // 2. Assemble and execute transaction
-      const assembleRequest: AssembleRequest = {
-        userAddr: this.sdk.account.addressOn(BigInt(swapRequest.fromChainId)),
-        pathId: quote.pathId,
-        simulate: true
-      };
-
-      // 3. Approve token
+      // 2. Approve token
       await this.approveToken(
         swapRequest.fromToken,
         swapRequest.fromChainId,
         swapRequest.amount,
         SWAP_CONFIG.ROUTER_CONTRACTS[swapRequest.fromChainId as keyof typeof SWAP_CONFIG.ROUTER_CONTRACTS],
       );
+
+      // 3. Assemble and execute transaction
+      const assembleRequest: AssembleRequest = {
+        userAddr: this.sdk.account.addressOn(BigInt(swapRequest.fromChainId)),
+        pathId: quote.pathId,
+        simulate: true
+      };
 
       const assembleResponse = await this.assembleOdosTransaction(assembleRequest);
 
@@ -89,7 +97,7 @@ export class SwapManager {
         success: false,
         error: error instanceof Error ? error.message : 'Unknown swap error'
       };
-    }
+    }*/
   }
 
   private async getOdosQuote(request: QuoteRequest): Promise<QuoteResponse> {

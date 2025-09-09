@@ -67,4 +67,4 @@ export class TokenManager {
 
     return new MultichainToken(this.multichainClient, addresses);
   }
-} 
+}

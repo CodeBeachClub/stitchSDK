@@ -13,7 +13,7 @@ import {
   ExecutionGraph,
   ExecutionGraphNode,
   SwapRequest,
-  SwapResult
+  SwapResult,
 } from '../types';
 
 import { MultiChainSmartAccount } from 'chain-abstraction';
@@ -77,7 +77,7 @@ export class ConexaSDK {
     const sdk = new ConexaSDK(owner, chains);
     await sdk.initialize(owner);
     // Only for local testing
-    // await sdk.localMint();
+    await sdk.localMint();
     return sdk;
   }
 
@@ -126,7 +126,7 @@ export class ConexaSDK {
     this.swapManager = new SwapManager(this.crossChainSdk);
 
     // Initialize ExecutionGraphBuilder
-    this.executionGraphBuilder = new ExecutionGraphBuilder(this.swapManager, this.tokenManager);
+    this.executionGraphBuilder = new ExecutionGraphBuilder(this.tokenManager);
   }
 
   // Methods for working with protocols
@@ -242,25 +242,68 @@ export class ConexaSDK {
             amount: input.amount,
           };
 
-          const swapResult = await this.swapManager.performSwap(swapRequest);
-          swapResults.push(swapResult);
+          try {
+            const swapResult = await this.swapManager.performSwap(swapRequest);
+            swapResults.push(swapResult);
 
-          if (!swapResult.success) {
-            throw new Error(`Swap failed: ${swapResult.error}`);
-          }
+            if (!swapResult.success) {
+              // Send failed state and throw error immediately
+              if (callback) {
+                const callbackData = {
+                  status: 'failed',
+                  type: 'swap', // Swaps are part of bridge operations
+                  error: `Swap failed: ${swapResult.error}`,
+                  swapDetails: {
+                    fromSymbol: input.symbol,
+                    toSymbol: outputAsset.symbol,
+                    chainId: input.chainId
+                  }
+                };
+                callback(callbackData, undefined, undefined, undefined);
+              }
+              throw new Error(`Swap failed: ${swapResult.error}`);
+            }
 
-          // Update input with swapped token info
-          const outputTokenAddress = outputMultichainToken.addressOn(BigInt(input.chainId));
-          if (outputTokenAddress) {
-            input.address = outputTokenAddress;
-            input.amount = swapResult.outputAmount || input.amount;
-            // Update symbol and decimals to match output token
-            input.symbol = outputAsset.symbol;
-            input.decimals = outputAsset.decimals;
-          }
+            // Update input with swapped token info
+            const outputTokenAddress = outputMultichainToken.addressOn(BigInt(input.chainId));
+            if (outputTokenAddress) {
+              input.address = outputTokenAddress;
+              input.amount = swapResult.outputAmount || input.amount;
+              // Update symbol and decimals to match output token
+              input.symbol = outputAsset.symbol;
+              input.decimals = outputAsset.decimals;
+            }
 
-          if (callback) {
-            callback(`Swap completed successfully: ${swapResult.transactionHash}`);
+            if (callback) {
+              const callbackData = {
+                status: 'executing',
+                type: 'swap',
+                message: `Swap completed successfully: ${swapResult.transactionHash}`,
+                swapDetails: {
+                  fromSymbol: input.symbol,
+                  toSymbol: outputAsset.symbol,
+                  chainId: input.chainId,
+                  transactionHash: swapResult.transactionHash
+                }
+              };
+              callback(callbackData, undefined, undefined, undefined);
+            }
+          } catch (error) {
+            // Send failed state and throw error immediately
+            if (callback) {
+              const callbackData = {
+                status: 'failed',
+                type: 'swap',
+                error: `Swap failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                swapDetails: {
+                  fromSymbol: input.symbol,
+                  toSymbol: outputAsset.symbol,
+                  chainId: input.chainId
+                }
+              };
+              callback(callbackData, undefined, undefined, undefined);
+            }
+            throw error; // Re-throw to stop execution
           }
         }
       }
@@ -268,7 +311,13 @@ export class ConexaSDK {
 
     // All swaps completed successfully
     if (callback && swapResults.length > 0) {
-      callback('All swaps completed successfully');
+      const callbackData = {
+        status: 'done',
+        type: 'swap',
+        message: 'All swaps completed successfully',
+        swapCount: swapResults.length
+      };
+      callback(callbackData, undefined, undefined, undefined);
     }
 
     // Step 2: Create supply action
@@ -357,6 +406,13 @@ export class ConexaSDK {
       [BigInt(optimism.id), asAddr('0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85')],
     ];
 
+    const USDT_ADDRESSES: Array<[bigint, Address]> = [
+      [BigInt(mainnet.id), asAddr('0xdac17f958d2ee523a2206206994597c13d831ec7')],
+      [BigInt(arbitrum.id), asAddr('0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9')],
+      [BigInt(base.id), asAddr('0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2')],
+      [BigInt(optimism.id), asAddr('0x94b008aa00579c1307b0ef2c499ad98a8ce58e58')],
+    ];
+
     const ethClientWrapper = this.crossChainSdk.config.chains.on(ETH);
     const arbClientWrapper = this.crossChainSdk.config.chains.on(ARB);
     const baseClientWrapper = this.crossChainSdk.config.chains.on(BASE);
@@ -368,19 +424,23 @@ export class ConexaSDK {
     ]);
 
     const USDC = new MultichainToken(this.multichainClient, USDC_ADDRESSES);
+    const USDT = new MultichainToken(this.multichainClient, USDT_ADDRESSES);
 
     const clients = ClientFactory.createAllClients();
 
     const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
-    await debugMintAndDeposit(clients[mainnet.id], PAYMASTER_ADDRESSES[mainnet.id], providerEOA, USDC, 1_000_000n);
-    await debugMintAndDeposit(clients[arbitrum.id], PAYMASTER_ADDRESSES[arbitrum.id], providerEOA, USDC, 1_000_000n);
-    await debugMintAndDeposit(clients[base.id], PAYMASTER_ADDRESSES[base.id], providerEOA, USDC, 1_000_000n);
 
-    // Give the account some USDC notionally
-    await Promise.all([
-      debugSetTokenAmount(ethClientWrapper, USDC, this.account, 1000000n),
-      debugSetTokenAmount(arbClientWrapper, USDC, this.account, 1000000n),
-      debugSetTokenAmount(baseClientWrapper, USDC, this.account, 1000000n),
-    ]);
+    for (const token of [USDC, USDT]) {
+      await debugMintAndDeposit(clients[mainnet.id], PAYMASTER_ADDRESSES[mainnet.id], providerEOA, token, 10000000n);
+      await debugMintAndDeposit(clients[arbitrum.id], PAYMASTER_ADDRESSES[arbitrum.id], providerEOA, token, 10000000n);
+      await debugMintAndDeposit(clients[base.id], PAYMASTER_ADDRESSES[base.id], providerEOA, token, 10000000n);
+
+      // Give the account some USDC notionally
+      await Promise.all([
+        debugSetTokenAmount(ethClientWrapper, token, this.account, 10000000n),
+        debugSetTokenAmount(arbClientWrapper, token, this.account, 10000000n),
+        debugSetTokenAmount(baseClientWrapper, token, this.account, 10000000n),
+      ]);
+    }
   }
 }

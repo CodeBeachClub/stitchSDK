@@ -456,6 +456,10 @@ describe('DeFi Supply Actions', () => {
   describe('OdosSwapAction', () => {
     const data = '0x83bd37f90001dac17f958d2ee523a2206206994597c13d831ec70001a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480203e80203e80147ae0001365084B05Fa7d5028346bD21D842eD0601bAB5b8000147B1CEC2D2370E11B049c73aB6732F03E920C71a00017194834115a80b2c86586bCcf4Af1d9B91EB249c00000000030102030044010100010201ff000000000000000000000000000000000000000047b1cec2d2370e11b049c73ab6732f03e920c71adac17f958d2ee523a2206206994597c13d831ec7000000000000000000000000000000000000000000000000';
 
+    const swapEventAbi = parseAbiItem(
+      'event Swap(address sender, uint256 inputAmount, address inputToken, uint256 amountOut, address outputToken, int256 slippage, uint32 referralCode)'
+    );
+
     it('swap', async () => {
       const builder = sdk.createBuilder();
       const onBehalf = sdk.account.addressOn(ETH);
@@ -488,25 +492,13 @@ describe('DeFi Supply Actions', () => {
 
       const logs = await clientEth.getLogs({
         address: odosSwap.addressOn(ETH),
-        event: {
-          type: 'event',
-          name: 'Swap',
-          inputs: [
-            { indexed: false, name: 'sender', type: 'address' },
-            { indexed: false, name: 'inputAmount', type: 'uint256' },
-            { indexed: false, name: 'inputToken', type: 'address' },
-            { indexed: false, name: 'amountOut', type: 'uint256' },
-            { indexed: false, name: 'outputToken', type: 'address' },
-            { indexed: false, name: 'slippage', type: 'int256' },
-            { indexed: false, name: 'referralCode', type: 'uint32' },
-          ],
-        },
+        event: swapEventAbi,
         fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
         toBlock: 'latest',
       });
 
       if (logs.length === 0) {
-        throw new Error('No Swap events found. Transaction may have failed or event was not emitted.');
+        throw new Error('No Swap events found.');
       }
 
       const { sender, inputAmount, inputToken, amountOut, outputToken } = logs[0].args;

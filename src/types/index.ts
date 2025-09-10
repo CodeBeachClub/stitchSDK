@@ -1,14 +1,12 @@
-import { 
-  AaveSupplyAction, 
-  AaveSupplyWithPermitAction, 
-  LidoSupplyAction, 
+import {
+  AaveSupplyAction,
+  LidoSupplyAction,
   MorphoSupplyAction,
   EigenSupplyAction,
   type AaveSupply,
-  type AaveSupplyWithPermit,
   type LidoSupply,
   type MorphoSupply,
-  type EigenSupply
+  type EigenSupply,
 } from '../protocols';
 
 import { MultichainToken } from 'chain-abstraction';
@@ -27,8 +25,8 @@ export interface InputAsset {
 }
 
 export interface OutputAsset {
-  protocol: SupportedProtocol,
-  protocolAddress:  string | null;
+  protocol: SupportedProtocol;
+  protocolAddress: string | null;
   tokenAddress: string | null; // null for native asset
   chainId: number;
   amount: bigint;
@@ -62,20 +60,10 @@ export interface ProtocolAction {
 }
 
 // Union types for supply actions
-export type SupplyAction = 
-  | AaveSupplyAction 
-  | AaveSupplyWithPermitAction 
-  | LidoSupplyAction 
-  | MorphoSupplyAction
-  | EigenSupplyAction;
+export type SupplyAction = AaveSupplyAction | LidoSupplyAction | MorphoSupplyAction | EigenSupplyAction;
 
 // Union types for supply action data
-export type SupplyActionData = 
-  | AaveSupply 
-  | AaveSupplyWithPermit 
-  | LidoSupply 
-  | MorphoSupply
-  | EigenSupply;
+export type SupplyActionData = AaveSupply | LidoSupply | MorphoSupply | EigenSupply;
 
 // Execution Graph types with swap support
 export interface ExecutionGraphNode {

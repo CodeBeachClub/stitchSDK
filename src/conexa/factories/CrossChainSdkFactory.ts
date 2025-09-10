@@ -1,27 +1,25 @@
-import { Chain, PublicClient } from 'viem';
-import { CrossChainConfig, CrossChainSdk, MultichainClient } from 'chain-abstraction';
-import { SUPPORTED_CHAINS, PAYMASTER_ADDRESSES, SupportedChainId } from '../config';
-import { ClientFactory } from './ClientFactory';
-import { mainnet, arbitrum, base } from 'viem/chains';
+import { CrossChainConfig, MultichainClient } from 'chain-abstraction';
+import { deployments } from '../config/ChainDeployment';
+import { ChainIds } from '../enums/ChainIds';
 
 export class CrossChainSdkFactory {
-  static createConfig(clients: Record<SupportedChainId, PublicClient>): CrossChainConfig {
+  static createConfig(): CrossChainConfig {
     return {
       chains: [
         {
-          chainId: BigInt(SUPPORTED_CHAINS.ETH),
-          publicClient: clients[mainnet.id],
-          paymasterAddress: PAYMASTER_ADDRESSES[mainnet.id],
+          chainId: BigInt(ChainIds.ETH),
+          publicClient: deployments[ChainIds.ETH].getPublicClient(),
+          paymasterAddress: deployments[ChainIds.ETH].paymaster,
         },
         {
-          chainId: BigInt(SUPPORTED_CHAINS.ARB),
-          publicClient: clients[arbitrum.id],
-          paymasterAddress: PAYMASTER_ADDRESSES[arbitrum.id],
+          chainId: BigInt(ChainIds.ETH),
+          publicClient: deployments[ChainIds.ARB].getPublicClient(),
+          paymasterAddress: deployments[ChainIds.ARB].paymaster,
         },
         {
-          chainId: BigInt(SUPPORTED_CHAINS.BASE),
-          publicClient: clients[base.id],
-          paymasterAddress: PAYMASTER_ADDRESSES[base.id]
+          chainId: BigInt(ChainIds.ETH),
+          publicClient: deployments[ChainIds.BASE].getPublicClient(),
+          paymasterAddress: deployments[ChainIds.BASE].paymaster,
         },
       ],
       preferredProviders: [],
@@ -30,7 +28,8 @@ export class CrossChainSdkFactory {
   }
 
   static createMultichainClient(): MultichainClient {
-    const clients = ClientFactory.createAllClients();
-    return new MultichainClient(Object.values(clients));
+    const publicClients = this.createConfig().chains.map((chain) => chain.publicClient);
+
+    return new MultichainClient(publicClients);
   }
 }

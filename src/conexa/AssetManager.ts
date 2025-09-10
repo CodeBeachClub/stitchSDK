@@ -9,15 +9,15 @@ export class AssetManager {
     this.assets.set(key, asset);
   }
 
-  setAssets(assets: (InputAsset | OutputAsset)[]): void {
+  setAssets(assets: Array<InputAsset | OutputAsset>): void {
     this.assets.clear();
-    assets.forEach(asset => {
+    assets.forEach((asset) => {
       const key = this.generateAssetKey(asset);
       this.assets.set(key, asset);
     });
   }
 
-  getAssets(): (InputAsset | OutputAsset)[] {
+  getAssets(): Array<InputAsset | OutputAsset> {
     return Array.from(this.assets.values());
   }
 

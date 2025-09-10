@@ -1,9 +1,13 @@
 export class ExecutionDumper {
   static createDump(data: any): string {
-    return JSON.stringify({
-      timestamp: new Date().toISOString(),
-      data: data
-    }, null, 2);
+    return JSON.stringify(
+      {
+        timestamp: new Date().toISOString(),
+        data: data,
+      },
+      null,
+      2,
+    );
   }
 
   static parseDump(dump: string): any {

@@ -1,7 +1,7 @@
-import { Chain, LocalAccount, Address } from 'viem';
-import { CrossChainSdk, MultichainClient, debugSetTokenAmount, MultichainToken, MultichainContract } from 'chain-abstraction';
+import { Address, Chain, LocalAccount } from 'viem';
+import { CrossChainSdk, debugSetTokenAmount, MultichainClient, MultichainContract, MultichainToken } from 'chain-abstraction';
 
-import { fund, debugMintAndDeposit } from 'chain-abstraction/dist/src/sdk/testnet';
+import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testnet';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
 import { 
@@ -21,7 +21,7 @@ import { MultiChainSmartAccount } from 'chain-abstraction';
 import { AssetManager } from './AssetManager';
 import { ActionManager } from './ActionManager';
 import { ExecutionEngine } from './ExecutionEngine';
-import { AccountFactory, CrossChainSdkFactory, ClientFactory } from './factories';
+import { CrossChainSdkFactory } from './factories';
 
 // Import new managers
 import { SwapManager } from './swap/SwapManager';
@@ -39,7 +39,9 @@ import {
 import { requiresMultichainToken, supportsNativeTokens } from '../utils/protocolUtils';
 
 /* Only for local testing */
-import { PAYMASTER_ADDRESSES } from './config';
+import { deployments } from './config/ChainDeployment';
+import { ChainIds } from './enums/ChainIds';
+
 const asAddr = (s: string) => s as Address;
 
 export class ConexaSDK {
@@ -85,8 +87,10 @@ export class ConexaSDK {
     // Create account
     try {
       console.log('Adding individual chain accounts to MultiChainSmartAccount...');
-      const chainAccounts = await AccountFactory.createChainAccounts(owner);
-      this.account = AccountFactory.createMultiChainAccount(owner, chainAccounts);
+      const chainAccounts = await Promise.all(
+        Object.values(deployments).map((deployment) => deployment.getSimpleSmartAccount(owner))
+      );
+      this.account = new MultiChainSmartAccount(owner, chainAccounts);
       console.log(`Successfully added ${chainAccounts.length} chain accounts`);
     } catch (error) {
       console.log('Error adding chain accounts:', error);
@@ -114,8 +118,7 @@ export class ConexaSDK {
     );
 
     // Create CrossChainSdk
-    const clients = ClientFactory.createAllClients();
-    const config = CrossChainSdkFactory.createConfig(clients);
+    const config = CrossChainSdkFactory.createConfig();
     this.crossChainSdk = new CrossChainSdk(this.account, config);
 
     // Set CrossChainSdk in ExecutionEngine
@@ -143,9 +146,7 @@ export class ConexaSDK {
   }
 
   public getProtocolsList(): ProtocolInfo[] {
-    return this.getAvailableProtocols().map(protocol => 
-      this.getProtocolInfo(protocol)
-    );
+    return this.getAvailableProtocols().map((protocol) => this.getProtocolInfo(protocol));
   }
 
   // Asset management methods
@@ -153,7 +154,7 @@ export class ConexaSDK {
     this.inputManager.addAsset(asset);
   }
 
-  public setInputs(assets: (InputAsset)[]): void {
+  public setInputs(assets: InputAsset[]): void {
     this.inputManager.setAssets(assets);
   }
 
@@ -170,7 +171,7 @@ export class ConexaSDK {
   }
 
   // Execution methods
-  public getExecutionGraph(): (ExecutionGraph | ExecutionGraphNode)[] | string {
+  public getExecutionGraph(): Array<ExecutionGraph | ExecutionGraphNode> | string {
     const inputs = this.getInputs();
     const outputs = this.getOutput();
     return this.executionGraphBuilder.buildExecutionGraph(inputs, outputs);
@@ -353,7 +354,7 @@ export class ConexaSDK {
     if (!this.crossChainSdk) {
       throw new Error('CrossChainSdk not initialized');
     }
-    
+
     const address = this.crossChainSdk.account.addressOn(BigInt(chainId));
     console.log('Account address:', address);
     return address as Address;
@@ -383,14 +384,13 @@ export class ConexaSDK {
       outputs: this.outputManager.getAssetCount(),
       actions: this.actionManager.getActionCount(),
       supportedProtocols: this.getAvailableProtocols().length,
-      executionStatus: this.executionEngine.getExecutionStatus()
+      executionStatus: this.executionEngine.getExecutionStatus(),
     };
   }
 
   public static restore(executionDump: string, owner: LocalAccount, chains: Chain[]): ConexaSDK {
-    const sdk = new ConexaSDK(owner, chains);
     // Here you can restore the state from the dump
-    return sdk;
+    return new ConexaSDK(owner, chains);
   }
 
   // Only for local testing
@@ -426,14 +426,12 @@ export class ConexaSDK {
     const USDC = new MultichainToken(this.multichainClient, USDC_ADDRESSES);
     const USDT = new MultichainToken(this.multichainClient, USDT_ADDRESSES);
 
-    const clients = ClientFactory.createAllClients();
-
     const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
 
     for (const token of [USDC, USDT]) {
-      await debugMintAndDeposit(clients[mainnet.id], PAYMASTER_ADDRESSES[mainnet.id], providerEOA, token, 10000000n);
-      await debugMintAndDeposit(clients[arbitrum.id], PAYMASTER_ADDRESSES[arbitrum.id], providerEOA, token, 10000000n);
-      await debugMintAndDeposit(clients[base.id], PAYMASTER_ADDRESSES[base.id], providerEOA, token, 10000000n);
+      await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, USDC, 1_000_000n);
+      await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, USDC, 1_000_000n);
+      await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, USDC, 1_000_000n);
 
       // Give the account some USDC notionally
       await Promise.all([

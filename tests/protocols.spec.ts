@@ -20,13 +20,15 @@ import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
 import {
   MultichainAavePool,
-  AaveSupplyAction,
-  EigenSupplyAction,
   MultichainEigen,
   MultichainLido,
   MultichainMorpho,
+  AaveSupplyAction,
+  EigenSupplyAction,
   LidoSupplyAction,
   MorphoSupplyAction,
+  OdosSwap,
+  OdosSwapAction,
 } from '../src';
 
 const asAddr = (s: string) => s as Address;
@@ -55,6 +57,13 @@ const USDC_ADDRESSES: Array<[bigint, Address]> = [
   [BigInt(optimism.id), asAddr('0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85')],
 ];
 
+const USDT_ADDRESSES: Array<[bigint, Address]> = [
+  [BigInt(mainnet.id), asAddr('0xdac17f958d2ee523a2206206994597c13d831ec7')],
+  [BigInt(arbitrum.id), asAddr('0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9')],
+  [BigInt(base.id), asAddr('0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2')],
+  [BigInt(optimism.id), asAddr('0x94b008aa00579c1307b0ef2c499ad98a8ce58e58')],
+];
+
 const entryPoint = {
   version: '0.8' as EntryPointVersion,
   address: entryPoint08Address as Address,
@@ -68,11 +77,13 @@ describe('DeFi Supply Actions', () => {
   let clientArb: PublicClient;
   let clientBase: PublicClient;
   let USDC: MultichainToken;
+  let USDT: MultichainToken;
   let multichain: MultichainClient;
 
   let aavePool: MultichainAavePool;
   let eigen: MultichainEigen;
   let lido: MultichainLido;
+  let odosSwap: OdosSwap;
 
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
@@ -97,52 +108,57 @@ describe('DeFi Supply Actions', () => {
     multichain = new MultichainClient([clientEth, clientArb, clientBase]);
 
     USDC = new MultichainToken(multichain, USDC_ADDRESSES);
+    USDT = new MultichainToken(multichain, USDT_ADDRESSES);
 
     aavePool = new MultichainAavePool(multichain);
     eigen = new MultichainEigen(multichain);
     lido = new MultichainLido(multichain);
+    odosSwap = new OdosSwap(multichain);
 
     const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
-    await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, USDC, 1_000_000n);
-    await debugMintAndDeposit(clientArb, paymasterArb, providerEOA, USDC, 1_000_000n);
-    await debugMintAndDeposit(clientBase, paymasterBase, providerEOA, USDC, 1_000_000n);
 
-    const accounts = await Promise.all([
-      toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
-    ]);
+    for (const token of [USDC, USDT]) {
+      await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, token, 1_000_000n);
+      await debugMintAndDeposit(clientArb, paymasterArb, providerEOA, token, 1_000_000n);
+      await debugMintAndDeposit(clientBase, paymasterBase, providerEOA, token, 1_000_000n);
 
-    account = new MultiChainSmartAccount(owner, accounts);
+      const accounts = await Promise.all([
+        toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
+        toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
+        toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
+      ]);
 
-    const config: CrossChainConfig = {
-      chains: [
-        { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth },
-        { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb },
-        { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase },
-      ],
-      preferredProviders: [],
-      expireTimeSeconds: 3600,
-    };
+      account = new MultiChainSmartAccount(owner, accounts);
 
-    sdk = new CrossChainSdk(account, config);
+      const config: CrossChainConfig = {
+        chains: [
+          { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth },
+          { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb },
+          { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase },
+        ],
+        preferredProviders: [],
+        expireTimeSeconds: 3600,
+      };
 
-    // TEMP: fund the source chain account with a bit of ETH for the first op
-    const ethClientWrapper = sdk.config.chains.on(ETH);
-    const arbClientWrapper = sdk.config.chains.on(ARB);
-    const baseClientWrapper = sdk.config.chains.on(BASE);
-    await Promise.all([
-      fund(ethClientWrapper, account.addressOn(ETH)),
-      fund(arbClientWrapper, account.addressOn(ARB)),
-      fund(baseClientWrapper, account.addressOn(BASE)),
-    ]);
+      sdk = new CrossChainSdk(account, config);
 
-    // Give the account some USDC notionally
-    await Promise.all([
-      debugSetTokenAmount(ethClientWrapper, USDC, account, 1000000n),
-      debugSetTokenAmount(arbClientWrapper, USDC, account, 1000000n),
-      debugSetTokenAmount(baseClientWrapper, USDC, account, 1000000n),
-    ]);
+      // TEMP: fund the source chain account with a bit of ETH for the first op
+      const ethClientWrapper = sdk.config.chains.on(ETH);
+      const arbClientWrapper = sdk.config.chains.on(ARB);
+      const baseClientWrapper = sdk.config.chains.on(BASE);
+      await Promise.all([
+        fund(ethClientWrapper, account.addressOn(ETH)),
+        fund(arbClientWrapper, account.addressOn(ARB)),
+        fund(baseClientWrapper, account.addressOn(BASE)),
+      ]);
+
+      // Give the account some USDC notionally
+      await Promise.all([
+        debugSetTokenAmount(ethClientWrapper, token, account, 1000000n),
+        debugSetTokenAmount(arbClientWrapper, token, account, 1000000n),
+        debugSetTokenAmount(baseClientWrapper, token, account, 1000000n),
+      ]);
+    }
   });
 
   describe('AaveSupplyAction', () => {
@@ -434,6 +450,64 @@ describe('DeFi Supply Actions', () => {
       expect(staker?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
       expect(strategy?.toLowerCase()).to.be.equal(strategyAddress.toLowerCase());
       expect(shares).to.be.gt(0);
+    });
+  });
+
+  describe('OdosSwapAction', () => {
+    const data = '0x83bd37f90001dac17f958d2ee523a2206206994597c13d831ec70001a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480203e80203e80147ae0001365084B05Fa7d5028346bD21D842eD0601bAB5b8000147B1CEC2D2370E11B049c73aB6732F03E920C71a00017194834115a80b2c86586bCcf4Af1d9B91EB249c00000000030102030044010100010201ff000000000000000000000000000000000000000047b1cec2d2370e11b049c73ab6732f03e920c71adac17f958d2ee523a2206206994597c13d831ec7000000000000000000000000000000000000000000000000';
+
+    const swapEventAbi = parseAbiItem(
+      'event Swap(address sender, uint256 inputAmount, address inputToken, uint256 amountOut, address outputToken, int256 slippage, uint32 referralCode)'
+    );
+
+    it('swap', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      const fromTokenAddress = USDT.addressOn(ETH);
+      const toTokenAddress = USDC.addressOn(ETH);
+
+      builder
+        .createBatch(ETH)
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new OdosSwapAction({
+            router: odosSwap,
+            value: 0n,
+            data,
+          }),
+        );
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: odosSwap.addressOn(ETH),
+        event: swapEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      if (logs.length === 0) {
+        throw new Error('No Swap events found.');
+      }
+
+      const { sender, inputAmount, inputToken, amountOut, outputToken } = logs[0].args;
+
+      expect(sender?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(inputToken?.toLowerCase()).to.be.equal(fromTokenAddress.toLowerCase());
+      expect(outputToken?.toLowerCase()).to.be.equal(toTokenAddress.toLowerCase());
+      expect(amountOut).to.be.gt(0);
+      expect(inputAmount).to.be.gt(0);
     });
   });
 });

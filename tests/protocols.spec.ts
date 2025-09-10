@@ -398,12 +398,6 @@ describe('DeFi Supply Actions', () => {
 
   describe('EigenSupplyAction', () => {
     const strategyAddress = '0x752c665ae29bf52f3a162a944ae26882d03321e3';
-    const usdcAddress = USDC_ADDRESSES.find(([chainId, _]) => chainId === BigInt(mainnet.id))?.[1];
-
-    if (!usdcAddress) {
-      throw new Error('Address for mainnet not found');
-    }
-
     const eigenDepositEventAbi = parseAbiItem('event Deposit(address staker, address strategy, uint256 shares)');
 
     it('deposit', async () => {
@@ -454,8 +448,10 @@ describe('DeFi Supply Actions', () => {
   });
 
   describe('OdosSwapAction', () => {
+    const strategyAddress = '0x752c665ae29bf52f3a162a944ae26882d03321e3';
     const data = '0x83bd37f90001dac17f958d2ee523a2206206994597c13d831ec70001a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480203e80203e80147ae0001365084B05Fa7d5028346bD21D842eD0601bAB5b8000147B1CEC2D2370E11B049c73aB6732F03E920C71a00017194834115a80b2c86586bCcf4Af1d9B91EB249c00000000030102030044010100010201ff000000000000000000000000000000000000000047b1cec2d2370e11b049c73ab6732f03e920c71adac17f958d2ee523a2206206994597c13d831ec7000000000000000000000000000000000000000000000000';
 
+    const eigenDepositEventAbi = parseAbiItem('event Deposit(address staker, address strategy, uint256 shares)');
     const swapEventAbi = parseAbiItem(
       'event Swap(address sender, uint256 inputAmount, address inputToken, uint256 amountOut, address outputToken, int256 slippage, uint32 referralCode)'
     );
@@ -508,6 +504,60 @@ describe('DeFi Supply Actions', () => {
       expect(outputToken?.toLowerCase()).to.be.equal(toTokenAddress.toLowerCase());
       expect(amountOut).to.be.gt(0);
       expect(inputAmount).to.be.gt(0);
+    });
+
+    it('swap + deposit eigen-protocol', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      const supplyAmount = 100000n;
+
+      builder
+        .createBatch(ETH)
+        .addAction(
+          new OdosSwapAction({
+            router: odosSwap,
+            value: 0n,
+            data,
+          }),
+        )
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: eigen.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new EigenSupplyAction({
+            strategyAddress,
+            strategyManager: eigen,
+            token: USDC,
+            assets: supplyAmount,
+          }),
+        );
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: eigen.addressOn(ETH),
+        event: eigenDepositEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      if (logs.length === 0) {
+        throw new Error('No Deposit events found. Transaction may have failed or event was not emitted.');
+      }
+
+      const { staker, strategy, shares } = logs[0].args;
+      expect(staker?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(strategy?.toLowerCase()).to.be.equal(strategyAddress.toLowerCase());
+      expect(shares).to.be.gt(0);
     });
   });
 });

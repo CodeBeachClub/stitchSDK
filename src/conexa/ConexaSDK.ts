@@ -24,7 +24,7 @@ import { ExecutionEngine } from './ExecutionEngine';
 import { CrossChainSdkFactory } from './factories';
 
 // Import new managers
-import { SwapManager } from './swap/SwapManager';
+import { SwapManager } from './config/SwapManager';
 import { TokenManager } from './tokens/TokenManager';
 import { ExecutionGraphBuilder } from './graph/ExecutionGraphBuilder';
 import { ProtocolActionBuilder } from './actions/ProtocolActionBuilder';

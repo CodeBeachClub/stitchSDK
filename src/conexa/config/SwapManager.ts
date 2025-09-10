@@ -1,6 +1,6 @@
 import { Address, createPublicClient, createWalletClient, http, zeroAddress } from 'viem';
 import { MultichainToken, ApproveAction, CrossChainSdk } from 'chain-abstraction';
-import { SWAP_CONFIG } from '../config';
+import { SWAP_CONFIG } from './SwapConfig';
 import { SwapRequest, SwapResult } from '../../types';
 
 import {
@@ -9,7 +9,7 @@ import {
   AssembleRequest,
   AssembleResponse,
   AssembleTransaction,
-} from '../config/SwapTypes';
+} from './SwapTypes';
 
 export class SwapManager {
   constructor(private sdk: CrossChainSdk) {}
@@ -141,64 +141,6 @@ export class SwapManager {
       return (await response.json()) as AssembleResponse;
     } catch (error: any) {
       throw new Error(`Error assembling transaction: ${error.response?.data?.message || error.message}`);
-    }
-  }
-
-  private async approveToken(
-    fromToken: MultichainToken,
-    chainId: number,
-    amount: bigint,
-    odosRouterAddress: Address,
-  ): Promise<boolean> {
-    try {
-      const builder = this.sdk.createBuilder();
-      
-      // Add 10% to the amount for approval
-      const approvalAmount = amount + (amount * 10n / 100n);
-      
-      builder
-        .createBatch(BigInt(chainId))
-        .addAction(new ApproveAction({ 
-          token: fromToken, 
-          spender: odosRouterAddress, 
-          value: approvalAmount 
-        }));
-
-      const exec = await builder.build();
-      await this.sdk.account.signUserOps(exec.getUserOpsToSign());
-      await exec.execute(() => {});
-
-      return true;
-    } catch (error) {
-      console.error('Error approving token:', error);
-      throw new Error(`Failed to approve token: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-  }
-
-  private async executeTransaction(transaction: AssembleTransaction, chainId: number): Promise<string> {
-    const account = this.sdk.account.addressOn(BigInt(chainId));
-    const chain = SWAP_CONFIG.CHAINS.find((chain) => chain.id === chainId);
-    const transport = http(SWAP_CONFIG.RPC_URLS[chainId as keyof typeof SWAP_CONFIG.RPC_URLS]);
-
-    const walletClient = createWalletClient({
-      account,
-      chain,
-      transport,
-    });
-
-    const publicClient = createPublicClient({
-      chain,
-      transport,
-    });
-
-    try {
-      const txHash = await walletClient.sendTransaction(transaction as any);
-      const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
-
-      return receipt.transactionHash;
-    } catch (error) {
-      console.error('Error executing transaction:', error);
-      throw new Error(`Failed to execute transaction: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 }

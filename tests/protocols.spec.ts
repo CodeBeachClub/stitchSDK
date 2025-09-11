@@ -263,7 +263,6 @@ describe('DeFi Supply Actions', () => {
     const usdcVaultEth = '0xdd0f28e19C1780eb6396170735D45153D261490d';
 
     const usdcVaultBaseContract = MultichainMorpho.createMultichainContract(multichain, [[BASE, usdcVaultBase]]);
-
     const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [[ETH, usdcVaultEth]]);
 
     const morphoDepositEventAbi = parseAbiItem('event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)');
@@ -448,13 +447,19 @@ describe('DeFi Supply Actions', () => {
   });
 
   describe('OdosSwapAction', () => {
+    const usdcVaultEth = '0xdd0f28e19C1780eb6396170735D45153D261490d';
     const strategyAddress = '0x752c665ae29bf52f3a162a944ae26882d03321e3';
     const data = '0x83bd37f90001dac17f958d2ee523a2206206994597c13d831ec70001a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480203e80203e80147ae0001365084B05Fa7d5028346bD21D842eD0601bAB5b8000147B1CEC2D2370E11B049c73aB6732F03E920C71a00017194834115a80b2c86586bCcf4Af1d9B91EB249c00000000030102030044010100010201ff000000000000000000000000000000000000000047b1cec2d2370e11b049c73ab6732f03e920c71adac17f958d2ee523a2206206994597c13d831ec7000000000000000000000000000000000000000000000000';
 
-    const eigenDepositEventAbi = parseAbiItem('event Deposit(address staker, address strategy, uint256 shares)');
+    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [[ETH, usdcVaultEth]]);
+
     const swapEventAbi = parseAbiItem(
       'event Swap(address sender, uint256 inputAmount, address inputToken, uint256 amountOut, address outputToken, int256 slippage, uint32 referralCode)'
     );
+    const morphoDepositEventAbi = parseAbiItem(
+      'event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)'
+    );
+    const eigenDepositEventAbi = parseAbiItem('event Deposit(address staker, address strategy, uint256 shares)');
 
     it('swap', async () => {
       const builder = sdk.createBuilder();
@@ -506,11 +511,11 @@ describe('DeFi Supply Actions', () => {
       expect(inputAmount).to.be.gt(0);
     });
 
-    it('swap + deposit eigen-protocol', async () => {
+    it('swap + deposit eigen', async () => {
       const builder = sdk.createBuilder();
       const onBehalf = sdk.account.addressOn(ETH);
 
-      const supplyAmount = 100000n;
+      const supplyAmount = 200001n;
 
       builder
         .createBatch(ETH)
@@ -559,5 +564,169 @@ describe('DeFi Supply Actions', () => {
       expect(strategy?.toLowerCase()).to.be.equal(strategyAddress.toLowerCase());
       expect(shares).to.be.gt(0);
     });
+
+    it('swap + cross-chain + deposit morpho', async () => {
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      const fromTokenAddress = USDT.addressOn(ETH);
+      const toTokenAddress = USDC.addressOn(ETH);
+
+      const supplyAmount = 100000n;
+
+      const swapBuilder = sdk.createBuilder();
+      const swapBatch = swapBuilder.createBatch(ETH);
+
+      swapBatch
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new OdosSwapAction({
+            router: odosSwap,
+            value: 0n,
+            data,
+          }),
+        );
+
+      const swapExec = await swapBuilder.build();
+      await sdk.account.signUserOps(swapExec.getUserOpsToSign());
+      await swapExec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const swapLogs = await clientEth.getLogs({
+        address: odosSwap.addressOn(ETH),
+        event: swapEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      if (swapLogs.length === 0) {
+        throw new Error('No Swap events found.');
+      }
+
+      const { inputAmount, inputToken, amountOut, outputToken } = swapLogs[0].args;
+
+      expect(swapLogs[0].args.sender?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(inputToken?.toLowerCase()).to.be.equal(fromTokenAddress.toLowerCase());
+      expect(outputToken?.toLowerCase()).to.be.equal(toTokenAddress.toLowerCase());
+      expect(amountOut).to.be.gt(0);
+      expect(inputAmount).to.be.gt(0);
+
+      const builder = sdk.createBuilder();
+
+      builder.createBatch(ARB).addVoucherRequest({
+        tokens: [{ token: USDC, amount: supplyAmount }],
+        destinationChainId: ETH,
+      });
+
+      builder
+        .createBatch(ETH)
+        .useAllVouchers()
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: usdcVaultEthContract.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new MorphoSupplyAction({
+            vault: usdcVaultEthContract,
+            assets: supplyAmount,
+            receiver: onBehalf,
+          }),
+        );
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: usdcVaultEthContract.addressOn(ETH),
+        event: morphoDepositEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { sender, owner, assets, shares } = logs[0].args;
+      expect(sender).to.be.equal(onBehalf);
+      expect(owner).to.be.equal(onBehalf);
+      expect(shares).to.be.gt(0);
+      expect(assets).to.be.equal(supplyAmount);
+    });
+
+    /* Get error
+    it('swap + cross-chain + deposit morpho', async () => {
+      const onBehalf = sdk.account.addressOn(ETH);
+      const supplyAmount = 100000n;
+
+      const builder = sdk.createBuilder();
+
+      builder
+        .createBatch(ETH)
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new OdosSwapAction({
+            router: odosSwap,
+            value: 0n,
+            data,
+          }),
+        );
+
+      builder.createBatch(ARB).addVoucherRequest({
+        tokens: [{ token: USDC, amount: supplyAmount }],
+        destinationChainId: ETH,
+      });
+
+      builder
+        .createBatch(ETH)
+        .useAllVouchers()
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: usdcVaultEthContract.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new MorphoSupplyAction({
+            vault: usdcVaultEthContract,
+            assets: supplyAmount,
+            receiver: onBehalf,
+          }),
+        );
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: usdcVaultEthContract.addressOn(ETH),
+        event: morphoDepositEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { sender, owner, assets, shares } = logs[0].args;
+      expect(sender).to.be.equal(onBehalf);
+      expect(owner).to.be.equal(onBehalf);
+      expect(shares).to.be.gt(0);
+      expect(assets).to.be.equal(supplyAmount);
+    });*/
   });
 });

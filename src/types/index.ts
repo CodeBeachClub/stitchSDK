@@ -49,9 +49,10 @@ export interface SwapRequest {
 
 export interface SwapResult {
   success: boolean;
-  transactionHash?: string;
-  error?: string;
+  transactionData?: string;
+  fromChainId?: number;
   outputAmount?: bigint;
+  error?: string;
 }
 
 export interface ProtocolAction {

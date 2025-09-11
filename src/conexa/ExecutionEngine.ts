@@ -1,4 +1,4 @@
-import { Address, maxUint256 } from 'viem';
+import { Address, Chain, LocalAccount, maxUint256 } from 'viem';
 import { InputAsset, OutputAsset, SupplyAction, ExecutionState, ExecutionCallbackData } from '../types';
 import { 
   CrossChainSdk, 
@@ -7,6 +7,8 @@ import {
   MultichainClient,
   ExecCallback
 } from 'chain-abstraction';
+import { OdosSwapAction } from '../swap/odos/OdosSwapAction';
+import { OdosSwap } from '../swap/odos/OdosSwap';
 
 export class ExecutionEngine {
   private executionDump: string | null = null;
@@ -24,7 +26,14 @@ export class ExecutionEngine {
     this.multichainClient = client;
   }
 
-  async execute(actions: SupplyAction[], chainId: bigint, inputAssets: any[], outputAsset: any, callback?: Function): Promise<string> {
+  async execute(
+    actions: SupplyAction[],
+    chainId: bigint,
+    inputAssets: any[],
+    outputAsset: any,
+    callback?: Function,
+    swapActions?: Map<bigint, any[]>,
+  ): Promise<string> {
     if (this.isExecuting) {
       throw new Error('Execution already in progress');
     }
@@ -44,7 +53,7 @@ export class ExecutionEngine {
 
       if (isCrossChain) {
         console.log(`Cross-chain operation detected: ${inputAssets[0]?.chainId} → ${outputAsset.chainId}`);
-        return await this.executeCrossChain(inputAssets, outputAsset, actions, callback);
+        return await this.executeCrossChain(inputAssets, outputAsset, actions, callback, swapActions);
       }
 
       // Single chain execution
@@ -54,12 +63,22 @@ export class ExecutionEngine {
       const builder = this.crossChainSdk.createBuilder();
       const batch = builder.createBatch(chainId);
 
+      if (swapActions && swapActions.size > 0) {
+        console.log(`Adding ${swapActions.size} swap actions first`);
+        for (const [chainId, actions] of swapActions.entries()) {
+          for (const action of actions) {
+            batch.addAction(action);
+          }
+        }
+      }
+
+      // Add protocol actions AFTER swap actions
       for (const action of actions) {
         try {
           // Add approve action if needed (for token transfers)
           //need approval should be insode the action
           if (this.needsApproval(action)) {
-            const approveAction = this.createApproveAction(action, chainId, inputAssets, outputAsset);
+            const approveAction = this.createApproveAction(chainId, inputAssets, outputAsset);
             batch.addAction(approveAction);
           }
 
@@ -85,14 +104,12 @@ export class ExecutionEngine {
       const exec = await builder.build();
       await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
       await exec.execute((type, action, index, revertReason) => {
-        if (callback && index == 0) {
-          const callbackData = {
-            status: type,
-            id: 2, // Input ID
-            parentId: 1, // Connects to supply operation
-            type: 'supply',
-          };
-          callback(callbackData, action, index, revertReason);
+        if (callback) {
+          let bridgeDoneSeen = false;
+
+          console.log(type, { ...action, index, revertReason });
+          const logData = this.processLogs(type, bridgeDoneSeen, action, 2, 1, index, revertReason);
+          callback(logData, action, index, revertReason);
         }
       });
 
@@ -150,7 +167,13 @@ export class ExecutionEngine {
     return inputAssets.some((asset) => asset.chainId !== outputChainId);
   }
 
-  private async executeCrossChain(inputAssets: InputAsset[], outputAsset: OutputAsset, actions: SupplyAction[], callback?: Function): Promise<string> {
+  private async executeCrossChain(
+    inputAssets: InputAsset[], 
+    outputAsset: OutputAsset, 
+    actions: SupplyAction[], 
+    callback?: Function,
+    swapActions?: Map<bigint, any[]>,
+  ): Promise<string> {
     console.log('Executing cross-chain operation...');
     console.log('Input assets:', inputAssets);
     console.log('Output asset:', outputAsset);
@@ -166,6 +189,36 @@ export class ExecutionEngine {
 
     try {
       const actionResults = [];
+
+      if (swapActions && swapActions.size > 0) {
+        for (const [chainId, actions] of swapActions.entries()) {
+          const swapBuilder = this.crossChainSdk.createBuilder();
+          const swapBatch = swapBuilder.createBatch(chainId);
+
+          for (const action of actions) {
+            swapBatch.addAction(action);
+          }
+
+          const swapExec = await swapBuilder.build();
+
+          console.log('[SWAP] Signing user operations');
+          await this.crossChainSdk.account.signUserOps(swapExec.getUserOpsToSign());
+          console.log('[SWAP] User operations signed successfully');
+
+          console.log('[SWAP] Executing operation...');
+
+          await swapExec.execute((type, action, index, revertReason) => {
+            if (callback) {
+              let bridgeDoneSeen = false;
+
+              console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+              const logData = this.processLogs(type, bridgeDoneSeen, action, 2, 1, index, revertReason);
+              callback(logData, action, index, revertReason);
+            }
+          });
+        }
+      }
+
       const builder = this.crossChainSdk.createBuilder();
 
       // Step 1: Group input assets by chainId and create voucher requests for each source chain
@@ -196,32 +249,8 @@ export class ExecutionEngine {
             decimals: asset.decimals,
           });
 
-          // Validate that asset has a valid address
-          if (!asset.address) {
-            throw new Error(`Asset on chain ${asset.chainId} has no address. Cannot create voucher request for native assets.`);
-          }
-
-          // Create addresses array for MultichainToken constructor
-          // For cross-chain operations, we need BOTH source and destination chain addresses
-          const addresses: Array<[bigint, Address]> = [
-            [BigInt(asset.chainId), asset.address as Address], // Source chain
-            [BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address], // Destination chain
-          ];
-
-          console.log('Created addresses array for cross-chain MultichainToken:', addresses);
-
-          // Create a real MultichainToken instance
-          if (!this.multichainClient) {
-            throw new Error('MultichainClient not set. Call setMultichainClient() first.');
-          }
-
-          console.log('Creating MultichainToken with addresses:', addresses);
-          const token = new MultichainToken(this.multichainClient, addresses);
-
-          console.log('MultichainToken created successfully');
-
           return {
-            token,
+            token: asset.multichainToken,
             amount: BigInt(asset.amount),
           };
         });
@@ -251,7 +280,7 @@ export class ExecutionEngine {
           // Add approve action if needed
           if (this.needsApproval(action)) {
             console.log('Adding ApproveAction...');
-            const approveAction = this.createApproveAction(action, destChainId, inputAssets, outputAsset);
+            const approveAction = this.createApproveAction(destChainId, inputAssets, outputAsset);
             destBatch.addAction(approveAction);
             console.log('ApproveAction added successfully');
           }
@@ -296,11 +325,11 @@ export class ExecutionEngine {
 
       console.log('Executing cross-chain operation...');
 
-      await exec.execute((type, action, index, revertReason) => {        
+      await exec.execute((type, action, index, revertReason) => {
         if (callback) {
           let bridgeDoneSeen = false;
 
-          console.log(type, { ...action, index, revertReason });
+          console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
           const logData = this.processLogs(type, bridgeDoneSeen, action, 2, 1, index, revertReason);
           callback(logData, action, index, revertReason);
         }
@@ -339,10 +368,9 @@ export class ExecutionEngine {
   }
 
   private createApproveAction(
-    action: SupplyAction, 
     chainId: bigint, 
-    inputAssets: any[], 
-    outputAsset: any
+    inputAssets: InputAsset[], 
+    outputAsset: OutputAsset,
   ): ApproveAction {
     console.log('Creating ApproveAction with:', {
       chainId: chainId.toString(),
@@ -357,27 +385,19 @@ export class ExecutionEngine {
       throw new Error('No token address found in output asset for cross-chain approval');
     }
 
-    const addresses: Array<[bigint, Address]> = [[chainId, tokenAddress as Address]];
-
     // Get spender address from output asset (protocol address)
-    const spenderAddress = outputAsset.protocolAddress;
+    const spenderAddress = outputAsset.protocolAddress as Address;
     if (!spenderAddress) {
       throw new Error('No spender address found in output asset');
     }
 
     console.log('Token and spender addresses for cross-chain approval:', { tokenAddress, spenderAddress });
 
-    // Create a proper MultichainToken for the destination chain
-    // This is what ApproveAction expects
-    const token = new MultichainToken(this.multichainClient!, addresses);
-
-    console.log('Created MultichainToken for cross-chain ApproveAction');
-
     // Create approve action with max approval
     return new ApproveAction({
-      token,
+      token: outputAsset.multichainToken!,
       spender: spenderAddress,
-      value: maxUint256,
+      value: outputAsset.amount,
     });
   }
 

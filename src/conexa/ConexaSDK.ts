@@ -1,5 +1,5 @@
 import { Address, Chain, LocalAccount } from 'viem';
-import { CrossChainSdk, debugSetTokenAmount, MultichainClient, MultichainContract, MultichainToken } from 'chain-abstraction';
+import { CrossChainSdk, debugSetTokenAmount, MultichainClient, MultichainToken } from 'chain-abstraction';
 
 import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testnet';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
@@ -24,7 +24,7 @@ import { ExecutionEngine } from './ExecutionEngine';
 import { CrossChainSdkFactory } from './factories';
 
 // Import new managers
-import { SwapManager } from './config/SwapManager';
+import { SwapManager } from './swap/SwapManager';
 import { TokenManager } from './tokens/TokenManager';
 import { ExecutionGraphBuilder } from './graph/ExecutionGraphBuilder';
 import { ProtocolActionBuilder } from './actions/ProtocolActionBuilder';
@@ -41,6 +41,10 @@ import { requiresMultichainToken, supportsNativeTokens } from '../utils/protocol
 /* Only for local testing */
 import { deployments } from './config/ChainDeployment';
 import { ChainIds } from './enums/ChainIds';
+
+import { ApproveAction } from 'chain-abstraction';
+import { OdosSwapAction } from '../swap/odos/OdosSwapAction';
+import { OdosSwap } from '../swap/odos/OdosSwap';
 
 const asAddr = (s: string) => s as Address;
 
@@ -239,7 +243,7 @@ export class ConexaSDK {
             fromToken: input.multichainToken!,
             toToken: outputMultichainToken,
             fromChainId: input.chainId,
-            toChainId: input.chainId, // Same chain swap
+            toChainId: input.chainId,
             amount: input.amount,
           };
 
@@ -274,21 +278,6 @@ export class ConexaSDK {
               input.symbol = outputAsset.symbol;
               input.decimals = outputAsset.decimals;
             }
-
-            if (callback) {
-              const callbackData = {
-                status: 'executing',
-                type: 'swap',
-                message: `Swap completed successfully: ${swapResult.transactionHash}`,
-                swapDetails: {
-                  fromSymbol: input.symbol,
-                  toSymbol: outputAsset.symbol,
-                  chainId: input.chainId,
-                  transactionHash: swapResult.transactionHash
-                }
-              };
-              callback(callbackData, undefined, undefined, undefined);
-            }
           } catch (error) {
             // Send failed state and throw error immediately
             if (callback) {
@@ -310,38 +299,30 @@ export class ConexaSDK {
       }
     }
 
-    // All swaps completed successfully
-    if (callback && swapResults.length > 0) {
-      const callbackData = {
-        status: 'done',
-        type: 'swap',
-        message: 'All swaps completed successfully',
-        swapCount: swapResults.length
-      };
-      callback(callbackData, undefined, undefined, undefined);
-    }
+    // Step 2: Create swap actions separately
+    const swapActions = this.createSwapActions(swapResults, inputsWithTokens, callback);
 
-    // Step 2: Create supply action
+    // Step 3: Create protocol action
     const actionKey = this.protocolActionBuilder.createAction(
       outputAsset.protocol,
       outputAsset,
       outputMultichainToken,
-      (chainId: number) => this.getAccountAddress(chainId)
+      (chainId: number) => this.getAccountAddress(chainId),
     );
 
-    // Get the created action
-    const action = this.actionManager.getAction(actionKey);
-    if (!action) {
-      throw new Error('Failed to create action');
+    const protocolAction = this.actionManager.getAction(actionKey);
+    if (!protocolAction) {
+      throw new Error('Failed to create protocol action');
     }
 
-    // Step 3: Execute the action through execution engine
+    // Step 4: Execute with separate swap actions and protocol action
     const result = await this.executionEngine.execute(
-      [action],
+      [protocolAction], // Only protocol action
       BigInt(outputAsset.chainId),
       inputsWithTokens,
       outputAsset,
       callback,
+      swapActions,
     );
 
     return result;
@@ -391,6 +372,65 @@ export class ConexaSDK {
   public static restore(executionDump: string, owner: LocalAccount, chains: Chain[]): ConexaSDK {
     // Here you can restore the state from the dump
     return new ConexaSDK(owner, chains);
+  }
+
+  // Create swap actions
+  private createSwapActions(
+    swapResults: SwapResult[], 
+    inputsWithTokens: Array<InputAsset & { multichainToken: MultichainToken | null }>,
+    callback?: Function,
+  ): Map<bigint, any[]> {
+    const actions = new Map<bigint, any[]>();
+    
+    if (swapResults.length === 0) {
+      return actions;
+    }
+
+    // Create OdosSwap instance for the chain
+    const odosSwap = new OdosSwap(this.multichainClient);
+    
+    for (const swapResult of swapResults) {
+      if (swapResult.success && swapResult.transactionData && swapResult.fromChainId) {
+        // Add approve action for swap
+        const inputToken = inputsWithTokens.find(input => 
+          input.chainId === swapResult.fromChainId
+        )?.multichainToken;
+
+        if (!inputToken) {
+          if (callback) {
+            const callbackData = {
+              status: 'failed',
+              type: 'swap',
+              error: `Swap failed: token not found, chainId: ${swapResult.fromChainId}`,
+            };
+            callback(callbackData, undefined, undefined, undefined);
+          }
+          throw new Error(`Swap failed: token not found, chainId: ${swapResult.fromChainId}`);;
+        }
+
+        const chainId = BigInt(swapResult.fromChainId);
+
+        const swapActions = [
+          new ApproveAction({
+            token: inputToken,
+            spender: odosSwap.addressOn(chainId),
+            value: swapResult.outputAmount! + (swapResult.outputAmount! / 100n),
+          }),
+          new OdosSwapAction({
+            router: odosSwap,
+            value: 0n,
+            data: swapResult.transactionData,
+          }),
+        ];
+        
+        if (!actions.has(chainId)) {
+          actions.set(chainId, []);
+        }
+        actions.get(chainId)!.push(...swapActions);
+      }
+    }
+    
+    return actions;
   }
 
   // Only for local testing

@@ -8,7 +8,6 @@ import {
   QuoteResponse,
   AssembleRequest,
   AssembleResponse,
-  AssembleTransaction,
 } from './SwapTypes';
 
 export class SwapManager {
@@ -26,19 +25,9 @@ export class SwapManager {
   async performSwap(swapRequest: SwapRequest): Promise<SwapResult> {
     console.log('Performing swap:', swapRequest);
 
- 
     const fromTokenAddress = swapRequest.fromToken.addressOn(BigInt(swapRequest.fromChainId)) || zeroAddress;
     const toTokenAddress = swapRequest.toToken.addressOn(BigInt(swapRequest.toChainId)) || zeroAddress;
 
-    console.log('From token: ', fromTokenAddress);
-    console.log('Target token: ', toTokenAddress);
-
-    return {
-      success: true,
-      transactionHash: '0x' + Math.random().toString(16).substr(2, 64),
-      outputAmount: swapRequest.amount,
-    };
-    /* Disabled before PROD bundlers
     try {
       // 1. Get quote from Odos
       const quoteRequest: QuoteRequest = {
@@ -59,45 +48,26 @@ export class SwapManager {
 
       const quote = await this.getOdosQuote(quoteRequest);
 
-      // 2. Approve token
-      await this.approveToken(
-        swapRequest.fromToken,
-        swapRequest.fromChainId,
-        swapRequest.amount,
-        SWAP_CONFIG.ROUTER_CONTRACTS[swapRequest.fromChainId as keyof typeof SWAP_CONFIG.ROUTER_CONTRACTS],
-      );
-
-      // 3. Assemble and execute transaction
       const assembleRequest: AssembleRequest = {
         userAddr: this.sdk.account.addressOn(BigInt(swapRequest.fromChainId)),
         pathId: quote.pathId,
-        simulate: true
+        simulate: false,
       };
 
       const assembleResponse = await this.assembleOdosTransaction(assembleRequest);
 
-      // Check simulation result
-      if (!assembleResponse.simulation.isSuccess) {
-        throw new Error(assembleResponse.simulation.simulationError.errorMessage);
-      }
-
-      // 4. Execute the actual transaction (without simulation)
-      assembleRequest.simulate = false;
-      const finalResponse = await this.assembleOdosTransaction(assembleRequest);
-
-      const txHash = await this.executeTransaction(finalResponse.transaction, swapRequest.toChainId);
-
       return {
         success: true,
-        transactionHash: txHash,
-        outputAmount: BigInt(quote.outputTokens[0].amount),
+        transactionData: assembleResponse.transaction.data,
+        outputAmount: BigInt(assembleResponse.outputTokens[0].amount),
+        fromChainId: swapRequest.fromChainId,
       };
     } catch (error) {
       return {
         success: false,
         error: error instanceof Error ? error.message : 'Unknown swap error'
       };
-    }*/
+    }
   }
 
   private async getOdosQuote(request: QuoteRequest): Promise<QuoteResponse> {

@@ -33,7 +33,7 @@ export interface AssembleRequest {
 
 export interface AssembleResponse {
   transaction: AssembleTransaction;
-  simulation: SimulationResponse;
+  outputTokens: { tokenAddress: string; amount: string }[];
 }
 
 export interface AssembleTransaction {
@@ -42,14 +42,4 @@ export interface AssembleTransaction {
   value: string;
   gasPrice?: string;
   gasLimit?: string;
-}
-
-interface SimulationResponse {
-  isSuccess: boolean;
-  simulationError: SimulationError;
-}
-
-interface SimulationError {
-  type: string;
-  errorMessage: string;
 }

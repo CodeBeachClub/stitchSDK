@@ -1,14 +1,9 @@
-import { Address, createPublicClient, createWalletClient, http, zeroAddress } from 'viem';
-import { MultichainToken, ApproveAction, CrossChainSdk } from 'chain-abstraction';
+import { zeroAddress } from 'viem';
+import { MultichainToken, CrossChainSdk } from 'chain-abstraction';
 import { SWAP_CONFIG } from './SwapConfig';
 import { SwapRequest, SwapResult } from '../../types';
 
-import {
-  QuoteRequest,
-  QuoteResponse,
-  AssembleRequest,
-  AssembleResponse,
-} from './SwapTypes';
+import { QuoteRequest, QuoteResponse, AssembleRequest, AssembleResponse } from './SwapTypes';
 
 export class SwapManager {
   constructor(private sdk: CrossChainSdk) {}
@@ -17,7 +12,7 @@ export class SwapManager {
   needsSwap(inputToken: MultichainToken, outputToken: MultichainToken, chainId: number): boolean {
     const inputAddress = inputToken.addressOn(BigInt(chainId));
     const outputAddress = outputToken.addressOn(BigInt(chainId));
-    
+
     return inputAddress !== outputAddress;
   }
 
@@ -32,18 +27,22 @@ export class SwapManager {
       // 1. Get quote from Odos
       const quoteRequest: QuoteRequest = {
         chainId: swapRequest.fromChainId,
-        inputTokens: [{
-          tokenAddress: fromTokenAddress,
-          amount: swapRequest.amount.toString()
-        }],
-        outputTokens: [{
-          tokenAddress: toTokenAddress,
-          proportion: 1
-        }],
+        inputTokens: [
+          {
+            tokenAddress: fromTokenAddress,
+            amount: swapRequest.amount.toString(),
+          },
+        ],
+        outputTokens: [
+          {
+            tokenAddress: toTokenAddress,
+            proportion: 1,
+          },
+        ],
         slippageLimitPercent: SWAP_CONFIG.SLIPPAGE_LIMIT_PERCENT,
         userAddr: this.sdk.account.addressOn(BigInt(swapRequest.fromChainId)),
         disableRFQs: true,
-        compact: true
+        compact: true,
       };
 
       const quote = await this.getOdosQuote(quoteRequest);
@@ -65,21 +64,18 @@ export class SwapManager {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unknown swap error'
+        error: error instanceof Error ? error.message : 'Unknown swap error',
       };
     }
   }
 
   private async getOdosQuote(request: QuoteRequest): Promise<QuoteResponse> {
     try {
-      const response = await fetch(
-        `${SWAP_CONFIG.ODOS_API_URL}/sor/quote/v2`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(request),
-        },
-      );
+      const response = await fetch(`${SWAP_CONFIG.ODOS_API_URL}/sor/quote/v2`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+      });
 
       if (!response.ok) {
         const errorData = (await response.json().catch(() => ({}))) as { message?: string };
@@ -94,14 +90,11 @@ export class SwapManager {
 
   private async assembleOdosTransaction(request: AssembleRequest): Promise<AssembleResponse> {
     try {
-      const response = await fetch(
-        `${SWAP_CONFIG.ODOS_API_URL}/sor/assemble`,        
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(request),
-        },
-      );
+      const response = await fetch(`${SWAP_CONFIG.ODOS_API_URL}/sor/assemble`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(request),
+      });
 
       if (!response.ok) {
         const errorData = (await response.json().catch(() => ({}))) as { message?: string };

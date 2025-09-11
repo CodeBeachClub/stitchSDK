@@ -1,14 +1,6 @@
-import { Address, Chain, LocalAccount, maxUint256 } from 'viem';
-import { InputAsset, OutputAsset, SupplyAction, ExecutionState, ExecutionCallbackData } from '../types';
-import { 
-  CrossChainSdk, 
-  ApproveAction, 
-  MultichainToken,
-  MultichainClient,
-  ExecCallback
-} from 'chain-abstraction';
-import { OdosSwapAction } from '../swap/odos/OdosSwapAction';
-import { OdosSwap } from '../swap/odos/OdosSwap';
+import { Address } from 'viem';
+import { InputAsset, OutputAsset, SupplyAction } from '../types';
+import { CrossChainSdk, ApproveAction, MultichainClient } from 'chain-abstraction';
 
 export class ExecutionEngine {
   private executionDump: string | null = null;
@@ -65,7 +57,7 @@ export class ExecutionEngine {
 
       if (swapActions && swapActions.size > 0) {
         console.log(`Adding ${swapActions.size} swap actions first`);
-        for (const [chainId, actions] of swapActions.entries()) {
+        for (const [_, actions] of swapActions.entries()) {
           for (const action of actions) {
             batch.addAction(action);
           }
@@ -103,14 +95,19 @@ export class ExecutionEngine {
       // Build and execute
       const exec = await builder.build();
       await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
-      await exec.execute((type, action, index, revertReason) => {
-        if (callback) {
-          let bridgeDoneSeen = false;
 
-          console.log(type, { ...action, index, revertReason });
-          const logData = this.processLogs(type, bridgeDoneSeen, action, 2, 1, index, revertReason);
-          callback(logData, action, index, revertReason);
-        }
+      const batchLength = exec.builder.batchBuilders.length;
+
+      await new Promise<void>((resolve, reject) => {
+        exec.execute((type, action, index, revertReason) => {
+          try {
+            const isSupply = index === batchLength - 1;
+            this.handleExecutionResult(type, action, index, revertReason, isSupply, callback);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        });
       });
 
       this.executionDump = JSON.stringify({
@@ -121,9 +118,7 @@ export class ExecutionEngine {
         type: 'single-chain',
       });
 
-      if (callback) callback();
       return 'OK';
-
     } catch (error) {
       // Send failed state for supply operation
       if (callback) {
@@ -133,7 +128,7 @@ export class ExecutionEngine {
           parentId: 1,
           type: 'supply',
           error: error instanceof Error ? error.message : 'Unknown error',
-          chainId: chainId.toString()
+          chainId: chainId.toString(),
         };
         callback(callbackData, undefined, undefined, undefined);
       }
@@ -143,34 +138,10 @@ export class ExecutionEngine {
     }
   }
 
-  //should be part of the action
-  private needsApproval(action: SupplyAction): boolean {
-    // Check if action needs token approval
-    // For supply actions, we need approval if:
-    // 1. It's a token-based action (not native ETH)
-    // 2. The action involves transferring tokens to a contract
-
-    // Check if action has properties that indicate token transfer
-    const data = action.supplyData ?? action;
-
-    if ('vault' in data) return true; // Morpho, Eigen
-    if ('pool' in data) return true; // Aave
-    if ('lido' in data) return false; // Lido uses native ETH
-
-    return true; // Default to true for safety
-  }
-
-  private isCrossChainOperation(inputAssets: any[], outputAsset: any): boolean {
-    // Check if any input asset is on a different chain than output
-    const outputChainId = outputAsset.chainId;
-
-    return inputAssets.some((asset) => asset.chainId !== outputChainId);
-  }
-
   private async executeCrossChain(
-    inputAssets: InputAsset[], 
-    outputAsset: OutputAsset, 
-    actions: SupplyAction[], 
+    inputAssets: InputAsset[],
+    outputAsset: OutputAsset,
+    actions: SupplyAction[],
     callback?: Function,
     swapActions?: Map<bigint, any[]>,
   ): Promise<string> {
@@ -201,20 +172,18 @@ export class ExecutionEngine {
 
           const swapExec = await swapBuilder.build();
 
-          console.log('[SWAP] Signing user operations');
+          console.log('[SWAP] User operations');
           await this.crossChainSdk.account.signUserOps(swapExec.getUserOpsToSign());
-          console.log('[SWAP] User operations signed successfully');
 
-          console.log('[SWAP] Executing operation...');
-
-          await swapExec.execute((type, action, index, revertReason) => {
-            if (callback) {
-              let bridgeDoneSeen = false;
-
-              console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
-              const logData = this.processLogs(type, bridgeDoneSeen, action, 2, 1, index, revertReason);
-              callback(logData, action, index, revertReason);
-            }
+          await new Promise<void>((resolve, reject) => {
+            swapExec.execute((type, action, index, revertReason) => {
+              try {
+                this.handleExecutionResult(type, action, index, revertReason, false, callback);
+                resolve();
+              } catch (err) {
+                reject(err);
+              }
+            });
           });
         }
       }
@@ -317,6 +286,7 @@ export class ExecutionEngine {
       // Build and execute cross-chain operation
       console.log('Building cross-chain operation...');
       const exec = await builder.build();
+      const batchLength = exec.builder.batchBuilders.length;
       console.log('Cross-chain operation built successfully');
 
       console.log('Signing user operations...');
@@ -325,14 +295,16 @@ export class ExecutionEngine {
 
       console.log('Executing cross-chain operation...');
 
-      await exec.execute((type, action, index, revertReason) => {
-        if (callback) {
-          let bridgeDoneSeen = false;
-
-          console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
-          const logData = this.processLogs(type, bridgeDoneSeen, action, 2, 1, index, revertReason);
-          callback(logData, action, index, revertReason);
-        }
+      await new Promise<void>((resolve, reject) => {
+        exec.execute((type, action, index, revertReason) => {
+          try {
+            const isSupply = index === batchLength - 1;
+            this.handleExecutionResult(type, action, index, revertReason, isSupply, callback);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        });
       });
 
       console.log('Cross-chain operation executed successfully');
@@ -346,9 +318,7 @@ export class ExecutionEngine {
         type: 'cross-chain',
       });
 
-      if (callback) callback();
       return 'Cross-chain operation completed successfully';
-
     } catch (error) {
       // Send failed state for bridge operation
       if (callback) {
@@ -358,8 +328,8 @@ export class ExecutionEngine {
           parentId: 1,
           type: 'bridge',
           error: error instanceof Error ? error.message : 'Unknown error',
-          sourceChains: inputAssets.map(asset => asset.chainId),
-          destinationChain: outputAsset.chainId
+          sourceChains: inputAssets.map((asset) => asset.chainId),
+          destinationChain: outputAsset.chainId,
         };
         callback(callbackData, undefined, undefined, undefined);
       }
@@ -367,11 +337,7 @@ export class ExecutionEngine {
     }
   }
 
-  private createApproveAction(
-    chainId: bigint, 
-    inputAssets: InputAsset[], 
-    outputAsset: OutputAsset,
-  ): ApproveAction {
+  private createApproveAction(chainId: bigint, inputAssets: InputAsset[], outputAsset: OutputAsset): ApproveAction {
     console.log('Creating ApproveAction with:', {
       chainId: chainId.toString(),
       inputAssets: inputAssets.map((asset) => ({ chainId: asset.chainId, address: asset.address })),
@@ -399,6 +365,30 @@ export class ExecutionEngine {
       spender: spenderAddress,
       value: outputAsset.amount,
     });
+  }
+
+  //should be part of the action
+  private needsApproval(action: SupplyAction): boolean {
+    // Check if action needs token approval
+    // For supply actions, we need approval if:
+    // 1. It's a token-based action (not native ETH)
+    // 2. The action involves transferring tokens to a contract
+
+    // Check if action has properties that indicate token transfer
+    const data = action.supplyData ?? action;
+
+    if ('vault' in data) return true; // Morpho, Eigen
+    if ('pool' in data) return true; // Aave
+    if ('lido' in data) return false; // Lido uses native ETH
+
+    return true; // Default to true for safety
+  }
+
+  private isCrossChainOperation(inputAssets: any[], outputAsset: any): boolean {
+    // Check if any input asset is on a different chain than output
+    const outputChainId = outputAsset.chainId;
+
+    return inputAssets.some((asset) => asset.chainId !== outputChainId);
   }
 
   cancel(): string {
@@ -434,39 +424,27 @@ export class ExecutionEngine {
     this.isExecuting = false;
   }
 
-  private processLogs(
+  private handleExecutionResult(
     state: string,
-    bridgeDoneSeen: boolean,
     action: any,
-    id: number,
-    parentId: number,
-    index?: number,
-    revertReason?: any,
-  ): any {
-    let type: 'supply' | 'bridge' = 'supply';
-    let status: 'executing' | 'done' | 'failed' = 'done';
-
-    const isVoucherRelated = 
-      (action.inputVoucherRequests && action.inputVoucherRequests.length > 0) ||
-      (action.outVoucherRequests && action.outVoucherRequests.length > 0);
-
-    if (isVoucherRelated) {
-      if (state === 'executing') {
-        type = 'bridge';
-        status = 'executing';
-      } else if (state === 'done') {
-        if (!bridgeDoneSeen) {
-          bridgeDoneSeen = true;
-
-          type = 'bridge';
-          status = 'done';
-        } else {
-          type = 'supply';
-          status = 'done';
-        }
-      }
+    index: number,
+    revertReason: string | undefined,
+    isSupply: boolean,
+    callback?: Function,
+  ) {
+    if (state === 'failed') {
+      throw new Error(`Action ${index} failed: ${revertReason || 'unknown reason'}`);
     }
 
-    return { type, status, id, parentId };
-  };
+    const isVoucherRelated = state.toLowerCase().includes('voucher');
+
+    const result = {
+      type: isSupply && !isVoucherRelated ? 'supply' : 'bridge',
+      status: state,
+    };
+
+    if (callback) {
+      callback(result, action, index, revertReason);
+    }
+  }
 }

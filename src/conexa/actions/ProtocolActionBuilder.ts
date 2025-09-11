@@ -1,12 +1,7 @@
 import { Address } from 'viem';
 import { MultichainToken, MultichainContract } from 'chain-abstraction';
 import { OutputAsset, SupportedProtocol } from '../../types';
-import { 
-  MultichainAavePool,
-  MultichainEigen,
-  MultichainLido,
-  MultichainMorpho
-} from '../../protocols';
+import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../../protocols';
 import { ActionManager } from '../ActionManager';
 
 export class ProtocolActionBuilder {
@@ -16,34 +11,34 @@ export class ProtocolActionBuilder {
     private eigen: MultichainEigen,
     private lido: MultichainLido,
     private morpho: MultichainMorpho,
-    private multichainClient: any
+    private multichainClient: any,
   ) {}
 
   createAction(
     protocol: SupportedProtocol,
     outputAsset: OutputAsset,
     outputMultichainToken: MultichainToken | null,
-    getAccountAddress: (chainId: number) => Address
+    getAccountAddress: (chainId: number) => Address,
   ): string {
     switch (protocol) {
       case 'morpho':
         return this.createMorphoAction(outputAsset, getAccountAddress);
-      
+
       case 'aave':
         if (!outputMultichainToken) {
           throw new Error('MultichainToken is required for Aave protocol');
         }
         return this.createAaveAction(outputAsset, outputMultichainToken, getAccountAddress);
-      
+
       case 'lido':
         return this.createLidoAction(outputAsset);
-      
+
       case 'eigen':
         if (!outputMultichainToken) {
           throw new Error('MultichainToken is required for Eigen protocol');
         }
         return this.createEigenAction(outputAsset, outputMultichainToken);
-      
+
       default:
         throw new Error(`Unsupported protocol: ${protocol}`);
     }
@@ -51,12 +46,12 @@ export class ProtocolActionBuilder {
 
   private createMorphoAction(outputAsset: OutputAsset, getAccountAddress: (chainId: number) => Address): string {
     console.log('Creating MorphoSupplyAction with outputAsset:', outputAsset);
-    
+
     const vaultAddress = outputAsset.protocolAddress;
     if (!vaultAddress) {
       throw new Error('Morpho vault address not provided in protocolAddress');
     }
-    
+
     const morphoVaultContract = this.createMorphoVaultContract(vaultAddress as Address, outputAsset.chainId);
     const receiverAddress = getAccountAddress(outputAsset.chainId);
 
@@ -72,10 +67,10 @@ export class ProtocolActionBuilder {
   private createAaveAction(
     outputAsset: OutputAsset, 
     outputMultichainToken: MultichainToken,
-    getAccountAddress: (chainId: number) => Address
+    getAccountAddress: (chainId: number) => Address,
   ): string {
     console.log('Creating AaveSupplyAction with outputAsset:', outputAsset);
-    
+
     const aaveReceiverAddress = getAccountAddress(outputAsset.chainId);
 
     // Get the correct Aave pool address for the chain
@@ -120,7 +115,7 @@ export class ProtocolActionBuilder {
 
   private createEigenAction(outputAsset: OutputAsset, outputMultichainToken: MultichainToken): string {
     console.log('Creating EigenSupplyAction with outputAsset:', outputAsset);
-    
+
     // Get the correct Eigen strategy manager address for the chain
     const eigenStrategyManagerAddress = this.eigen.addressOn(BigInt(outputAsset.chainId));
     if (!eigenStrategyManagerAddress) {
@@ -131,7 +126,7 @@ export class ProtocolActionBuilder {
     if (!strategyAddress) {
       throw new Error('Eigen strategy address not provided in protocolAddress');
     }
-    
+
     const eigenData = {
       strategyManager: this.eigen,
       strategyAddress: strategyAddress as Address,
@@ -145,9 +140,7 @@ export class ProtocolActionBuilder {
   }
 
   private createMorphoVaultContract(vaultAddress: Address, chainId: number): MultichainContract {
-    const deployments: Array<[bigint, Address]> = [
-      [BigInt(chainId), vaultAddress]
-    ];
+    const deployments: Array<[bigint, Address]> = [[BigInt(chainId), vaultAddress]];
     return MultichainMorpho.createMultichainContract(this.multichainClient, deployments);
   }
 }

@@ -14,14 +14,14 @@ interface TokenInfo {
 // Local function to find token by address and chain ID
 function findTokenByAddress(chainId: number, address: string): TokenInfo | null {
   const normalizedAddress = address.toLowerCase();
-  
+
   for (const token of tokensData as TokenInfo[]) {
     const chainIdStr = chainId.toString();
     if (token.addresses[chainIdStr]?.toLowerCase() === normalizedAddress) {
       return token;
     }
   }
-  
+
   return null;
 }
 
@@ -42,8 +42,7 @@ export class TokenManager {
 
     // Create addresses array from all available chains in tokenInfo
     const addresses: Array<[bigint, Address]> = Object.entries(tokenInfo.addresses).map(
-      ([chainId, address]) => [BigInt(chainId), address as Address]
-    );
+      ([chainId, address]) => [BigInt(chainId), address as Address]);
 
     return new MultichainToken(this.multichainClient, addresses);
   }
@@ -62,8 +61,7 @@ export class TokenManager {
 
     // Create addresses array from all available chains in tokenInfo
     const addresses: Array<[bigint, Address]> = Object.entries(tokenInfo.addresses).map(
-      ([chainId, address]) => [BigInt(chainId), address as Address]
-    );
+      ([chainId, address]) => [BigInt(chainId), address as Address]);
 
     return new MultichainToken(this.multichainClient, addresses);
   }

@@ -4,7 +4,7 @@ import { CrossChainSdk, debugSetTokenAmount, MultichainClient, MultichainToken }
 import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testnet';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
-import { 
+import {
   InputAsset,
   OutputAsset,
   SupportedProtocol,
@@ -29,12 +29,7 @@ import { TokenManager } from './tokens/TokenManager';
 import { ExecutionGraphBuilder } from './graph/ExecutionGraphBuilder';
 import { ProtocolActionBuilder } from './actions/ProtocolActionBuilder';
 
-import { 
-  MultichainAavePool,
-  MultichainEigen,
-  MultichainLido,
-  MultichainMorpho
-} from '../protocols';
+import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../protocols';
 
 import { requiresMultichainToken, supportsNativeTokens } from '../utils/protocolUtils';
 
@@ -92,8 +87,7 @@ export class ConexaSDK {
     try {
       console.log('Adding individual chain accounts to MultiChainSmartAccount...');
       const chainAccounts = await Promise.all(
-        Object.values(deployments).map((deployment) => deployment.getSimpleSmartAccount(owner))
-      );
+        Object.values(deployments).map((deployment) => deployment.getSimpleSmartAccount(owner)));
       this.account = new MultiChainSmartAccount(owner, chainAccounts);
       console.log(`Successfully added ${chainAccounts.length} chain accounts`);
     } catch (error) {
@@ -238,7 +232,7 @@ export class ConexaSDK {
         // Check if swap is needed on the same chain as input
         if (this.swapManager.needsSwap(input.multichainToken!, outputMultichainToken, input.chainId)) {
           console.log(`Swap needed: ${input.symbol} -> ${outputAsset.symbol} on chain ${input.chainId}`);
-          
+
           const swapRequest: SwapRequest = {
             fromToken: input.multichainToken!,
             toToken: outputMultichainToken,
@@ -252,20 +246,6 @@ export class ConexaSDK {
             swapResults.push(swapResult);
 
             if (!swapResult.success) {
-              // Send failed state and throw error immediately
-              if (callback) {
-                const callbackData = {
-                  status: 'failed',
-                  type: 'swap', // Swaps are part of bridge operations
-                  error: `Swap failed: ${swapResult.error}`,
-                  swapDetails: {
-                    fromSymbol: input.symbol,
-                    toSymbol: outputAsset.symbol,
-                    chainId: input.chainId
-                  }
-                };
-                callback(callbackData, undefined, undefined, undefined);
-              }
               throw new Error(`Swap failed: ${swapResult.error}`);
             }
 
@@ -279,21 +259,7 @@ export class ConexaSDK {
               input.decimals = outputAsset.decimals;
             }
           } catch (error) {
-            // Send failed state and throw error immediately
-            if (callback) {
-              const callbackData = {
-                status: 'failed',
-                type: 'swap',
-                error: `Swap failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-                swapDetails: {
-                  fromSymbol: input.symbol,
-                  toSymbol: outputAsset.symbol,
-                  chainId: input.chainId
-                }
-              };
-              callback(callbackData, undefined, undefined, undefined);
-            }
-            throw error; // Re-throw to stop execution
+            throw error;
           }
         }
       }
@@ -331,7 +297,7 @@ export class ConexaSDK {
   // Helper methods
   private getAccountAddress(chainId: number): Address {
     console.log('Getting account address for chainId:', chainId);
-    
+
     if (!this.crossChainSdk) {
       throw new Error('CrossChainSdk not initialized');
     }
@@ -376,24 +342,24 @@ export class ConexaSDK {
 
   // Create swap actions
   private createSwapActions(
-    swapResults: SwapResult[], 
+    swapResults: SwapResult[],
     inputsWithTokens: Array<InputAsset & { multichainToken: MultichainToken | null }>,
     callback?: Function,
   ): Map<bigint, any[]> {
     const actions = new Map<bigint, any[]>();
-    
+
     if (swapResults.length === 0) {
       return actions;
     }
 
     // Create OdosSwap instance for the chain
     const odosSwap = new OdosSwap(this.multichainClient);
-    
+
     for (const swapResult of swapResults) {
       if (swapResult.success && swapResult.transactionData && swapResult.fromChainId) {
         // Add approve action for swap
-        const inputToken = inputsWithTokens.find(input => 
-          input.chainId === swapResult.fromChainId
+        const inputToken = inputsWithTokens.find((input) => 
+          input.chainId === swapResult.fromChainId,
         )?.multichainToken;
 
         if (!inputToken) {
@@ -422,14 +388,14 @@ export class ConexaSDK {
             data: swapResult.transactionData,
           }),
         ];
-        
+
         if (!actions.has(chainId)) {
           actions.set(chainId, []);
         }
         actions.get(chainId)!.push(...swapActions);
       }
     }
-    
+
     return actions;
   }
 

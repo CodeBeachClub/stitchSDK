@@ -1,12 +1,10 @@
 import { MultichainToken } from 'chain-abstraction';
-import { InputAsset, OutputAsset, ExecutionGraph, ExecutionGraphNode, ExecutionState } from '../../types';
+import { InputAsset, OutputAsset, ExecutionGraph, ExecutionGraphNode } from '../../types';
 import { TokenManager } from '../tokens/TokenManager';
 import { requiresMultichainToken } from '../../utils/protocolUtils';
 
 export class ExecutionGraphBuilder {
-  constructor(
-    private tokenManager: TokenManager
-  ) {}
+  constructor(private tokenManager: TokenManager) {}
 
   buildExecutionGraph(inputs: InputAsset[], outputs: OutputAsset[]): (ExecutionGraph | ExecutionGraphNode)[] | string {
     if (inputs.length === 0 || outputs.length === 0) {
@@ -48,8 +46,8 @@ export class ExecutionGraphBuilder {
     }
 
     // Check if we have cross-chain inputs
-    const hasCrossChainInputs = inputs.some(input => input.chainId !== outputAsset.chainId);
-    
+    const hasCrossChainInputs = inputs.some((input) => input.chainId !== outputAsset.chainId);
+
     if (hasCrossChainInputs && requiresMultichainToken(outputAsset.protocol) && outputMultichainToken) {
       // Create single bridge for all cross-chain inputs
       const bridgeId = nextId;
@@ -63,13 +61,13 @@ export class ExecutionGraphBuilder {
         amount: outputAsset.amount, // Bridge amount from outputAsset
         decimals: outputAsset.decimals,
         symbol: outputAsset.symbol,
-        price: outputAsset.price
+        price: outputAsset.price,
       };
       executionGraph.push(bridgeNode);
       nextId++;
 
       // Add all inputs under the bridge
-      inputs.forEach(input => {
+      inputs.forEach((input) => {
         const inputNode: ExecutionGraphNode = {
           type: 'input',
           id: nextId,
@@ -79,14 +77,14 @@ export class ExecutionGraphBuilder {
           amount: input.amount,
           decimals: input.decimals,
           symbol: input.symbol,
-          price: input.price
+          price: input.price,
         };
         executionGraph.push(inputNode);
         nextId++;
       });
     } else {
       // Same chain - add all inputs directly to output
-      inputs.forEach(input => {
+      inputs.forEach((input) => {
         const inputNode: ExecutionGraphNode = {
           type: 'input',
           id: nextId,
@@ -96,7 +94,7 @@ export class ExecutionGraphBuilder {
           amount: input.amount,
           decimals: input.decimals,
           symbol: input.symbol,
-          price: input.price
+          price: input.price,
         };
         executionGraph.push(inputNode);
         nextId++;

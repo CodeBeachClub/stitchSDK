@@ -42,6 +42,7 @@ export interface OutputAsset {
 export interface SwapRequest {
   fromToken: MultichainToken;
   toToken: MultichainToken;
+  toTokenDecimals: number;
   fromChainId: number;
   toChainId: number;
   amount: bigint;
@@ -100,6 +101,11 @@ export interface ExecutionGraph {
   decimals: number;
   apy?: number;
   tvl?: number;
+}
+
+export interface ExecutionGraphData {
+  inputs: InputAsset[];
+  output: OutputAsset;
 }
 
 // New state type for execution callbacks

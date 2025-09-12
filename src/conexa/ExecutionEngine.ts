@@ -98,16 +98,13 @@ export class ExecutionEngine {
 
       const batchLength = exec.builder.batchBuilders.length;
 
-      await new Promise<void>((resolve, reject) => {
-        exec.execute((type, action, index, revertReason) => {
-          try {
-            const isSupply = index === batchLength - 1;
-            this.handleExecutionResult(type, action, index, revertReason, isSupply, callback);
-            resolve();
-          } catch (err) {
-            reject(err);
-          }
-        });
+      await exec.execute((type, action, index, revertReason) => {
+        try {
+          const isSupply = index === batchLength - 1;
+          this.handleExecutionResult(type, action, index, revertReason, isSupply, callback);
+        } catch (err) {
+          throw err;
+        }
       });
 
       this.executionDump = JSON.stringify({
@@ -175,15 +172,12 @@ export class ExecutionEngine {
           console.log('[SWAP] User operations');
           await this.crossChainSdk.account.signUserOps(swapExec.getUserOpsToSign());
 
-          await new Promise<void>((resolve, reject) => {
-            swapExec.execute((type, action, index, revertReason) => {
-              try {
-                this.handleExecutionResult(type, action, index, revertReason, false, callback);
-                resolve();
-              } catch (err) {
-                reject(err);
-              }
-            });
+          await swapExec.execute((type, action, index, revertReason) => {
+            try {
+              this.handleExecutionResult(type, action, index, revertReason, false, callback);
+            } catch (err) {
+              throw err;
+            }
           });
         }
       }
@@ -295,16 +289,13 @@ export class ExecutionEngine {
 
       console.log('Executing cross-chain operation...');
 
-      await new Promise<void>((resolve, reject) => {
-        exec.execute((type, action, index, revertReason) => {
-          try {
-            const isSupply = index === batchLength - 1;
-            this.handleExecutionResult(type, action, index, revertReason, isSupply, callback);
-            resolve();
-          } catch (err) {
-            reject(err);
-          }
-        });
+      await exec.execute((type, action, index, revertReason) => {
+        try {
+          const isSupply = index === batchLength - 1;
+          this.handleExecutionResult(type, action, index, revertReason, isSupply, callback);
+        } catch (err) {
+          throw err;
+        }
       });
 
       console.log('Cross-chain operation executed successfully');
@@ -424,14 +415,7 @@ export class ExecutionEngine {
     this.isExecuting = false;
   }
 
-  private handleExecutionResult(
-    state: string,
-    action: any,
-    index: number,
-    revertReason: string | undefined,
-    isSupply: boolean,
-    callback?: Function,
-  ) {
+  private handleExecutionResult(state: string, action: any, index: number, revertReason: string | undefined, isSupply: boolean, callback?: Function) {
     if (state === 'failed') {
       throw new Error(`Action ${index} failed: ${revertReason || 'unknown reason'}`);
     }

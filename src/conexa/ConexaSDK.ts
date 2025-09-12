@@ -438,11 +438,6 @@ export class ConexaSDK {
       fund(ethClientWrapper, this.account.addressOn(ETH)),
       fund(arbClientWrapper, this.account.addressOn(ARB)),
       fund(baseClientWrapper, this.account.addressOn(BASE)),
-
-      // Paymaster
-      fund(ethClientWrapper, '0x15c72ECA73644a73CA9De976d7bBcB3076559AD6'),
-      fund(arbClientWrapper, '0x15c72ECA73644a73CA9De976d7bBcB3076559AD6'),
-      fund(baseClientWrapper, '0x15c72ECA73644a73CA9De976d7bBcB3076559AD6'),
     ]);
 
     const USDC = new MultichainToken(this.multichainClient, USDC_ADDRESSES);

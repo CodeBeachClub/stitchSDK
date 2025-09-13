@@ -183,7 +183,7 @@ export class ConexaSDK {
     }
 
     // Step 4: Execute with separate swap actions and protocol action
-    const result = await this.executionEngine.execute(
+    return await this.executionEngine.execute(
       [protocolAction], // Only protocol action
       BigInt(updatedOutput.chainId),
       updatedInputs,
@@ -191,8 +191,6 @@ export class ConexaSDK {
       callback,
       swapActions,
     );
-
-    return result;
   }
 
   public async precalculateSupply(): Promise<OutputAsset | { amount: bigint }> {

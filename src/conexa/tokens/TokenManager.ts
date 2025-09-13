@@ -41,8 +41,7 @@ export class TokenManager {
     }
 
     // Create addresses array from all available chains in tokenInfo
-    const addresses: Array<[bigint, Address]> = Object.entries(tokenInfo.addresses).map(
-      ([chainId, address]) => [BigInt(chainId), address as Address]);
+    const addresses: Array<[bigint, Address]> = Object.entries(tokenInfo.addresses).map(([chainId, address]) => [BigInt(chainId), address as Address]);
 
     return new MultichainToken(this.multichainClient, addresses);
   }
@@ -60,8 +59,7 @@ export class TokenManager {
     }
 
     // Create addresses array from all available chains in tokenInfo
-    const addresses: Array<[bigint, Address]> = Object.entries(tokenInfo.addresses).map(
-      ([chainId, address]) => [BigInt(chainId), address as Address]);
+    const addresses: Array<[bigint, Address]> = Object.entries(tokenInfo.addresses).map(([chainId, address]) => [BigInt(chainId), address as Address]);
 
     return new MultichainToken(this.multichainClient, addresses);
   }

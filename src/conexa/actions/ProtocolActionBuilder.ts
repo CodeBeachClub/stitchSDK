@@ -64,11 +64,7 @@ export class ProtocolActionBuilder {
     return this.actionManager.addAction('morpho', morphoData);
   }
 
-  private createAaveAction(
-    outputAsset: OutputAsset, 
-    outputMultichainToken: MultichainToken,
-    getAccountAddress: (chainId: number) => Address,
-  ): string {
+  private createAaveAction(outputAsset: OutputAsset, outputMultichainToken: MultichainToken, getAccountAddress: (chainId: number) => Address): string {
     console.log('Creating AaveSupplyAction with outputAsset:', outputAsset);
 
     const aaveReceiverAddress = getAccountAddress(outputAsset.chainId);

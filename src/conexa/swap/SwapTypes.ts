@@ -21,8 +21,8 @@ export interface QuoteRequest {
 
 export interface QuoteResponse {
   pathId: string;
-  outputTokens: { tokenAddress: string; amount: string }[];
-  inputTokens: { tokenAddress: string; amount: string }[];
+  outputTokens: Array<{ tokenAddress: string; amount: string }>;
+  inputTokens: Array<{ tokenAddress: string; amount: string }>;
 }
 
 export interface AssembleRequest {
@@ -33,7 +33,7 @@ export interface AssembleRequest {
 
 export interface AssembleResponse {
   transaction: AssembleTransaction;
-  outputTokens: { tokenAddress: string; amount: string }[];
+  outputTokens: Array<{ tokenAddress: string; amount: string }>;
 }
 
 export interface AssembleTransaction {

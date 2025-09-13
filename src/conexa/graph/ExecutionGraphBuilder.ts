@@ -3,12 +3,12 @@ import { InputAsset, OutputAsset, ExecutionGraph, ExecutionGraphNode } from '../
 export class ExecutionGraphBuilder {
   constructor() {}
 
-  buildExecutionGraph(inputs: InputAsset[], output: OutputAsset): (ExecutionGraph | ExecutionGraphNode)[] | string {
+  buildExecutionGraph(inputs: InputAsset[], output: OutputAsset): Array<ExecutionGraph | ExecutionGraphNode> | string {
     if (inputs.length === 0 || !output) {
       return `Execution Graph: ${inputs.length} inputs, null output`;
     }
 
-    const executionGraph: (ExecutionGraph | ExecutionGraphNode)[] = [];
+    const executionGraph: Array<ExecutionGraph | ExecutionGraphNode> = [];
 
     const outputNode: ExecutionGraph = {
       type: 'output',

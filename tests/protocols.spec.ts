@@ -50,18 +50,18 @@ const urlEth = 'http://localhost:3000';
 const urlArb = 'http://localhost:3001';
 const urlBase = 'http://localhost:3002';
 
-const USDC_ADDRESSES: Array<[bigint, Address]> = [
-  [BigInt(mainnet.id), asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48')],
-  [BigInt(arbitrum.id), asAddr('0xaf88d065e77c8cC2239327C5EDb3A432268e5831')],
-  [BigInt(base.id), asAddr('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')],
-  [BigInt(optimism.id), asAddr('0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85')],
+const USDC_ADDRESSES = [
+  { chainId: BigInt(mainnet.id), address: asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48') },
+  { chainId: BigInt(arbitrum.id), address: asAddr('0xaf88d065e77c8cC2239327C5EDb3A432268e5831') },
+  { chainId: BigInt(base.id), address: asAddr('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913') },
+  { chainId: BigInt(optimism.id), address: asAddr('0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85') },
 ];
 
-const USDT_ADDRESSES: Array<[bigint, Address]> = [
-  [BigInt(mainnet.id), asAddr('0xdac17f958d2ee523a2206206994597c13d831ec7')],
-  [BigInt(arbitrum.id), asAddr('0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9')],
-  [BigInt(base.id), asAddr('0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2')],
-  [BigInt(optimism.id), asAddr('0x94b008aa00579c1307b0ef2c499ad98a8ce58e58')],
+const USDT_ADDRESSES = [
+  { chainId: BigInt(mainnet.id), address: asAddr('0xdac17f958d2ee523a2206206994597c13d831ec7') },
+  { chainId: BigInt(arbitrum.id), address: asAddr('0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9') },
+  { chainId: BigInt(base.id), address: asAddr('0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2') },
+  { chainId: BigInt(optimism.id), address: asAddr('0x94b008aa00579c1307b0ef2c499ad98a8ce58e58') },
 ];
 
 const entryPoint = {
@@ -262,8 +262,8 @@ describe('DeFi Supply Actions', () => {
     const usdcVaultBase = '0xeE8F4eC5672F09119b96Ab6fB59C27E1b7e44b61';
     const usdcVaultEth = '0xdd0f28e19C1780eb6396170735D45153D261490d';
 
-    const usdcVaultBaseContract = MultichainMorpho.createMultichainContract(multichain, [[BASE, usdcVaultBase]]);
-    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [[ETH, usdcVaultEth]]);
+    const usdcVaultBaseContract = MultichainMorpho.createMultichainContract(multichain, [{ chainId: BASE, address: usdcVaultBase }]);
+    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [{ chainId: ETH, address: usdcVaultEth }]);
 
     const morphoDepositEventAbi = parseAbiItem('event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)');
 
@@ -452,7 +452,7 @@ describe('DeFi Supply Actions', () => {
     const data =
       '0x83bd37f90001dac17f958d2ee523a2206206994597c13d831ec70001a0b86991c6218b36c1d19d4a2e9eb0ce3606eb480203e80203e80147ae0001365084B05Fa7d5028346bD21D842eD0601bAB5b8000147B1CEC2D2370E11B049c73aB6732F03E920C71a00017194834115a80b2c86586bCcf4Af1d9B91EB249c00000000030102030044010100010201ff000000000000000000000000000000000000000047b1cec2d2370e11b049c73ab6732f03e920c71adac17f958d2ee523a2206206994597c13d831ec7000000000000000000000000000000000000000000000000';
 
-    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [[ETH, usdcVaultEth]]);
+    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [{ chainId: ETH, address: usdcVaultEth }]);
 
     const swapEventAbi = parseAbiItem(
       'event Swap(address sender, uint256 inputAmount, address inputToken, uint256 amountOut, address outputToken, int256 slippage, uint32 referralCode)',

@@ -1,34 +1,35 @@
 [
   {
-    "chainId": 8453,
-    "nodeUrl": "http://localhost:8502",
-    "bundlerUrl": "http://localhost:3002",
-    "paymaster": "0x15c72ECA73644a73CA9De976d7bBcB3076559AD6",
-    "accountFactory": "0x64F64fB3706c4c4bc01D11C2BaAF0D3dfF216931",
-    "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
-  },
-  {
     "chainId": 10,
-    "nodeUrl": "http://localhost:8503",
-    "bundlerUrl": "http://localhost:3003",
-    "paymaster": "0x15c72ECA73644a73CA9De976d7bBcB3076559AD6",
-    "accountFactory": "0x64F64fB3706c4c4bc01D11C2BaAF0D3dfF216931",
+    "nodeUrl": "http://eabbd1afbb15:8503",
+    "bundlerUrl": "http://eabbd1afbb15:3003",
+    "paymaster": "0xD725fFF0b0aE3b1c64d87F9bC340bfb880AC6B1D",
+    "accountFactory": "0xdd94fF8651c612A170FD025Ab7bA4Ede1997bEEB",
     "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
   },
   {
     "chainId": 42161,
-    "nodeUrl": "http://localhost:8501",
-    "bundlerUrl": "http://localhost:3001",
-    "paymaster": "0x15c72ECA73644a73CA9De976d7bBcB3076559AD6",
-    "accountFactory": "0x64F64fB3706c4c4bc01D11C2BaAF0D3dfF216931",
+    "nodeUrl": "http://eabbd1afbb15:8501",
+    "bundlerUrl": "http://eabbd1afbb15:3001",
+    "paymaster": "0xD725fFF0b0aE3b1c64d87F9bC340bfb880AC6B1D",
+    "accountFactory": "0xdd94fF8651c612A170FD025Ab7bA4Ede1997bEEB",
+    "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
+  },
+  {
+    "chainId": 8453,
+    "nodeUrl": "http://eabbd1afbb15:8502",
+    "bundlerUrl": "http://eabbd1afbb15:3002",
+    "paymaster": "0xD725fFF0b0aE3b1c64d87F9bC340bfb880AC6B1D",
+    "accountFactory": "0xdd94fF8651c612A170FD025Ab7bA4Ede1997bEEB",
     "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
   },
   {
     "chainId": 1,
-    "nodeUrl": "http://localhost:8500",
-    "bundlerUrl": "http://localhost:3000",
-    "paymaster": "0x15c72ECA73644a73CA9De976d7bBcB3076559AD6",
-    "accountFactory": "0x64F64fB3706c4c4bc01D11C2BaAF0D3dfF216931",
+    "nodeUrl": "http://eabbd1afbb15:8500",
+    "bundlerUrl": "http://eabbd1afbb15:3000",
+    "paymaster": "0xD725fFF0b0aE3b1c64d87F9bC340bfb880AC6B1D",
+    "stakeManager": "0x7C65B2B6ada28c50Eaed58774CC7F9d7b9555C9A",
+    "accountFactory": "0xdd94fF8651c612A170FD025Ab7bA4Ede1997bEEB",
     "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
   }
 ]

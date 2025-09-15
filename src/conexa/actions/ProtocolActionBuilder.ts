@@ -1,5 +1,5 @@
 import { Address } from 'viem';
-import { MultichainToken, MultichainContract } from 'chain-abstraction';
+import { MultichainToken, MultichainContract, type AddressPerChain } from 'chain-abstraction';
 import { OutputAsset, SupportedProtocol } from '../../types';
 import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../../protocols';
 import { ActionManager } from '../ActionManager';
@@ -136,7 +136,7 @@ export class ProtocolActionBuilder {
   }
 
   private createMorphoVaultContract(vaultAddress: Address, chainId: number): MultichainContract {
-    const deployments: Array<[bigint, Address]> = [[BigInt(chainId), vaultAddress]];
+    const deployments: AddressPerChain = [{ chainId: chainId, address: vaultAddress }];
     return MultichainMorpho.createMultichainContract(this.multichainClient, deployments);
   }
 }

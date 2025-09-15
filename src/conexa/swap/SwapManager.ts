@@ -1,22 +1,15 @@
 import { zeroAddress } from 'viem';
 import { MultichainToken, CrossChainSdk } from 'chain-abstraction';
-import { SWAP_CONFIG } from './SwapConfig';
 import { SwapRequest, SwapResult } from '../../types';
 
 import { QuoteRequest, QuoteResponse, AssembleRequest, AssembleResponse } from './SwapTypes';
 
+const ODOS_API_URL = 'https://api.odos.xyz';
+const SLIPPAGE_LIMIT_PERCENT = 0.5;
+
 export class SwapManager {
   constructor(private sdk: CrossChainSdk) {}
 
-  // Check if swap is needed between two tokens
-  needsSwap(inputToken: MultichainToken, outputToken: MultichainToken, chainId: number): boolean {
-    const inputAddress = inputToken.addressOn(BigInt(chainId));
-    const outputAddress = outputToken.addressOn(BigInt(chainId));
-
-    return inputAddress !== outputAddress;
-  }
-
-  // Perform swap using Odos (placeholder implementation)
   async performSwap(swapRequest: SwapRequest): Promise<SwapResult> {
     console.log('Performing swap:', swapRequest);
 
@@ -39,7 +32,7 @@ export class SwapManager {
             proportion: 1,
           },
         ],
-        slippageLimitPercent: SWAP_CONFIG.SLIPPAGE_LIMIT_PERCENT,
+        slippageLimitPercent: SLIPPAGE_LIMIT_PERCENT,
         userAddr: this.sdk.account.addressOn(BigInt(swapRequest.fromChainId)),
         disableRFQs: true,
         compact: true,
@@ -71,7 +64,7 @@ export class SwapManager {
 
   private async getOdosQuote(request: QuoteRequest): Promise<QuoteResponse> {
     try {
-      const response = await fetch(`${SWAP_CONFIG.ODOS_API_URL}/sor/quote/v2`, {
+      const response = await fetch(`${ODOS_API_URL}/sor/quote/v2`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),
@@ -90,7 +83,7 @@ export class SwapManager {
 
   private async assembleOdosTransaction(request: AssembleRequest): Promise<AssembleResponse> {
     try {
-      const response = await fetch(`${SWAP_CONFIG.ODOS_API_URL}/sor/assemble`, {
+      const response = await fetch(`${ODOS_API_URL}/sor/assemble`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),

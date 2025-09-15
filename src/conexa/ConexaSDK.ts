@@ -1,8 +1,5 @@
 import { Address, Chain, LocalAccount } from 'viem';
-import { CrossChainSdk, debugSetTokenAmount, MultichainClient, MultichainToken } from 'chain-abstraction';
-
-import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testnet';
-import { arbitrum, base, mainnet, optimism } from 'viem/chains';
+import { CrossChainSdk, MultichainClient, MultichainToken } from 'chain-abstraction';
 
 import {
   InputAsset,
@@ -78,8 +75,7 @@ export class ConexaSDK {
   public static async createConexaSDK(owner: LocalAccount, chains: Chain[]): Promise<ConexaSDK> {
     const sdk = new ConexaSDK(owner, chains);
     await sdk.initialize(owner);
-    // Only for local testing
-    //await sdk.localMint();
+
     return sdk;
   }
 
@@ -104,13 +100,13 @@ export class ConexaSDK {
     this.lido = new MultichainLido(this.multichainClient);
     this.morpho = new MultichainMorpho(this.multichainClient);
 
-    // Initialize managers
-    this.tokenManager = new TokenManager(this.multichainClient);
-    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, this.aavePool, this.eigen, this.lido, this.morpho, this.multichainClient);
-
     // Create CrossChainSdk
     const config = CrossChainSdkFactory.createConfig();
     this.crossChainSdk = new CrossChainSdk(this.account, config);
+
+    // Initialize managers
+    this.tokenManager = new TokenManager(this.multichainClient, this.crossChainSdk);
+    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, this.aavePool, this.eigen, this.lido, this.morpho, this.multichainClient);
 
     // Set CrossChainSdk in ExecutionEngine
     this.executionEngine.setCrossChainSdk(this.crossChainSdk);
@@ -239,7 +235,7 @@ export class ConexaSDK {
     // Step 1: Perform swaps if needed
     const swapResults: SwapResult[] = [];
     for (const input of updatedInputs) {
-      if (this.swapManager.needsSwap(input.multichainToken!, outputMultichainToken, input.chainId)) {
+      if (this.needsSwap(input.multichainToken!, outputMultichainToken, input.chainId)) {
         console.log(`Swap needed: ${input.symbol} -> ${outputAsset.symbol} on chain ${input.chainId}`);
 
         const swapRequest: SwapRequest = {
@@ -265,6 +261,8 @@ export class ConexaSDK {
             input.amount = swapResult.outputAmount!;
             input.symbol = outputAsset.symbol;
             input.decimals = outputAsset.decimals;
+
+            input.voucherToken = this.tokenManager.createMultichainTokenFromAsset(input);
           }
         } catch (error) {
           throw error;
@@ -399,6 +397,14 @@ export class ConexaSDK {
     return actions;
   }
 
+  // Check if swap is needed between two tokens
+  private needsSwap(inputToken: MultichainToken, outputToken: MultichainToken, chainId: number): boolean {
+    const inputAddress = inputToken.addressOn(BigInt(chainId));
+    const outputAddress = outputToken.addressOn(BigInt(chainId));
+
+    return inputAddress !== outputAddress;
+  }
+
   private recalculateOutput(inputsAssets: Array<InputAsset & { multichainToken: MultichainToken | null }>, outputAsset: OutputAsset): OutputAsset {
     const totalAmount = inputsAssets.reduce((x, curr) => x + curr.amount, 0n);
 
@@ -409,51 +415,7 @@ export class ConexaSDK {
   }
 
   // Only for local testing
-  public async localMint() {
-    const ETH = BigInt(mainnet.id);
-    const ARB = BigInt(arbitrum.id);
-    const BASE = BigInt(base.id);
-
-    const USDC_ADDRESSES: Array<[bigint, Address]> = [
-      [BigInt(mainnet.id), asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48')],
-      [BigInt(arbitrum.id), asAddr('0xaf88d065e77c8cC2239327C5EDb3A432268e5831')],
-      [BigInt(base.id), asAddr('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')],
-      [BigInt(optimism.id), asAddr('0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85')],
-    ];
-
-    const USDT_ADDRESSES: Array<[bigint, Address]> = [
-      [BigInt(mainnet.id), asAddr('0xdac17f958d2ee523a2206206994597c13d831ec7')],
-      [BigInt(arbitrum.id), asAddr('0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9')],
-      [BigInt(base.id), asAddr('0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2')],
-      [BigInt(optimism.id), asAddr('0x94b008aa00579c1307b0ef2c499ad98a8ce58e58')],
-    ];
-
-    const ethClientWrapper = this.crossChainSdk.config.chains.on(ETH);
-    const arbClientWrapper = this.crossChainSdk.config.chains.on(ARB);
-    const baseClientWrapper = this.crossChainSdk.config.chains.on(BASE);
-
-    await Promise.all([
-      fund(ethClientWrapper, this.account.addressOn(ETH)),
-      fund(arbClientWrapper, this.account.addressOn(ARB)),
-      fund(baseClientWrapper, this.account.addressOn(BASE)),
-    ]);
-
-    const USDC = new MultichainToken(this.multichainClient, USDC_ADDRESSES);
-    const USDT = new MultichainToken(this.multichainClient, USDT_ADDRESSES);
-
-    const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
-
-    for (const token of [USDC, USDT]) {
-      await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, USDC, 1_000_000n);
-      await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, USDC, 1_000_000n);
-      await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, USDC, 1_000_000n);
-
-      // Give the account some USDC notionally
-      await Promise.all([
-        debugSetTokenAmount(ethClientWrapper, token, this.account, 10000000n),
-        debugSetTokenAmount(arbClientWrapper, token, this.account, 10000000n),
-        debugSetTokenAmount(baseClientWrapper, token, this.account, 10000000n),
-      ]);
-    }
+  public async localMint(): Promise<void> {
+    this.tokenManager.localMint();
   }
 }

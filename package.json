@@ -28,7 +28,7 @@
     "url": "git+https://github.com/OfirOrg/sdk.git"
   },
   "dependencies": {
-    "chain-abstraction": "https://ca-proj.surge.sh/chain-abstraction-v1.0.0-20250903.205128.tar.gz",
+    "chain-abstraction": "https://ca-proj.surge.sh/chain-abstraction-v1.0.0-20250908.154826.tar.gz",
     "dotenv": "^17.2.1",
     "permissionless": "^0.2.54",
     "viem": "^2.30.3"

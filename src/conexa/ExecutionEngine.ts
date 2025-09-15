@@ -213,7 +213,7 @@ export class ExecutionEngine {
           });
 
           return {
-            token: asset.multichainToken,
+            token: asset.voucherToken,
             amount: BigInt(asset.amount),
           };
         });

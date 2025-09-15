@@ -21,7 +21,8 @@ export interface InputAsset {
   decimals: number; // default 18
   symbol: string;
   price: number;
-  multichainToken?: MultichainToken | null; // Added for swap support, allow null for native tokens
+  multichainToken?: MultichainToken | null; // Added for swap support
+  voucherToken?: MultichainToken | null; // Added for crosschain support
 }
 
 export interface OutputAsset {

@@ -106,7 +106,7 @@ export class ConexaSDK {
 
     // Initialize managers
     this.tokenManager = new TokenManager(this.multichainClient, this.crossChainSdk);
-    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, this.aavePool, this.eigen, this.lido, this.morpho, this.multichainClient);
+    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, this.multichainClient, this.aavePool, this.eigen, this.lido, this.morpho);
 
     // Set CrossChainSdk in ExecutionEngine
     this.executionEngine.setCrossChainSdk(this.crossChainSdk);
@@ -126,10 +126,6 @@ export class ConexaSDK {
 
   public getProtocolInfo(protocolType: SupportedProtocol): ProtocolInfo {
     return this.actionManager.getProtocolInfo(protocolType);
-  }
-
-  public isProtocolSupported(protocolType: SupportedProtocol): boolean {
-    return this.actionManager.isProtocolSupported(protocolType);
   }
 
   public getProtocolsList(): ProtocolInfo[] {

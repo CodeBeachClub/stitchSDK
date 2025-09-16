@@ -1,22 +1,41 @@
 import { Address, Chain, LocalAccount } from 'viem';
-import { CrossChainSdk, debugSetTokenAmount, MultichainClient, MultichainContract, MultiChainSmartAccount, MultichainToken } from 'chain-abstraction';
+import { CrossChainSdk, MultichainClient, MultichainToken } from 'chain-abstraction';
 
-import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testnet';
-import { arbitrum, base, mainnet, optimism } from 'viem/chains';
+import {
+  InputAsset,
+  OutputAsset,
+  SupportedProtocol,
+  ProtocolInfo,
+  SUPPORTED_PROTOCOLS,
+  ExecutionGraph,
+  ExecutionGraphNode,
+  ExecutionGraphData,
+  SwapRequest,
+  SwapResult,
+} from '../types';
 
-import { ExecutionGraph, ExecutionGraphNode, InputAsset, OutputAsset, ProtocolInfo, SUPPORTED_PROTOCOLS, SupportedProtocol } from '../types';
+import { MultiChainSmartAccount } from 'chain-abstraction';
 
 import { AssetManager } from './AssetManager';
 import { ActionManager } from './ActionManager';
 import { ExecutionEngine } from './ExecutionEngine';
 import { CrossChainSdkFactory } from './factories';
 
-// Import protocol contracts
+// Import new managers
+import { SwapManager } from './swap/SwapManager';
+import { TokenManager } from './tokens/TokenManager';
+import { ExecutionGraphBuilder } from './graph/ExecutionGraphBuilder';
+import { ProtocolActionBuilder } from './actions/ProtocolActionBuilder';
+
 import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../protocols';
 
 /* Only for local testing */
 import { deployments } from './config/ChainDeployment';
 import { ChainIds } from './enums/ChainIds';
+
+import { ApproveAction } from 'chain-abstraction';
+import { OdosSwapAction } from '../swap/odos/OdosSwapAction';
+import { OdosSwap } from '../swap/odos/OdosSwap';
 
 const asAddr = (s: string) => s as Address;
 
@@ -36,6 +55,13 @@ export class ConexaSDK {
   private lido!: MultichainLido;
   private morpho!: MultichainMorpho;
 
+  private swapManager!: SwapManager;
+  private tokenManager!: TokenManager;
+  private executionGraphBuilder!: ExecutionGraphBuilder;
+  private protocolActionBuilder!: ProtocolActionBuilder;
+
+  private graphData!: ExecutionGraphData;
+
   // Private constructor - use createConexaSDK instead
   private constructor(owner: LocalAccount, chains: Chain[]) {
     this.chains = chains;
@@ -49,18 +75,15 @@ export class ConexaSDK {
   public static async createConexaSDK(owner: LocalAccount, chains: Chain[]): Promise<ConexaSDK> {
     const sdk = new ConexaSDK(owner, chains);
     await sdk.initialize(owner);
-    // Only for local testing
-    await sdk.localMint();
+
     return sdk;
   }
 
   private async initialize(owner: LocalAccount): Promise<void> {
-    // Create account (with adding individual chain accounts yet)
+    // Create account
     try {
       console.log('Adding individual chain accounts to MultiChainSmartAccount...');
-
       const chainAccounts = await Promise.all(Object.values(deployments).map((deployment) => deployment.getSimpleSmartAccount(owner)));
-
       this.account = new MultiChainSmartAccount(owner, chainAccounts);
       console.log(`Successfully added ${chainAccounts.length} chain accounts`);
     } catch (error) {
@@ -81,42 +104,30 @@ export class ConexaSDK {
     const config = CrossChainSdkFactory.createConfig();
     this.crossChainSdk = new CrossChainSdk(this.account, config);
 
+    // Initialize managers
+    this.tokenManager = new TokenManager(this.multichainClient, this.crossChainSdk);
+    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, this.multichainClient, this.aavePool, this.eigen, this.lido, this.morpho);
+
     // Set CrossChainSdk in ExecutionEngine
     this.executionEngine.setCrossChainSdk(this.crossChainSdk);
     this.executionEngine.setMultichainClient(this.multichainClient);
-  }
 
-  // Helper methods to create protocol contracts
-  private createMorphoVaultContract(vaultAddress: Address, chainId: number): MultichainContract {
-    // Create specific vault contract using MultichainMorpho.createMultichainContract
-    const deployments: Array<[bigint, Address]> = [[BigInt(chainId), vaultAddress]];
-    return MultichainMorpho.createMultichainContract(this.multichainClient, deployments);
-  }
+    // Set CrossChainSdk in SwapManager
+    this.swapManager = new SwapManager(this.crossChainSdk);
 
-  private createEigenStrategyContract(strategyAddress: Address, chainId: number): MultichainContract {
-    // Create specific strategy contract using MultichainEigen.createMultichainContract
-    const deployments: Array<[bigint, Address]> = [[BigInt(chainId), strategyAddress]];
-    return MultichainEigen.createMultichainContract(this.multichainClient, deployments);
+    // Initialize ExecutionGraphBuilder
+    this.executionGraphBuilder = new ExecutionGraphBuilder();
   }
 
   // Methods for working with protocols
-
-  // Get list of all available protocols
   public getAvailableProtocols(): SupportedProtocol[] {
     return SUPPORTED_PROTOCOLS;
   }
 
-  // Get information about a specific protocol
   public getProtocolInfo(protocolType: SupportedProtocol): ProtocolInfo {
     return this.actionManager.getProtocolInfo(protocolType);
   }
 
-  // Check if the protocol is supported
-  public isProtocolSupported(protocolType: SupportedProtocol): boolean {
-    return this.actionManager.isProtocolSupported(protocolType);
-  }
-
-  // Get list of protocols with detailed information
   public getProtocolsList(): ProtocolInfo[] {
     return this.getAvailableProtocols().map((protocol) => this.getProtocolInfo(protocol));
   }
@@ -138,122 +149,54 @@ export class ConexaSDK {
     this.outputManager.addAsset(asset);
   }
 
+  public setOutputs(assets: OutputAsset[]): void {
+    this.outputManager.setAssets(assets);
+  }
+
   public getOutput(): OutputAsset[] {
     return this.outputManager.getAssets() as OutputAsset[];
   }
 
-  // Execution methods
-  public getExecutionGraph(): Array<ExecutionGraph | ExecutionGraphNode> | string {
+  public async execute(callback?: Function): Promise<string> {
+    // Step 1: Prepare context
+    const { updatedInputs, outputMultichainToken, swapResults, updatedOutput } = await this.prepareExecutionContext();
+
+    // Step 2: Create swap actions separately
+    const swapActions = this.createSwapActions(swapResults, updatedInputs, callback);
+
+    // Step 3: Create protocol action
+    const actionKey = this.protocolActionBuilder.createAction(updatedOutput.protocol, updatedOutput, outputMultichainToken, (chainId: number) =>
+      this.getAccountAddress(chainId),
+    );
+
+    const protocolAction = this.actionManager.getAction(actionKey);
+    if (!protocolAction) {
+      throw new Error('Failed to create protocol action');
+    }
+
+    // Step 4: Execute with separate swap actions and protocol action
+    return await this.executionEngine.execute(
+      [protocolAction], // Only protocol action
+      BigInt(updatedOutput.chainId),
+      updatedInputs,
+      updatedOutput,
+      callback,
+      swapActions,
+    );
+  }
+
+  public async precalculateSupply(): Promise<OutputAsset | { amount: bigint }> {
     const inputs = this.getInputs();
     const outputs = this.getOutput();
 
-    if (inputs.length === 0 || outputs.length === 0) {
-      const inputCount = this.inputManager.getAssetCount();
-      const outputCount = this.outputManager.getAssetCount();
-      const actionCount = this.actionManager.getActionCount();
-      return `Execution Graph: ${inputCount} inputs, ${outputCount} outputs, ${actionCount} actions`;
-    }
+    if (inputs.length === 0 || outputs.length === 0) return { amount: 0n };
 
-    // For now, we only support single output asset
-    const outputAsset = outputs[0];
+    const { updatedOutput } = await this.prepareExecutionContext();
 
-    const executionGraph: Array<ExecutionGraph | ExecutionGraphNode> = [];
-
-    // Create the root output node with id = 1
-    const outputNode: ExecutionGraph = {
-      type: 'output',
-      protocol: outputAsset.protocol,
-      protocolAddress: outputAsset.protocolAddress || '',
-      tokenAddress: outputAsset.tokenAddress || '',
-      chainId: outputAsset.chainId,
-      amount: outputAsset.amount,
-      id: 1,
-      symbol: outputAsset.symbol,
-      decimals: outputAsset.decimals,
-      apy: outputAsset.apy,
-      tvl: outputAsset.tvl,
-    };
-    executionGraph.push(outputNode);
-
-    // Group inputs by chainId for bridge detection
-    const inputsByChain = new Map<number, InputAsset[]>();
-    inputs.forEach((input) => {
-      if (!inputsByChain.has(input.chainId)) {
-        inputsByChain.set(input.chainId, []);
-      }
-      inputsByChain.get(input.chainId)!.push(input);
-    });
-
-    let nextId = 2; // Start from 2 since output has id = 1
-
-    // Process each input and create appropriate nodes
-    inputs.forEach((input) => {
-      // Check if this input is on the same chain as output (direct input)
-      if (
-        input.chainId === outputAsset.chainId &&
-        input.address &&
-        outputAsset.tokenAddress &&
-        input.address.toLowerCase() === outputAsset.tokenAddress.toLowerCase()
-      ) {
-        // Direct input - same chain and token
-        executionGraph.push({
-          type: 'input',
-          id: nextId,
-          parentId: 1, // Direct connection to output
-          chainId: input.chainId,
-          address: input.address,
-          amount: input.amount,
-          decimals: input.decimals,
-          symbol: input.symbol,
-          price: input.price,
-        });
-        nextId++;
-      } else {
-        // Cross-chain input - needs bridge
-        const bridgeId = nextId;
-        executionGraph.push({
-          type: 'bridge',
-          id: bridgeId,
-          parentId: 1, // Bridge connects to output
-          fromChainId: input.chainId,
-          toChainId: outputAsset.chainId,
-          address: outputAsset.tokenAddress || '',
-          amount: outputAsset.amount,
-          decimals: outputAsset.decimals, // decimals from destination chain
-          symbol: outputAsset.symbol,
-          price: outputAsset.price, // price from destination chain
-        });
-        nextId++;
-
-        // Add input node under the bridge
-        executionGraph.push({
-          type: 'input',
-          id: nextId,
-          parentId: bridgeId, // Input connects to bridge
-          chainId: input.chainId,
-          address: input.address || '',
-          amount: input.amount,
-          decimals: input.decimals,
-          symbol: input.symbol,
-          price: input.price,
-        });
-        nextId++;
-      }
-    });
-
-    return executionGraph;
+    return updatedOutput;
   }
 
-  // Get execution graph as JSON string for display
-  public getExecutionGraphString(): string {
-    const graph = this.getExecutionGraph();
-    if (typeof graph === 'string') {
-      return graph;
-    }
-    return JSON.stringify(graph, null, 2);
-  }
-
-  public async execute(callback?: Function): Promise<string> {
+  private async prepareExecutionContext() {
     const inputs = this.getInputs();
     const outputs = this.getOutput();
 
@@ -265,136 +208,87 @@ export class ConexaSDK {
       throw new Error('No output assets provided');
     }
 
-    // For now, we only support single output asset as mentioned in requirements
     const outputAsset = outputs[0];
 
-    // Create supply action based on protocol with proper MultichainContract instances
-    let actionKey: string;
+    // Check if protocol requires MultichainToken
+    let outputMultichainToken: MultichainToken | null = null;
+    outputMultichainToken = this.tokenManager.createMultichainTokenForOutput(outputAsset);
+    outputAsset.multichainToken = outputMultichainToken;
 
-    switch (outputAsset.protocol) {
-      case 'morpho':
-        console.log('Creating MorphoSupplyAction with outputAsset:', outputAsset);
+    const updatedInputs: Array<InputAsset & { multichainToken: MultichainToken | null }> = [];
 
-        const vaultAddress = outputAsset.protocolAddress;
-        if (!vaultAddress) {
-          throw new Error('Morpho vault address not provided in protocolAddress');
-        }
-
-        const morphoVaultContract = this.createMorphoVaultContract(vaultAddress as Address, outputAsset.chainId);
-        const receiverAddress = this.getAccountAddress(outputAsset.chainId);
-
-        const morphoData = {
-          vault: morphoVaultContract,
-          assets: outputAsset.amount,
-          receiver: receiverAddress,
-        };
-
-        actionKey = this.actionManager.addAction('morpho', morphoData);
-        break;
-
-      case 'aave':
-        console.log('Creating AaveSupplyAction with outputAsset:', outputAsset);
-
-        const aaveReceiverAddress = this.getAccountAddress(outputAsset.chainId);
-
-        // Get the correct Aave pool address for the chain
-        const aavePoolAddress = this.aavePool.addressOn(BigInt(outputAsset.chainId));
-        if (!aavePoolAddress) {
-          throw new Error(`Aave pool not available on chain ${outputAsset.chainId}`);
-        }
-
-        // Create token addresses array for the specific chain
-        const aaveTokenAddresses: Array<[bigint, Address]> = [[BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address]];
-
-        const aaveToken = new MultichainToken(this.multichainClient, aaveTokenAddresses);
-
-        const aaveData = {
-          pool: this.aavePool,
-          asset: aaveToken,
-          amount: outputAsset.amount,
-          onBehalfOf: aaveReceiverAddress,
-          refCode: 0,
-        };
-
-        outputAsset.protocolAddress = aavePoolAddress;
-
-        actionKey = this.actionManager.addAction('aave', aaveData);
-        break;
-
-      case 'lido':
-        console.log('Creating LidoSupplyAction with outputAsset:', outputAsset);
-
-        const lidoData = {
-          lido: this.lido,
-          amountWei: outputAsset.amount,
-        };
-
-        actionKey = this.actionManager.addAction('lido', lidoData);
-        break;
-
-      case 'eigen':
-        console.log('Creating EigenSupplyAction with outputAsset:', outputAsset);
-
-        // Get the correct Eigen strategy manager address for the chain
-        const eigenStrategyManagerAddress = this.eigen.addressOn(BigInt(outputAsset.chainId));
-        if (!eigenStrategyManagerAddress) {
-          throw new Error(`Eigen strategy manager not available on chain ${outputAsset.chainId}`);
-        }
-
-        const strategyAddress = outputAsset.protocolAddress;
-        if (!strategyAddress) {
-          throw new Error('Eigen strategy address not provided in protocolAddress');
-        }
-
-        // Create token addresses array for the specific chain
-        const eigenTokenAddresses: Array<[bigint, Address]> = [[BigInt(outputAsset.chainId), outputAsset.tokenAddress as Address]];
-
-        const eigenToken = new MultichainToken(this.multichainClient, eigenTokenAddresses);
-
-        const eigenData = {
-          strategyManager: this.eigen,
-          strategyAddress: strategyAddress as Address,
-          token: eigenToken,
-          assets: outputAsset.amount,
-        };
-
-        outputAsset.protocolAddress = eigenStrategyManagerAddress;
-
-        actionKey = this.actionManager.addAction('eigen', eigenData);
-        break;
-
-      default:
-        throw new Error(`Unsupported protocol: ${outputAsset.protocol}`);
+    // Create MultichainTokens for inputs
+    for (const input of inputs) {
+      try {
+        // For protocols that support native tokens
+        const multichainToken = this.tokenManager.createMultichainTokenFromAsset(input);
+        updatedInputs.push({ ...input, multichainToken });
+      } catch (error) {
+        throw new Error(`Failed to create MultichainToken for input: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
 
-    // Get the created action
-    const action = this.actionManager.getAction(actionKey);
-    if (!action) {
-      throw new Error('Failed to create action');
+    // Step 1: Perform swaps if needed
+    const swapResults: SwapResult[] = [];
+    for (const input of updatedInputs) {
+      if (this.needsSwap(input.multichainToken!, outputMultichainToken, input.chainId)) {
+        console.log(`Swap needed: ${input.symbol} -> ${outputAsset.symbol} on chain ${input.chainId}`);
+
+        const swapRequest: SwapRequest = {
+          fromToken: input.multichainToken!,
+          toToken: outputMultichainToken,
+          toTokenDecimals: outputAsset.decimals,
+          fromChainId: input.chainId,
+          toChainId: input.chainId,
+          amount: input.amount,
+        };
+
+        try {
+          const swapResult = await this.swapManager.performSwap(swapRequest);
+          swapResults.push(swapResult);
+
+          if (!swapResult.success) {
+            throw new Error(`Swap failed: ${swapResult.error}`);
+          }
+
+          const outputTokenAddress = outputMultichainToken.addressOn(BigInt(input.chainId));
+          if (outputTokenAddress) {
+            input.address = outputTokenAddress;
+            input.amount = swapResult.outputAmount!;
+            input.symbol = outputAsset.symbol;
+            input.decimals = outputAsset.decimals;
+
+            input.voucherToken = this.tokenManager.createMultichainTokenFromAsset(input);
+          }
+        } catch (error) {
+          throw error;
+        }
+      }
     }
 
-    // Execute the action through execution engine
-    return await this.executionEngine.execute([action], BigInt(outputAsset.chainId), inputs, outputAsset, callback);
+    // Recalculate output
+    const updatedOutput = this.recalculateOutput(updatedInputs, outputAsset);
+
+    this.graphData = {
+      inputs,
+      output: updatedOutput,
+    };
+
+    return { updatedInputs, outputMultichainToken, swapResults, updatedOutput };
   }
 
-  // Helper methods to get protocol addresses
-  private getTokenAddress(chainId: number, inputAsset: InputAsset): string {
-    // Return token address or native asset indicator
-    return inputAsset.address || '0x0000000000000000000000000000000000000000';
+  // Execution methods
+  public getExecutionGraph(): Array<ExecutionGraph | ExecutionGraphNode> | string {
+    const { inputs, output } = this.graphData;
+    return this.executionGraphBuilder.buildExecutionGraph(inputs, output);
   }
 
-  private getAccountAddress(chainId: number): Address {
-    console.log('Getting account address for chainId:', chainId);
-    console.log('crossChainSdk exists:', !!this.crossChainSdk);
-    console.log('account exists:', !!this.crossChainSdk?.account);
-
-    if (!this.crossChainSdk) {
-      throw new Error('CrossChainSdk not initialized');
+  public getExecutionGraphString(): string {
+    const graph = this.getExecutionGraph();
+    if (typeof graph === 'string') {
+      return graph;
     }
-
-    const address = this.crossChainSdk.account.addressOn(BigInt(chainId));
-    console.log('Account address:', address);
-    return address as Address;
+    return JSON.stringify(graph, null, 2);
   }
 
   public cancel(): string {
@@ -415,7 +309,6 @@ export class ConexaSDK {
     return this.executionEngine.getExecutionStatus();
   }
 
-  // Utility methods
   public getStats() {
     return {
       inputs: this.inputManager.getAssetCount(),
@@ -431,41 +324,94 @@ export class ConexaSDK {
     return new ConexaSDK(owner, chains);
   }
 
+  private getAccountAddress(chainId: number): Address {
+    console.log('Getting account address for chainId:', chainId);
+
+    if (!this.crossChainSdk) {
+      throw new Error('CrossChainSdk not initialized');
+    }
+
+    const address = this.crossChainSdk.account.addressOn(BigInt(chainId));
+    console.log('Account address:', address);
+    return address as Address;
+  }
+
+  // Create swap actions
+  private createSwapActions(
+    swapResults: SwapResult[],
+    inputsWithTokens: Array<InputAsset & { multichainToken: MultichainToken | null }>,
+    callback?: Function,
+  ): Map<bigint, any[]> {
+    const actions = new Map<bigint, any[]>();
+
+    if (swapResults.length === 0) {
+      return actions;
+    }
+
+    // Create OdosSwap instance for the chain
+    const odosSwap = new OdosSwap(this.multichainClient);
+
+    for (const swapResult of swapResults) {
+      if (swapResult.success && swapResult.transactionData && swapResult.fromChainId) {
+        // Add approve action for swap
+        const inputToken = inputsWithTokens.find((input) => input.chainId === swapResult.fromChainId)?.multichainToken;
+
+        if (!inputToken) {
+          if (callback) {
+            const callbackData = {
+              status: 'failed',
+              type: 'swap',
+              error: `Swap failed: token not found, chainId: ${swapResult.fromChainId}`,
+            };
+            callback(callbackData, undefined, undefined, undefined);
+          }
+          throw new Error(`Swap failed: token not found, chainId: ${swapResult.fromChainId}`);
+        }
+
+        const chainId = BigInt(swapResult.fromChainId);
+
+        const swapActions = [
+          new ApproveAction({
+            token: inputToken,
+            spender: odosSwap.addressOn(chainId),
+            value: swapResult.outputAmount! + swapResult.outputAmount! / 100n,
+          }),
+          new OdosSwapAction({
+            router: odosSwap,
+            value: 0n,
+            data: swapResult.transactionData,
+          }),
+        ];
+
+        if (!actions.has(chainId)) {
+          actions.set(chainId, []);
+        }
+        actions.get(chainId)!.push(...swapActions);
+      }
+    }
+
+    return actions;
+  }
+
+  // Check if swap is needed between two tokens
+  private needsSwap(inputToken: MultichainToken, outputToken: MultichainToken, chainId: number): boolean {
+    const inputAddress = inputToken.addressOn(BigInt(chainId));
+    const outputAddress = outputToken.addressOn(BigInt(chainId));
+
+    return inputAddress !== outputAddress;
+  }
+
+  private recalculateOutput(inputsAssets: Array<InputAsset & { multichainToken: MultichainToken | null }>, outputAsset: OutputAsset): OutputAsset {
+    const totalAmount = inputsAssets.reduce((x, curr) => x + curr.amount, 0n);
+
+    return {
+      ...outputAsset,
+      amount: totalAmount,
+    };
+  }
+
   // Only for local testing
-  private async localMint() {
-    const ETH = BigInt(mainnet.id);
-    const ARB = BigInt(arbitrum.id);
-    const BASE = BigInt(base.id);
-
-    const USDC_ADDRESSES: Array<[bigint, Address]> = [
-      [BigInt(mainnet.id), asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48')],
-      [BigInt(arbitrum.id), asAddr('0xaf88d065e77c8cC2239327C5EDb3A432268e5831')],
-      [BigInt(base.id), asAddr('0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913')],
-      [BigInt(optimism.id), asAddr('0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85')],
-    ];
-
-    const ethClientWrapper = this.crossChainSdk.config.chains.on(ETH);
-    const arbClientWrapper = this.crossChainSdk.config.chains.on(ARB);
-    const baseClientWrapper = this.crossChainSdk.config.chains.on(BASE);
-
-    await Promise.all([
-      fund(ethClientWrapper, this.account.addressOn(ETH)),
-      fund(arbClientWrapper, this.account.addressOn(ARB)),
-      fund(baseClientWrapper, this.account.addressOn(BASE)),
-    ]);
-
-    const USDC = new MultichainToken(this.multichainClient, USDC_ADDRESSES);
-
-    const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
-    await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, USDC, 1_000_000n);
-    await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, USDC, 1_000_000n);
-    await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, USDC, 1_000_000n);
-
-    // Give the account some USDC notionally
-    await Promise.all([
-      debugSetTokenAmount(ethClientWrapper, USDC, this.account, 1000000n),
-      debugSetTokenAmount(arbClientWrapper, USDC, this.account, 1000000n),
-      debugSetTokenAmount(baseClientWrapper, USDC, this.account, 1000000n),
-    ]);
+  public async localMint(): Promise<void> {
+    this.tokenManager.localMint();
   }
 }

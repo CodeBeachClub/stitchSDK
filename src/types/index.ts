@@ -9,6 +9,7 @@ import {
   type EigenSupply,
 } from '../protocols';
 
+import { MultichainToken } from 'chain-abstraction';
 import { SupportedProtocol } from './Protocols';
 
 export * from './Protocols';
@@ -20,6 +21,8 @@ export interface InputAsset {
   decimals: number; // default 18
   symbol: string;
   price: number;
+  multichainToken?: MultichainToken | null; // Added for swap support
+  voucherToken?: MultichainToken | null; // Added for crosschain support
 }
 
 export interface OutputAsset {
@@ -33,6 +36,25 @@ export interface OutputAsset {
   price: number;
   apy: number;
   tvl: number;
+  multichainToken?: MultichainToken; // Added for swap support
+}
+
+// Swap related types
+export interface SwapRequest {
+  fromToken: MultichainToken;
+  toToken: MultichainToken;
+  toTokenDecimals: number;
+  fromChainId: number;
+  toChainId: number;
+  amount: bigint;
+}
+
+export interface SwapResult {
+  success: boolean;
+  transactionData?: string;
+  fromChainId?: number;
+  outputAmount?: bigint;
+  error?: string;
 }
 
 export interface ProtocolAction {
@@ -46,9 +68,9 @@ export type SupplyAction = AaveSupplyAction | LidoSupplyAction | MorphoSupplyAct
 // Union types for supply action data
 export type SupplyActionData = AaveSupply | LidoSupply | MorphoSupply | EigenSupply;
 
-// Execution Graph types
+// Execution Graph types with swap support
 export interface ExecutionGraphNode {
-  type: 'input' | 'bridge' | 'output';
+  type: 'input' | 'bridge' | 'output' | 'swap'; // Added swap type
   id?: number;
   parentId?: number;
   chainId?: number;
@@ -62,6 +84,10 @@ export interface ExecutionGraphNode {
   tokenAddress?: string;
   fromChainId?: number;
   toChainId?: number;
+  // Swap specific fields
+  fromTokenAddress?: string;
+  toTokenAddress?: string;
+  swapProvider?: string;
 }
 
 export interface ExecutionGraph {
@@ -76,4 +102,29 @@ export interface ExecutionGraph {
   decimals: number;
   apy?: number;
   tvl?: number;
+}
+
+export interface ExecutionGraphData {
+  inputs: InputAsset[];
+  output: OutputAsset;
+}
+
+// New state type for execution callbacks
+export interface ExecutionState {
+  status: 'executing' | 'done' | 'failed';
+  id: number;
+  parentId: number;
+  type: 'swap' | 'bridge' | 'supply';
+}
+
+// Callback data should be flat structure
+export interface ExecutionCallbackData {
+  status: 'executing' | 'done' | 'failed';
+  id: number;
+  parentId: number;
+  type: 'swap' | 'bridge' | 'supply';
+  // Additional data
+  message?: string;
+  error?: string;
+  [key: string]: any;
 }

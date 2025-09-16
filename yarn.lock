@@ -787,9 +787,9 @@ chai@^5.2.0:
     loupe "^3.1.0"
     pathval "^2.0.0"
 
-chain-abstraction@./deps/chain-abstraction-v1.0.0-20250831.164645.tgz:
-  version "1.0.0-20250831.164645"
-  resolved "./deps/chain-abstraction-v1.0.0-20250831.164645.tgz#cfc3c2f100156a21e79903eb83648f140d74acc5"
+"chain-abstraction@https://ca-proj.surge.sh/chain-abstraction-v1.0.0-20250908.154826.tar.gz":
+  version "1.0.0-20250908.154826"
+  resolved "https://ca-proj.surge.sh/chain-abstraction-v1.0.0-20250908.154826.tar.gz#2d270eab0de386f43ae0bf28ccad4279b5ab6d7f"
   dependencies:
     "@account-abstraction/contracts" "^0.8.0"
     permissionless "^0.2.53"

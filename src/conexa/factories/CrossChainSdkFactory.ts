@@ -12,12 +12,12 @@ export class CrossChainSdkFactory {
           paymasterAddress: deployments[ChainIds.ETH].paymaster,
         },
         {
-          chainId: BigInt(ChainIds.ETH),
+          chainId: BigInt(ChainIds.ARB),
           publicClient: deployments[ChainIds.ARB].getPublicClient(),
           paymasterAddress: deployments[ChainIds.ARB].paymaster,
         },
         {
-          chainId: BigInt(ChainIds.ETH),
+          chainId: BigInt(ChainIds.BASE),
           publicClient: deployments[ChainIds.BASE].getPublicClient(),
           paymasterAddress: deployments[ChainIds.BASE].paymaster,
         },

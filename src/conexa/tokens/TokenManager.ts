@@ -1,0 +1,124 @@
+import { Address } from 'viem';
+import { MultichainToken, MultichainClient, CrossChainSdk, debugSetTokenAmount } from 'chain-abstraction';
+
+import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testnet';
+import { arbitrum, base, mainnet, optimism } from 'viem/chains';
+
+import { ChainIds } from '../enums/ChainIds';
+import { InputAsset, OutputAsset } from '../../types';
+import { deployments } from '../config/ChainDeployment';
+
+import tokensData from './tokens.json';
+
+// Define the token structure from tokens.json
+interface TokenInfo {
+  symbol: string;
+  name: string;
+  decimals: number;
+  addresses: Record<string, string>;
+}
+
+// Local function to find token by address and chain ID
+function findTokenByAddress(chainId: number, address: string): TokenInfo | null {
+  const normalizedAddress = address.toLowerCase();
+
+  for (const token of tokensData as TokenInfo[]) {
+    const chainIdStr = chainId.toString();
+    if (token.addresses[chainIdStr]?.toLowerCase() === normalizedAddress) {
+      return token;
+    }
+  }
+
+  return null;
+}
+
+export class TokenManager {
+  constructor(
+    private multichainClient: MultichainClient,
+    private crossChainSdk: CrossChainSdk,
+  ) {}
+
+  // Create MultichainToken from InputAsset
+  createMultichainTokenFromAsset(asset: InputAsset): MultichainToken {
+    if (!asset.address) {
+      throw new Error(`Cannot create MultichainToken for native asset on chain ${asset.chainId}`);
+    }
+
+    // Find token info using local tokens.json
+    const tokenInfo = findTokenByAddress(asset.chainId, asset.address);
+    if (!tokenInfo) {
+      throw new Error(`Token not found in tokens.json for address ${asset.address} on chain ${asset.chainId}`);
+    }
+
+    // Create addresses array from all available chains in tokenInfo
+    const addresses: { chainId: bigint; address: string }[] = Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
+      chainId: BigInt(chainId),
+      address,
+    }));
+
+    return new MultichainToken(this.multichainClient, addresses);
+  }
+
+  // Create MultichainToken for output asset
+  createMultichainTokenForOutput(outputAsset: OutputAsset): MultichainToken {
+    if (!outputAsset.tokenAddress) {
+      throw new Error(`Cannot create MultichainToken for native asset in output`);
+    }
+
+    // Find token info using local tokens.json
+    const tokenInfo = findTokenByAddress(outputAsset.chainId, outputAsset.tokenAddress);
+    if (!tokenInfo) {
+      throw new Error(`Token not found in tokens.json for address ${outputAsset.tokenAddress} on chain ${outputAsset.chainId}`);
+    }
+
+    // Create addresses array from all available chains in tokenInfo
+    const addresses: { chainId: bigint; address: string }[] = Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
+      chainId: BigInt(chainId),
+      address,
+    }));
+
+    return new MultichainToken(this.multichainClient, addresses);
+  }
+
+  // Only for local testing
+  async localMint() {
+    const ETH = BigInt(mainnet.id);
+    const ARB = BigInt(arbitrum.id);
+    const BASE = BigInt(base.id);
+
+    const tokens = tokensData
+      .filter((token) => ['usdc', 'usdt'].includes(token.symbol.toLowerCase())) // Error with other tokens
+      .map((token) =>
+        Object.entries(token.addresses).map(([chainId, address]) => ({
+          chainId: BigInt(chainId),
+          address,
+        })),
+      )
+      .map((token) => new MultichainToken(this.multichainClient, token));
+
+    const ethClientWrapper = this.crossChainSdk.config.chains.on(ETH);
+    const arbClientWrapper = this.crossChainSdk.config.chains.on(ARB);
+    const baseClientWrapper = this.crossChainSdk.config.chains.on(BASE);
+
+    await Promise.all([
+      fund(ethClientWrapper, this.crossChainSdk.account.addressOn(ETH)),
+      fund(arbClientWrapper, this.crossChainSdk.account.addressOn(ARB)),
+      fund(baseClientWrapper, this.crossChainSdk.account.addressOn(BASE)),
+    ]);
+
+    const providerEOA: Address = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
+
+    for (const token of tokens) {
+      await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 1_000_000n);
+      await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, token, 1_000_000n);
+      await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, token, 1_000_000n);
+
+      // Give the account some USDC notionally
+      await Promise.all([
+        debugSetTokenAmount(ethClientWrapper, token, this.crossChainSdk.account, 10000000n),
+        debugSetTokenAmount(arbClientWrapper, token, this.crossChainSdk.account, 10000000n),
+        debugSetTokenAmount(baseClientWrapper, token, this.crossChainSdk.account, 10000000n),
+      ]);
+    }
+  }
+}

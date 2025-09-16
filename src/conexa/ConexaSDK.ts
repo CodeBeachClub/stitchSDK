@@ -61,6 +61,7 @@ export class ConexaSDK {
   private protocolActionBuilder!: ProtocolActionBuilder;
 
   private graphData!: ExecutionGraphData;
+  private executionGraph!: Array<ExecutionGraph | ExecutionGraphNode>;
 
   // Private constructor - use createConexaSDK instead
   private constructor(owner: LocalAccount, chains: Chain[]) {
@@ -174,12 +175,17 @@ export class ConexaSDK {
       throw new Error('Failed to create protocol action');
     }
 
+    if (!this.executionGraph) {
+      this.executionGraph = this.getExecutionGraph();
+    }
+
     // Step 4: Execute with separate swap actions and protocol action
     return await this.executionEngine.execute(
       [protocolAction], // Only protocol action
       BigInt(updatedOutput.chainId),
       updatedInputs,
       updatedOutput,
+      this.executionGraph,
       callback,
       swapActions,
     );
@@ -278,9 +284,15 @@ export class ConexaSDK {
   }
 
   // Execution methods
-  public getExecutionGraph(): Array<ExecutionGraph | ExecutionGraphNode> | string {
+  public getExecutionGraph(): Array<ExecutionGraph | ExecutionGraphNode> {
+    if (!this.graphData) {
+      return [];
+    }
+
     const { inputs, output } = this.graphData;
-    return this.executionGraphBuilder.buildExecutionGraph(inputs, output);
+
+    this.executionGraph = this.executionGraphBuilder.buildExecutionGraph(inputs, output);
+    return this.executionGraph;
   }
 
   public getExecutionGraphString(): string {
@@ -341,8 +353,8 @@ export class ConexaSDK {
     swapResults: SwapResult[],
     inputsWithTokens: Array<InputAsset & { multichainToken: MultichainToken | null }>,
     callback?: Function,
-  ): Map<bigint, any[]> {
-    const actions = new Map<bigint, any[]>();
+  ): Map<string, any[]> {
+    const actions = new Map<string, any[]>();
 
     if (swapResults.length === 0) {
       return actions;
@@ -369,6 +381,7 @@ export class ConexaSDK {
         }
 
         const chainId = BigInt(swapResult.fromChainId);
+        const key = `${chainId.toString()}:${inputToken.addressOn(chainId)}`;
 
         const swapActions = [
           new ApproveAction({
@@ -383,10 +396,10 @@ export class ConexaSDK {
           }),
         ];
 
-        if (!actions.has(chainId)) {
-          actions.set(chainId, []);
+        if (!actions.has(key)) {
+          actions.set(key, []);
         }
-        actions.get(chainId)!.push(...swapActions);
+        actions.get(key)!.push(...swapActions);
       }
     }
 

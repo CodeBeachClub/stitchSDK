@@ -100,13 +100,24 @@ export class TokenManager {
     const arbClientWrapper = this.crossChainSdk.config.chains.on(ARB);
     const baseClientWrapper = this.crossChainSdk.config.chains.on(BASE);
 
+    const providerEOA: Address = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
+    const paymasterEOA: Address = '0xD725fFF0b0aE3b1c64d87F9bC340bfb880AC6B1D';
+
     await Promise.all([
       fund(ethClientWrapper, this.crossChainSdk.account.addressOn(ETH)),
       fund(arbClientWrapper, this.crossChainSdk.account.addressOn(ARB)),
       fund(baseClientWrapper, this.crossChainSdk.account.addressOn(BASE)),
-    ]);
 
-    const providerEOA: Address = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
+      // Fund provider
+      fund(ethClientWrapper, providerEOA),
+      fund(arbClientWrapper, providerEOA),
+      fund(baseClientWrapper, providerEOA),
+
+      // Fund provider
+      fund(ethClientWrapper, paymasterEOA),
+      fund(arbClientWrapper, paymasterEOA),
+      fund(baseClientWrapper, paymasterEOA),
+    ]);
 
     for (const token of tokens) {
       await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 1_000_000n);

@@ -102,6 +102,7 @@ export interface ExecutionGraph {
   decimals: number;
   apy?: number;
   tvl?: number;
+  price?: number;
 }
 
 export interface ExecutionGraphData {

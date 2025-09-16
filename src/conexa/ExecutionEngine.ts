@@ -131,6 +131,16 @@ export class ExecutionEngine {
     }
   }
 
+  /**
+   * Executes a cross-chain operation with the given assets and actions.
+   * @param inputAssets - Assets to transfer from source chains.
+   * @param outputAsset - Target asset on the destination chain.
+   * @param actions - Actions to execute on the destination chain.
+   * @param executionGraph - Graph of execution nodes.
+   * @param callback - Optional callback for execution updates.
+   * @param swapActions - Optional map of swap actions by chain and token.
+   * @returns A promise resolving to the operation result.
+   */
   private async executeCrossChain(
     inputAssets: InputAsset[],
     outputAsset: OutputAsset,
@@ -155,54 +165,14 @@ export class ExecutionEngine {
     try {
       const actionResults = [];
 
-      if (swapActions && swapActions.size > 0) {
-        const inputNodes = executionGraph.filter((node) => node.type === 'input');
-
-        for (const [key, actions] of swapActions.entries()) {
-          const [chainIdStr, tokenAddress] = key.split(':');
-          const chainId = BigInt(chainIdStr);
-
-          const swapBuilder = this.crossChainSdk.createBuilder();
-          const swapBatch = swapBuilder.createBatch(chainId);
-          const swapNodes = inputNodes.filter((node) => (node as ExecutionGraphNode).address?.toLowerCase() === tokenAddress.toLowerCase());
-
-          for (const action of actions) {
-            swapBatch.addAction(action);
-          }
-
-          const swapExec = await swapBuilder.build();
-
-          console.log('[SWAP] User operations');
-          await this.crossChainSdk.account.signUserOps(swapExec.getUserOpsToSign());
-
-          await swapExec.execute((type, action, index, revertReason) => {
-            try {
-              this.handleExecutionResult(type, action, index, revertReason, 'swap', swapNodes, callback);
-            } catch (err) {
-              throw err;
-            }
-          });
-        }
+      if (swapActions?.size) {
+        await this.executeSwapActions(swapActions, executionGraph, callback);
       }
 
       const builder = this.crossChainSdk.createBuilder();
 
       // Step 1: Group input assets by chainId and create voucher requests for each source chain
-      const assetsByChain = new Map<number, any[]>();
-
-      // Group assets by their chainId
-      inputAssets
-        .filter((asset) => asset.chainId !== outputAsset.chainId)
-        .forEach((asset) => {
-          const chainId = asset.chainId;
-          if (!assetsByChain.has(chainId)) {
-            assetsByChain.set(chainId, []);
-          }
-          assetsByChain.get(chainId)!.push(asset);
-        });
-
-      console.log('Assets grouped by chain:', Object.fromEntries(assetsByChain));
-
+      const assetsByChain = this.groupAssetsAndNodes(inputAssets, outputAsset);
       const voucherNodes = new Map<number, ExecutionGraphNode[]>();
 
       // Create voucher requests for each source chain
@@ -221,7 +191,7 @@ export class ExecutionEngine {
           });
 
           return {
-            token: asset.voucherToken,
+            token: asset.voucherToken!,
             amount: BigInt(asset.amount),
           };
         });
@@ -343,6 +313,57 @@ export class ExecutionEngine {
       }
       throw error;
     }
+  }
+
+  private async executeSwapActions(swapActions: Map<string, any[]>, executionGraph: Array<ExecutionGraph | ExecutionGraphNode>, callback?: Function) {
+    if (!this.crossChainSdk) {
+      throw new Error('CrossChainSdk not available for cross-chain operation');
+    }
+
+    const inputNodes = executionGraph.filter((node) => node.type === 'input');
+
+    for (const [key, actions] of swapActions.entries()) {
+      const [chainIdStr, tokenAddress] = key.split(':');
+      const chainId = BigInt(chainIdStr);
+
+      const swapBuilder = this.crossChainSdk.createBuilder();
+      const swapBatch = swapBuilder.createBatch(chainId);
+      const swapNodes = inputNodes.filter((node) => (node as ExecutionGraphNode).address?.toLowerCase() === tokenAddress.toLowerCase());
+
+      for (const action of actions) {
+        swapBatch.addAction(action);
+      }
+
+      const swapExec = await swapBuilder.build();
+
+      await this.crossChainSdk.account.signUserOps(swapExec.getUserOpsToSign());
+
+      await swapExec.execute((type, action, index, revertReason) => {
+        try {
+          this.handleExecutionResult(type, action, index, revertReason, 'swap', swapNodes, callback);
+        } catch (err) {
+          throw err;
+        }
+      });
+    }
+  }
+
+  // Group assets by their chainId
+  private groupAssetsAndNodes(inputAssets: InputAsset[], outputAsset: OutputAsset): Map<number, InputAsset[]> {
+    const assetsByChain = new Map<number, any[]>();
+
+    inputAssets
+      .filter((asset) => asset.chainId !== outputAsset.chainId)
+      .forEach((asset) => {
+        const chainId = asset.chainId;
+        if (!assetsByChain.has(chainId)) {
+          assetsByChain.set(chainId, []);
+        }
+        assetsByChain.get(chainId)!.push(asset);
+      });
+
+    console.log('Assets grouped by chain:', Object.fromEntries(assetsByChain));
+    return assetsByChain;
   }
 
   private createApproveAction(chainId: bigint, inputAssets: InputAsset[], outputAsset: OutputAsset): ApproveAction {

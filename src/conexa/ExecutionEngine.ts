@@ -2,6 +2,7 @@ import { Address } from 'viem';
 import { CrossChainSdk, ApproveAction, MultichainClient, MultichainToken } from 'chain-abstraction';
 import { ActionManager } from './ActionManager';
 import { ProtocolActionBuilder } from './actions/ProtocolActionBuilder';
+import { OdosSwapAction } from '../swap/odos/OdosSwapAction';
 import { InputAsset, OutputAsset, SupplyAction, ExecutionGraph, ExecutionGraphNode } from '../types';
 
 export class ExecutionEngine {
@@ -33,13 +34,23 @@ export class ExecutionEngine {
     this.actionManager = actionManager;
   }
 
+  /**
+   * Executes a supply operation with the given assets and protocol.
+   * @param chainId - Id of chain
+   * @param inputAssets - Assets to transfer from source chains.
+   * @param outputAsset - Target asset on the destination chain.
+   * @param executionGraph - Graph of execution nodes.
+   * @param callback - Optional callback for execution updates.
+   * @param swapActions - Optional map of swap actions by chain and token.
+   * @returns A promise resolving to the operation result.
+   */
   async execute(
     chainId: bigint,
     inputAssets: any[],
     outputAsset: any,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
     callback?: Function,
-    swapActions?: Map<string, any[]>,
+    swapActions?: Map<string, (ApproveAction | OdosSwapAction)[]>,
   ): Promise<string> {
     if (this.isExecuting) {
       throw new Error('Execution already in progress');
@@ -97,7 +108,7 @@ export class ExecutionEngine {
     outputAsset: OutputAsset,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
     callback?: Function,
-    swapActions?: Map<string, any[]>,
+    swapActions?: Map<string, (ApproveAction | OdosSwapAction)[]>,
   ): Promise<string> {
     console.log('Executing single-chain operation...');
     console.log('Input assets:', inputAssets);
@@ -122,6 +133,9 @@ export class ExecutionEngine {
         await this.executeSwapActions(inputAssets, outputAsset, swapActions, executionGraph, callback);
 
         outputAsset.amount = inputAssets.reduce((sum, current) => sum + current.amount, 0n);
+
+        console.log('Updated input assets:', inputAssets);
+        console.log('Updated output asset:', outputAsset);
       }
 
       // Create protocol action
@@ -201,7 +215,7 @@ export class ExecutionEngine {
     outputAsset: OutputAsset,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
     callback?: Function,
-    swapActions?: Map<string, any[]>,
+    swapActions?: Map<string, (ApproveAction | OdosSwapAction)[]>,
   ): Promise<string> {
     console.log('Executing cross-chain operation...');
     console.log('Input assets:', inputAssets);
@@ -218,8 +232,8 @@ export class ExecutionEngine {
         await this.executeSwapActions(inputAssets, outputAsset, swapActions, executionGraph, callback);
 
         outputAsset.amount = inputAssets.reduce((sum, current) => sum + current.amount, 0n);
-        console.log('Updated inputs:', { inputAssets });
-        console.log('Updated output:', { outputAsset });
+        console.log('Updated input assets:', { inputAssets });
+        console.log('Updated output asset:', { outputAsset });
       }
 
       const builder = this.crossChainSdk.createBuilder();
@@ -370,20 +384,15 @@ export class ExecutionEngine {
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
     callback?: Function,
   ): Promise<{ totalSwapAmount: bigint }> {
-    if (!this.crossChainSdk) {
-      throw new Error('CrossChainSdk not available for cross-chain operation');
-    }
-
     const targetToken = outputAsset.multichainToken!;
     const inputNodes = executionGraph.filter((node) => node.type === 'input');
 
     let totalSwapAmount = 0n;
 
-    for (const [key, actions] of swapActions.entries()) {
-      let swapAmount = 0n;
-
-      const [chainIdStr, tokenAddress] = key.split(':');
-      const chainId = BigInt(chainIdStr);
+    const processSwapActions = async (key: string, actions: any[], chainId: bigint, tokenAddress: string): Promise<bigint> => {
+      if (!this.crossChainSdk) {
+        throw new Error('CrossChainSdk not available for cross-chain operation');
+      }
 
       const swapBuilder = this.crossChainSdk.createBuilder();
       const swapBatch = swapBuilder.createBatch(chainId);
@@ -391,38 +400,46 @@ export class ExecutionEngine {
       const inputAsset = inputAssets.find((asset) => asset.originAddress?.toLowerCase() === tokenAddress.toLowerCase());
 
       if (!inputAsset) {
-        throw new Error('Input asset not found');
+        throw new Error(`Input asset not found for token address: ${tokenAddress}`);
       }
 
       const { totalBalance: beforeBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
 
-      for (const action of actions) {
+      let swapAmount = 0n;
+      actions.forEach((action) => {
         if (action instanceof ApproveAction) {
           swapAmount = action.data.value;
-          console.log(`ApproveAction value: ${action.data.value}, total: ${swapAmount}`);
         }
         swapBatch.addAction(action);
-      }
+      });
 
       const swapExec = await swapBuilder.build();
-
       await this.crossChainSdk.account.signUserOps(swapExec.getUserOpsToSign());
 
       await swapExec.execute((type, action, index, revertReason) => {
-        try {
-          this.handleExecutionResult(type, action, index, revertReason, 'swap', swapNodes, callback);
-        } catch (err) {
-          throw err;
-        }
+        this.handleExecutionResult(type, action, index, revertReason, 'swap', swapNodes, callback);
       });
 
       const { totalBalance: afterBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
 
-      if (beforeBalance + swapAmount !== afterBalance) {
-        totalSwapAmount += afterBalance - beforeBalance;
-        inputAsset.amount = afterBalance - beforeBalance;
-      } else {
+      const amountDelta = afterBalance - beforeBalance;
+      inputAsset.amount = amountDelta;
+
+      return amountDelta > 0 ? amountDelta : swapAmount;
+    };
+
+    for (const [key, actions] of swapActions.entries()) {
+      if (!actions.length) continue;
+
+      const [chainIdStr, tokenAddress] = key.split(':');
+      const chainId = BigInt(chainIdStr);
+
+      try {
+        const swapAmount = await processSwapActions(key, actions, chainId, tokenAddress);
         totalSwapAmount += swapAmount;
+      } catch (error) {
+        console.error(`Error processing swap actions for key ${key}:`, error);
+        throw error;
       }
     }
 

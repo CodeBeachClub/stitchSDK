@@ -31,7 +31,6 @@ import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho }
 
 /* Only for local testing */
 import { deployments } from './config/ChainDeployment';
-import { ChainIds } from './enums/ChainIds';
 
 import { ApproveAction } from 'chain-abstraction';
 import { OdosSwapAction } from '../swap/odos/OdosSwapAction';
@@ -327,7 +326,7 @@ export class ConexaSDK {
     swapResults: SwapResult[],
     inputsWithTokens: Array<InputAsset & { multichainToken: MultichainToken | null }>,
     callback?: Function,
-  ): Map<string, any[]> {
+  ): Map<string, (ApproveAction | OdosSwapAction)[]> {
     const actions = new Map<string, any[]>();
 
     if (swapResults.length === 0) {

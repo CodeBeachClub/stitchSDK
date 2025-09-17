@@ -112,6 +112,8 @@ export class ConexaSDK {
     // Set CrossChainSdk in ExecutionEngine
     this.executionEngine.setCrossChainSdk(this.crossChainSdk);
     this.executionEngine.setMultichainClient(this.multichainClient);
+    this.executionEngine.setProtocolActionBuilder(this.protocolActionBuilder);
+    this.executionEngine.setActionManager(this.actionManager);
 
     // Set CrossChainSdk in SwapManager
     this.swapManager = new SwapManager(this.crossChainSdk);
@@ -165,30 +167,12 @@ export class ConexaSDK {
     // Step 2: Create swap actions separately
     const swapActions = this.createSwapActions(swapResults, updatedInputs, callback);
 
-    // Step 3: Create protocol action
-    const actionKey = this.protocolActionBuilder.createAction(updatedOutput.protocol, updatedOutput, outputMultichainToken, (chainId: number) =>
-      this.getAccountAddress(chainId),
-    );
-
-    const protocolAction = this.actionManager.getAction(actionKey);
-    if (!protocolAction) {
-      throw new Error('Failed to create protocol action');
-    }
-
     if (!this.executionGraph) {
       this.executionGraph = this.getExecutionGraph();
     }
 
     // Step 4: Execute with separate swap actions and protocol action
-    return await this.executionEngine.execute(
-      [protocolAction], // Only protocol action
-      BigInt(updatedOutput.chainId),
-      updatedInputs,
-      updatedOutput,
-      this.executionGraph,
-      callback,
-      swapActions,
-    );
+    return await this.executionEngine.execute(BigInt(updatedOutput.chainId), updatedInputs, updatedOutput, this.executionGraph, callback, swapActions);
   }
 
   public async precalculateSupply(): Promise<OutputAsset | { amount: bigint }> {
@@ -228,7 +212,7 @@ export class ConexaSDK {
       try {
         // For protocols that support native tokens
         const multichainToken = this.tokenManager.createMultichainTokenFromAsset(input);
-        updatedInputs.push({ ...input, multichainToken });
+        updatedInputs.push({ ...input, multichainToken, voucherToken: multichainToken });
       } catch (error) {
         throw new Error(`Failed to create MultichainToken for input: ${error instanceof Error ? error.message : 'Unknown error'}`);
       }
@@ -259,11 +243,13 @@ export class ConexaSDK {
 
           const outputTokenAddress = outputMultichainToken.addressOn(BigInt(input.chainId));
           if (outputTokenAddress) {
+            input.originAddress = input.address;
+
             input.address = outputTokenAddress;
+            input.isSwapRequired = true;
             input.amount = swapResult.outputAmount!;
             input.symbol = outputAsset.symbol;
             input.decimals = outputAsset.decimals;
-
             input.voucherToken = this.tokenManager.createMultichainTokenFromAsset(input);
           }
         } catch (error) {
@@ -336,18 +322,6 @@ export class ConexaSDK {
     return new ConexaSDK(owner, chains);
   }
 
-  private getAccountAddress(chainId: number): Address {
-    console.log('Getting account address for chainId:', chainId);
-
-    if (!this.crossChainSdk) {
-      throw new Error('CrossChainSdk not initialized');
-    }
-
-    const address = this.crossChainSdk.account.addressOn(BigInt(chainId));
-    console.log('Account address:', address);
-    return address as Address;
-  }
-
   // Create swap actions
   private createSwapActions(
     swapResults: SwapResult[],
@@ -387,7 +361,7 @@ export class ConexaSDK {
           new ApproveAction({
             token: inputToken,
             spender: odosSwap.addressOn(chainId),
-            value: swapResult.outputAmount! + swapResult.outputAmount! / 100n,
+            value: swapResult.outputAmount!,
           }),
           new OdosSwapAction({
             router: odosSwap,

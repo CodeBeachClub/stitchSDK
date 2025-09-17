@@ -1,6 +1,6 @@
 import { Address } from 'viem';
-import { MultichainToken } from 'chain-abstraction';
-import { OutputAsset, SupportedProtocol } from '../../types';
+import { BaseAction, MultichainToken } from 'chain-abstraction';
+import { OutputAsset, SupplyAction, SupportedProtocol } from '../../types';
 import { ActionManager } from '../ActionManager';
 import { ActionBuilderFactory } from '../factories';
 import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../../protocols';
@@ -24,7 +24,7 @@ export class ProtocolActionBuilder {
     outputAsset: OutputAsset,
     outputMultichainToken: MultichainToken | null,
     getAccountAddress: (chainId: number) => Address,
-  ): string {
+  ): SupplyAction {
     const builder = this.factory.getActionBuilder(protocol);
 
     return builder.createAction(outputAsset, outputMultichainToken, getAccountAddress);

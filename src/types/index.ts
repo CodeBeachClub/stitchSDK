@@ -17,10 +17,12 @@ export * from './Protocols';
 export interface InputAsset {
   chainId: number;
   address: string | null; // null for native asset
+  originAddress: string | null;
   amount: bigint;
-  decimals: number; // default 18
+  decimals: number;
   symbol: string;
   price: number;
+  isSwapRequired: boolean;
   multichainToken?: MultichainToken | null; // Added for swap support
   voucherToken?: MultichainToken | null; // Added for crosschain support
 }

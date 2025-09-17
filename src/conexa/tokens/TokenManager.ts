@@ -109,20 +109,20 @@ export class TokenManager {
       fund(baseClientWrapper, this.crossChainSdk.account.addressOn(BASE)),
 
       // Fund provider
-      fund(ethClientWrapper, providerEOA),
-      fund(arbClientWrapper, providerEOA),
-      fund(baseClientWrapper, providerEOA),
+      fund(ethClientWrapper, providerEOA, 1000000000n),
+      fund(arbClientWrapper, providerEOA, 1000000000n),
+      fund(baseClientWrapper, providerEOA, 1000000000n),
 
       // Fund provider
-      fund(ethClientWrapper, paymasterEOA),
-      fund(arbClientWrapper, paymasterEOA),
-      fund(baseClientWrapper, paymasterEOA),
+      fund(ethClientWrapper, paymasterEOA, 1000000000n),
+      fund(arbClientWrapper, paymasterEOA, 1000000000n),
+      fund(baseClientWrapper, paymasterEOA, 1000000000n),
     ]);
 
     for (const token of tokens) {
-      await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 1_000_000n);
-      await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, token, 1_000_000n);
-      await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, token, 1_000_000n);
+      await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 1_000_000_000n);
+      await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, token, 1_000_000_000n);
+      await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, token, 1_000_000_000n);
 
       // Give the account some USDC notionally
       await Promise.all([

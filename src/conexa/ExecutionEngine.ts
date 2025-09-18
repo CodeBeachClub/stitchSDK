@@ -151,11 +151,9 @@ export class ExecutionEngine {
       // Add approve action if needed (for token transfers)
       //need approval should be insode the action
       if (this.needsApproval(action)) {
-        const approveActions = this.createApproveActions(chainId, inputAssets, outputAsset);
+        const approveAction = this.createApproveAction(chainId, inputAssets, outputAsset);
 
-        approveActions.forEach((action) => {
-          batch.addAction(action);
-        });
+        batch.addAction(approveAction);
       }
 
       // Add the main action
@@ -323,11 +321,9 @@ export class ExecutionEngine {
       // Add approve action if needed
       if (this.needsApproval(action)) {
         console.log('Adding ApproveAction...');
-        const approveActions = this.createApproveActions(destChainId, inputAssets, outputAsset);
+        const approveAction = this.createApproveAction(destChainId, inputAssets, outputAsset);
 
-        approveActions.forEach((action) => {
-          destBatch.addAction(action);
-        });
+        destBatch.addAction(approveAction);
         console.log('ApproveAction added successfully');
       }
 
@@ -489,7 +485,7 @@ export class ExecutionEngine {
     return assetsByChain;
   }
 
-  private createApproveActions(chainId: bigint, inputAssets: InputAsset[], outputAsset: OutputAsset): ApproveAction[] {
+  private createApproveAction(chainId: bigint, inputAssets: InputAsset[], outputAsset: OutputAsset): ApproveAction {
     console.log('Creating ApproveAction with:', {
       chainId: chainId.toString(),
       inputAssets: inputAssets.map((asset) => ({ chainId: asset.chainId, address: asset.address })),
@@ -514,18 +510,11 @@ export class ExecutionEngine {
     console.log('Token and spender addresses for cross-chain approval:', { tokenAddress, spenderAddress });
 
     // Create approve action with max approval
-    return [
-      /*new ApproveAction({
-        token: outputAsset.multichainToken!,
-        spender: spenderAddress,
-        value: 0n,
-      }),*/
-      new ApproveAction({
-        token: outputAsset.multichainToken!,
-        spender: spenderAddress,
-        value: totalApproveAmount,
-      }),
-    ];
+    return new ApproveAction({
+      token: outputAsset.multichainToken!,
+      spender: spenderAddress,
+      value: totalApproveAmount,
+    });
   }
 
   //should be part of the action

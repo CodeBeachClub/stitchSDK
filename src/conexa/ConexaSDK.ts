@@ -161,7 +161,7 @@ export class ConexaSDK {
 
   public async execute(callback?: Function): Promise<string> {
     // Step 1: Prepare context
-    const { updatedInputs, outputMultichainToken, swapResults, updatedOutput } = await this.prepareExecutionContext();
+    const { updatedInputs, swapResults, updatedOutput } = await this.prepareExecutionContext();
 
     // Step 2: Create swap actions separately
     const swapActions = this.createSwapActions(swapResults, updatedInputs, callback);
@@ -360,7 +360,7 @@ export class ConexaSDK {
           new ApproveAction({
             token: inputToken,
             spender: odosSwap.addressOn(chainId),
-            value: swapResult.outputAmount!,
+            value: swapResult.inputAmount! + swapResult.inputAmount! / 100n,
           }),
           new OdosSwapAction({
             router: odosSwap,

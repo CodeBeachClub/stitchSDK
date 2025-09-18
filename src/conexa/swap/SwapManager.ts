@@ -52,6 +52,7 @@ export class SwapManager {
         success: true,
         transactionData: assembleResponse.transaction.data,
         outputAmount: BigInt(assembleResponse.outputTokens[0].amount),
+        inputAmount: swapRequest.amount,
         fromChainId: swapRequest.fromChainId,
       };
     } catch (error) {

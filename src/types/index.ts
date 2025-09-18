@@ -55,6 +55,7 @@ export interface SwapResult {
   success: boolean;
   transactionData?: string;
   fromChainId?: number;
+  inputAmount?: bigint;
   outputAmount?: bigint;
   error?: string;
 }

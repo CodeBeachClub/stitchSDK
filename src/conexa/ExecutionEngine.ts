@@ -151,8 +151,11 @@ export class ExecutionEngine {
       // Add approve action if needed (for token transfers)
       //need approval should be insode the action
       if (this.needsApproval(action)) {
-        const approveAction = this.createApproveAction(chainId, inputAssets, outputAsset);
-        batch.addAction(approveAction);
+        const approveActions = this.createApproveActions(chainId, inputAssets, outputAsset);
+
+        approveActions.forEach((action) => {
+          batch.addAction(action);
+        });
       }
 
       // Add the main action
@@ -249,19 +252,30 @@ export class ExecutionEngine {
 
         const sourceChainId = BigInt(sourceChain);
 
-        const tokens: { amount: bigint; token: MultichainToken }[] = assets.map((asset) => {
-          console.log('Processing asset for voucher request:', {
-            chainId: asset.chainId,
-            address: asset.address,
-            amount: asset.amount,
-            decimals: asset.decimals,
-          });
+        const tokens: { amount: bigint; token: MultichainToken }[] = Object.values(
+          assets.reduce<Record<string, { amount: bigint; token: MultichainToken }>>((acc, asset) => {
+            console.log('Processing asset for voucher request:', {
+              chainId: asset.chainId,
+              address: asset.address,
+              amount: asset.amount,
+              decimals: asset.decimals,
+            });
 
-          return {
-            token: asset.voucherToken!,
-            amount: BigInt(asset.amount),
-          };
-        });
+            const token = asset.voucherToken!;
+            const tokenAddress = token.addressOn(BigInt(sourceChain)).toLowerCase();
+
+            if (!acc[tokenAddress]) {
+              acc[tokenAddress] = {
+                token,
+                amount: BigInt(asset.amount),
+              };
+            } else {
+              acc[tokenAddress].amount += BigInt(asset.amount);
+            }
+
+            return acc;
+          }, {}),
+        );
 
         const tokenAddresses = tokens.map((t) => t.token.addressOn(sourceChainId).toLowerCase());
         const inputs = inputAssets
@@ -278,13 +292,15 @@ export class ExecutionEngine {
 
         // Create batch for this source chain and add voucher request
         const sourceBatch = builder.createBatch(sourceChainId);
-
         sourceBatch.addVoucherRequest({
           tokens,
           destinationChainId: BigInt(outputAsset.chainId),
         });
 
-        console.log(`Voucher request created on chain ${sourceChainId}`);
+        console.log('Added vouchers:', {
+          tokens: tokens.map((x) => ({ address: x.token.addressOn(sourceChainId), amount: x.amount })),
+          chainId: outputAsset.chainId,
+        });
       }
 
       // Step 2: Create actions on destination chain
@@ -307,8 +323,11 @@ export class ExecutionEngine {
       // Add approve action if needed
       if (this.needsApproval(action)) {
         console.log('Adding ApproveAction...');
-        const approveAction = this.createApproveAction(destChainId, inputAssets, outputAsset);
-        destBatch.addAction(approveAction);
+        const approveActions = this.createApproveActions(destChainId, inputAssets, outputAsset);
+
+        approveActions.forEach((action) => {
+          destBatch.addAction(action);
+        });
         console.log('ApproveAction added successfully');
       }
 
@@ -389,63 +408,67 @@ export class ExecutionEngine {
 
     let totalSwapAmount = 0n;
 
-    const processSwapActions = async (key: string, actions: any[], chainId: bigint, tokenAddress: string): Promise<bigint> => {
-      if (!this.crossChainSdk) {
-        throw new Error('CrossChainSdk not available for cross-chain operation');
-      }
-
-      const swapBuilder = this.crossChainSdk.createBuilder();
-      const swapBatch = swapBuilder.createBatch(chainId);
-      const swapNodes = inputNodes.filter((node) => (node as ExecutionGraphNode).address?.toLowerCase() === tokenAddress.toLowerCase());
-      const inputAsset = inputAssets.find((asset) => asset.originAddress?.toLowerCase() === tokenAddress.toLowerCase());
-
-      if (!inputAsset) {
-        throw new Error(`Input asset not found for token address: ${tokenAddress}`);
-      }
-
-      const { totalBalance: beforeBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
-
-      let swapAmount = 0n;
-      actions.forEach((action) => {
-        if (action instanceof ApproveAction) {
-          swapAmount = action.data.value;
+    try {
+      const processSwapActions = async (key: string, actions: any[], chainId: bigint, tokenAddress: string): Promise<bigint> => {
+        if (!this.crossChainSdk) {
+          throw new Error('CrossChainSdk not available for cross-chain operation');
         }
-        swapBatch.addAction(action);
-      });
 
-      const swapExec = await swapBuilder.build();
-      await this.crossChainSdk.account.signUserOps(swapExec.getUserOpsToSign());
+        const swapBuilder = this.crossChainSdk.createBuilder();
+        const swapBatch = swapBuilder.createBatch(chainId);
+        const swapNodes = inputNodes.filter((node) => (node as ExecutionGraphNode).address?.toLowerCase() === tokenAddress.toLowerCase());
+        const inputAsset = inputAssets.find((asset) => asset.originAddress?.toLowerCase() === tokenAddress.toLowerCase());
 
-      await swapExec.execute((type, action, index, revertReason) => {
-        this.handleExecutionResult(type, action, index, revertReason, 'swap', swapNodes, callback);
-      });
+        if (!inputAsset) {
+          throw new Error(`Input asset not found for token address: ${tokenAddress}`);
+        }
 
-      const { totalBalance: afterBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
+        const { totalBalance: beforeBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
 
-      const amountDelta = afterBalance - beforeBalance;
-      inputAsset.amount = amountDelta;
+        actions.forEach((action) => {
+          swapBatch.addAction(action);
+        });
 
-      return amountDelta > 0 ? amountDelta : swapAmount;
-    };
+        const swapExec = await swapBuilder.build();
+        await this.crossChainSdk.account.signUserOps(swapExec.getUserOpsToSign());
 
-    for (const [key, actions] of swapActions.entries()) {
-      if (!actions.length) continue;
+        await swapExec.execute((type, action, index, revertReason) => {
+          this.handleExecutionResult(type, action, index, revertReason, 'swap', swapNodes, callback);
+        });
 
-      const [chainIdStr, tokenAddress] = key.split(':');
-      const chainId = BigInt(chainIdStr);
+        const { totalBalance: afterBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
 
-      try {
-        const swapAmount = await processSwapActions(key, actions, chainId, tokenAddress);
-        totalSwapAmount += swapAmount;
-      } catch (error) {
-        console.error(`Error processing swap actions for key ${key}:`, error);
-        throw error;
+        const amountDelta = afterBalance - beforeBalance;
+
+        if (amountDelta === 0n) {
+          throw new Error('Performing swap error');
+        }
+
+        inputAsset.amount = amountDelta;
+        return amountDelta;
+      };
+
+      for (const [key, actions] of swapActions.entries()) {
+        if (!actions.length) continue;
+
+        const [chainIdStr, tokenAddress] = key.split(':');
+        const chainId = BigInt(chainIdStr);
+
+        try {
+          const swapAmount = await processSwapActions(key, actions, chainId, tokenAddress);
+          totalSwapAmount += swapAmount;
+        } catch (error) {
+          console.error(`Error processing swap actions for key ${key}:`, error);
+          throw error;
+        }
       }
+
+      console.log('Amount after swap: ', { totalSwapAmount });
+
+      return { totalSwapAmount };
+    } catch (error) {
+      throw error;
     }
-
-    console.log('Amount after swap: ', { totalSwapAmount });
-
-    return { totalSwapAmount };
   }
 
   // Group assets by their chainId
@@ -466,7 +489,7 @@ export class ExecutionEngine {
     return assetsByChain;
   }
 
-  private createApproveAction(chainId: bigint, inputAssets: InputAsset[], outputAsset: OutputAsset): ApproveAction {
+  private createApproveActions(chainId: bigint, inputAssets: InputAsset[], outputAsset: OutputAsset): ApproveAction[] {
     console.log('Creating ApproveAction with:', {
       chainId: chainId.toString(),
       inputAssets: inputAssets.map((asset) => ({ chainId: asset.chainId, address: asset.address })),
@@ -491,11 +514,18 @@ export class ExecutionEngine {
     console.log('Token and spender addresses for cross-chain approval:', { tokenAddress, spenderAddress });
 
     // Create approve action with max approval
-    return new ApproveAction({
-      token: outputAsset.multichainToken!,
-      spender: spenderAddress,
-      value: totalApproveAmount + totalApproveAmount / 100n,
-    });
+    return [
+      /*new ApproveAction({
+        token: outputAsset.multichainToken!,
+        spender: spenderAddress,
+        value: 0n,
+      }),*/
+      new ApproveAction({
+        token: outputAsset.multichainToken!,
+        spender: spenderAddress,
+        value: totalApproveAmount,
+      }),
+    ];
   }
 
   //should be part of the action

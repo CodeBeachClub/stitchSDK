@@ -103,7 +103,6 @@ export class TokenManager {
     const optClientWrapper = this.crossChainSdk.config.chains.on(OPT);
 
     const providerEOA: Address = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
-    const paymasterEOA: Address = '0xD725fFF0b0aE3b1c64d87F9bC340bfb880AC6B1D';
 
     await Promise.all([
       fund(ethClientWrapper, this.crossChainSdk.account.addressOn(ETH)),
@@ -115,12 +114,6 @@ export class TokenManager {
       fund(ethClientWrapper, providerEOA, 1000000000n),
       fund(arbClientWrapper, providerEOA, 1000000000n),
       fund(baseClientWrapper, providerEOA, 1000000000n),
-      fund(optClientWrapper, providerEOA, 1000000000n),
-
-      // Fund provider
-      fund(ethClientWrapper, paymasterEOA, 1000000000n),
-      fund(arbClientWrapper, paymasterEOA, 1000000000n),
-      fund(baseClientWrapper, paymasterEOA, 1000000000n),
       fund(optClientWrapper, providerEOA, 1000000000n),
     ]);
 

@@ -422,6 +422,9 @@ export class ExecutionEngine {
         const { totalBalance: beforeBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
 
         actions.forEach((action) => {
+          if (action instanceof ApproveAction) {
+            console.log(`ApproveAction value: ${action.data.value}, address: ${action.data.token.addressOn(BigInt(inputAsset.chainId))}`);
+          }
           swapBatch.addAction(action);
         });
 

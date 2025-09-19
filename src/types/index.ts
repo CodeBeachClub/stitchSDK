@@ -55,6 +55,8 @@ export interface SwapResult {
   success: boolean;
   transactionData?: string;
   fromChainId?: number;
+  fromTokenAddress?: string;
+  toTokenAddress?: string;
   inputAmount?: bigint;
   outputAmount?: bigint;
   error?: string;

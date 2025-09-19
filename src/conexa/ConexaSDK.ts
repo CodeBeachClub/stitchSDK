@@ -339,7 +339,7 @@ export class ConexaSDK {
     for (const swapResult of swapResults) {
       if (swapResult.success && swapResult.transactionData && swapResult.fromChainId) {
         // Add approve action for swap
-        const inputToken = inputsWithTokens.find((input) => input.chainId === swapResult.fromChainId)?.multichainToken;
+        const inputToken = inputsWithTokens.find((input) => input.originAddress?.toLowerCase() === swapResult.fromTokenAddress?.toLowerCase())?.multichainToken;
 
         if (!inputToken) {
           if (callback) {
@@ -384,7 +384,7 @@ export class ConexaSDK {
     const inputAddress = inputToken.addressOn(BigInt(chainId));
     const outputAddress = outputToken.addressOn(BigInt(chainId));
 
-    return inputAddress !== outputAddress;
+    return inputAddress.toLowerCase() !== outputAddress.toLowerCase();
   }
 
   private recalculateOutput(inputsAssets: Array<InputAsset & { multichainToken: MultichainToken | null }>, outputAsset: OutputAsset): OutputAsset {

@@ -115,6 +115,12 @@ export class TokenManager {
       fund(arbClientWrapper, providerEOA, 1000000000n),
       fund(baseClientWrapper, providerEOA, 1000000000n),
       fund(optClientWrapper, providerEOA, 1000000000n),
+
+      // Fund paymaster
+      fund(ethClientWrapper, deployments[ChainIds.ETH].paymaster, 1000000000n),
+      fund(arbClientWrapper, deployments[ChainIds.ARB].paymaster, 1000000000n),
+      fund(baseClientWrapper, deployments[ChainIds.BASE].paymaster, 1000000000n),
+      fund(optClientWrapper, deployments[ChainIds.OPTIMISM].paymaster, 1000000000n),
     ]);
 
     for (const token of tokens) {

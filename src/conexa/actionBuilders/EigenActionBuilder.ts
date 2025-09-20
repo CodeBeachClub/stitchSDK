@@ -2,7 +2,7 @@ import { Address } from 'viem';
 import { MultichainToken } from 'chain-abstraction';
 import { BaseActionBuilder } from './BaseActionBuilder';
 import { ActionManager } from '../ActionManager';
-import { OutputAsset, SupplyActionData } from '../../types';
+import { OutputAsset } from '../../types';
 import { EigenSupplyAction, MultichainEigen } from '../../protocols';
 
 export class EigenActionBuilder extends BaseActionBuilder {
@@ -11,24 +11,6 @@ export class EigenActionBuilder extends BaseActionBuilder {
     private actionManager: ActionManager,
   ) {
     super();
-  }
-
-  validate(data: SupplyActionData, outputAsset: OutputAsset, token?: MultichainToken | null): void {
-    if (!token) {
-      throw new Error('MultichainToken is required for Eigen protocol');
-    }
-
-    // Get the correct Eigen strategy manager address for the chain
-    const eigenStrategyManagerAddress = this.eigen.addressOn(BigInt(outputAsset.chainId));
-    if (!eigenStrategyManagerAddress) {
-      throw new Error(`Eigen strategy manager not available on chain ${outputAsset.chainId}`);
-    }
-
-    const isValid = 'strategyManager' in data && 'strategyAddress' in data && 'token' in data && 'assets' in data;
-
-    if (!isValid) {
-      throw new Error(`Invalid data for protocol Eigen`);
-    }
   }
 
   createAction(outputAsset: OutputAsset, token: MultichainToken): EigenSupplyAction {
@@ -44,11 +26,13 @@ export class EigenActionBuilder extends BaseActionBuilder {
       amount: outputAsset.amount,
     };
 
-    // validate before registering
-    this.validate(eigenData, outputAsset, token);
-
     outputAsset.protocolAddress = eigenStrategyManagerAddress;
 
-    return new EigenSupplyAction(eigenData);
+    return new EigenSupplyAction(
+      this.eigen,
+      strategyAddress as Address,
+      token,
+      outputAsset.amount
+    );
   }
 }

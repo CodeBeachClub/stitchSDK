@@ -510,11 +510,10 @@ export class ExecutionEngine {
     // 2. The action involves transferring tokens to a contract
 
     // Check if action has properties that indicate token transfer
-    const data = action.supplyData ?? action;
-
-    if ('vault' in data) return true; // Morpho, Eigen
-    if ('pool' in data) return true; // Aave
-    if ('lido' in data) return false; // Lido uses native ETH
+    if ('vault' in action) return true; // Morpho
+    if ('pool' in action) return true; // Aave
+    if ('strategyManager' in action) return true; // Eigen
+    if ('contract' in action) return false; // Lido uses native ETH
 
     return true; // Default to true for safety
   }

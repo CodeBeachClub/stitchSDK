@@ -1,13 +1,4 @@
-import {
-  AaveSupplyAction,
-  LidoSupplyAction,
-  MorphoSupplyAction,
-  EigenSupplyAction,
-  type AaveSupply,
-  type LidoSupply,
-  type MorphoSupply,
-  type EigenSupply,
-} from '../protocols';
+import { AaveSupplyAction, LidoSupplyAction, MorphoSupplyAction, EigenSupplyAction } from '../protocols';
 
 import { MultichainToken } from 'chain-abstraction';
 import { SupportedProtocols } from '../conexa/enums/SupportedProtocols';
@@ -69,9 +60,6 @@ export interface ProtocolAction {
 
 // Union types for supply actions
 export type SupplyAction = AaveSupplyAction | LidoSupplyAction | MorphoSupplyAction | EigenSupplyAction;
-
-// Union types for supply action data
-export type SupplyActionData = AaveSupply | LidoSupply | MorphoSupply | EigenSupply;
 
 // Execution Graph types with swap support
 export interface ExecutionGraphNode {

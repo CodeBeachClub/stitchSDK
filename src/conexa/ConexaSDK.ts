@@ -333,11 +333,11 @@ export class ConexaSDK {
             spender: odosSwap.addressOn(chainId),
             value: swapResult.inputAmount! + swapResult.inputAmount! / 100n,
           }),
-          new OdosSwapAction({
-            router: odosSwap,
-            value: 0n,
-            data: swapResult.transactionData,
-          }),
+          new OdosSwapAction(
+            odosSwap,
+            swapResult.transactionData,
+            0n
+          ),
         ];
 
         if (!actions.has(key)) {

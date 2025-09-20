@@ -2,7 +2,7 @@ import { Address } from 'viem';
 import { MultichainToken } from 'chain-abstraction';
 import { BaseActionBuilder } from './BaseActionBuilder';
 import { ActionManager } from '../ActionManager';
-import { OutputAsset, SupplyActionData } from '../../types';
+import { OutputAsset } from '../../types';
 import { AaveSupplyAction, MultichainAavePool } from '../../protocols';
 
 export class AaveActionBuilder extends BaseActionBuilder {
@@ -11,18 +11,6 @@ export class AaveActionBuilder extends BaseActionBuilder {
     private actionManager: ActionManager,
   ) {
     super();
-  }
-
-  validate(data: SupplyActionData, outputAsset: OutputAsset, token?: MultichainToken | null): void {
-    if (!token) {
-      throw new Error('MultichainToken is required for Aave protocol');
-    }
-
-    const isValid = 'pool' in data && 'asset' in data && 'amount' in data && 'onBehalfOf' in data;
-
-    if (!isValid) {
-      throw new Error(`Invalid data for protocol AAVE`);
-    }
   }
 
   createAction(outputAsset: OutputAsset, token: MultichainToken, getAccountAddress: (chainId: number) => Address): AaveSupplyAction {
@@ -35,19 +23,8 @@ export class AaveActionBuilder extends BaseActionBuilder {
       throw new Error(`Aave pool not available on chain ${outputAsset.chainId}`);
     }
 
-    const aaveData = {
-      pool: this.aavePool,
-      asset: token,
-      amount: outputAsset.amount,
-      onBehalfOf: aaveReceiverAddress,
-      refCode: 0,
-    };
-
-    // validate before registering
-    this.validate(aaveData, outputAsset, token);
-
     outputAsset.protocolAddress = aavePoolAddress!;
 
-    return new AaveSupplyAction(aaveData);
+    return new AaveSupplyAction(this.aavePool, token, outputAsset.amount, aaveReceiverAddress, 0);
   }
 }

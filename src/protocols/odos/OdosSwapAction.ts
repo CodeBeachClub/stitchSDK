@@ -1,15 +1,13 @@
 import { type Address } from 'viem';
 import { BaseAction, BatchBuilder, MultichainContract } from 'chain-abstraction';
 
-export type SwapTransaction = {
-  router: MultichainContract;
-  data: string;
-  value?: bigint;
-};
-
 export class OdosSwapAction implements BaseAction {
-  constructor(readonly swapTx: SwapTransaction) {
-    if (!swapTx.data) {
+  constructor(
+    private readonly router: MultichainContract,
+    private readonly data: string,
+    private readonly value?: bigint,
+  ) {
+    if (!data) {
       throw new Error('transaction data is required');
     }
   }
@@ -17,7 +15,7 @@ export class OdosSwapAction implements BaseAction {
   async encodeCall(batch: BatchBuilder) {
     const chainId = batch.chainId;
 
-    const routerAddress = this.swapTx.router.addressOn(chainId);
+    const routerAddress = this.router.addressOn(chainId);
     if (!routerAddress) {
       throw new Error(`Router contract address not found on chain ${chainId}`);
     }
@@ -25,8 +23,8 @@ export class OdosSwapAction implements BaseAction {
     return [
       {
         to: routerAddress,
-        data: this.swapTx.data as Address,
-        value: this.swapTx.value ?? 0n,
+        data: this.data as Address,
+        value: this.value ?? 0n,
       },
     ];
   }

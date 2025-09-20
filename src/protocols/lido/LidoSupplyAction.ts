@@ -1,15 +1,13 @@
 import { type Address, getAddress, zeroAddress } from 'viem';
 import { BaseAction, BatchBuilder, MultichainContract } from 'chain-abstraction';
 
-export type LidoSupply = {
-  contract: MultichainContract;
-  amountWei: bigint;
-  referral?: Address;
-};
-
 export class LidoSupplyAction implements BaseAction {
-  constructor(readonly supplyData: LidoSupply) {
-    if (supplyData.amountWei <= 0n) {
+  constructor(
+    private readonly contract: MultichainContract,
+    private readonly amountWei: bigint,
+    private readonly referral?: Address,
+  ) {
+    if (amountWei <= 0n) {
       throw new Error('amountWei must be > 0');
     }
   }
@@ -17,7 +15,11 @@ export class LidoSupplyAction implements BaseAction {
   async encodeCall(batch: BatchBuilder) {
     const chainId = batch.chainId;
 
-    const lidoAddress = this.supplyData.contract.addressOn(chainId);
+    if (this.amountWei <= 0n) {
+      throw new Error('Lido amount must be greater than 0');
+    }
+
+    const lidoAddress = this.contract.addressOn(chainId);
     if (!lidoAddress) {
       throw new Error(`Lido contract address not found on chain ${chainId}`);
     }
@@ -25,11 +27,11 @@ export class LidoSupplyAction implements BaseAction {
     return [
       {
         to: lidoAddress,
-        data: this.supplyData.contract.encodeFunctionData('submit', [
+        data: this.contract.encodeFunctionData('submit', [
           // optional
-          this.supplyData.referral ? getAddress(this.supplyData.referral) : zeroAddress,
+          this.referral ? getAddress(this.referral) : zeroAddress,
         ]),
-        value: this.supplyData.amountWei,
+        value: this.amountWei,
       },
     ];
   }

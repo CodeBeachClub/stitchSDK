@@ -2,7 +2,7 @@ import { Address } from 'viem';
 import { MultichainToken, MultichainContract } from 'chain-abstraction';
 import { BaseActionBuilder } from './BaseActionBuilder';
 import { ActionManager } from '../ActionManager';
-import { OutputAsset, SupplyActionData } from '../../types';
+import { OutputAsset } from '../../types';
 import { MorphoSupplyAction, MultichainMorpho } from '../../protocols';
 
 export class MorphoActionBuilder extends BaseActionBuilder {
@@ -11,14 +11,6 @@ export class MorphoActionBuilder extends BaseActionBuilder {
     private multichainClient: any,
   ) {
     super();
-  }
-
-  validate(data: SupplyActionData): void {
-    const isValid = 'vault' in data && 'assets' in data && 'receiver' in data;
-
-    if (!isValid) {
-      throw new Error(`Invalid data for protocol Morpho`);
-    }
   }
 
   createAction(outputAsset: OutputAsset, token: MultichainToken, getAccountAddress: (chainId: number) => Address): MorphoSupplyAction {
@@ -38,10 +30,11 @@ export class MorphoActionBuilder extends BaseActionBuilder {
       receiver: receiverAddress,
     };
 
-    // validate before registering
-    this.validate(morphoData);
-
-    return new MorphoSupplyAction(morphoData);
+    return new MorphoSupplyAction(
+      morphoVaultContract,
+      outputAsset.amount,
+      receiverAddress
+    );
   }
 
   private createMorphoVaultContract(vaultAddress: string, chainId: number): MultichainContract {

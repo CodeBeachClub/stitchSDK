@@ -1,6 +1,6 @@
 import { BaseActionBuilder } from './BaseActionBuilder';
 import { ActionManager } from '../ActionManager';
-import { OutputAsset, SupplyActionData } from '../../types';
+import { OutputAsset } from '../../types';
 import { LidoSupplyAction, MultichainLido } from '../../protocols';
 
 export class LidoActionBuilder extends BaseActionBuilder {
@@ -11,23 +11,6 @@ export class LidoActionBuilder extends BaseActionBuilder {
     super();
   }
 
-  validate(data: SupplyActionData, outputAsset: OutputAsset): void {
-    if (outputAsset.chainId !== 1) {
-      throw new Error('Lido protocol only supports Ethereum mainnet (chainId: 1)');
-    }
-
-    // Validate that the amount is in wei (native ETH)
-    if (outputAsset.amount <= 0n) {
-      throw new Error('Lido amount must be greater than 0');
-    }
-
-    const isValid = 'lido' in data && 'amountWei' in data;
-
-    if (!isValid) {
-      throw new Error(`Invalid data for protocol Lido`);
-    }
-  }
-
   createAction(outputAsset: OutputAsset): LidoSupplyAction {
     console.log('Creating LidoSupplyAction with outputAsset:', outputAsset);
 
@@ -36,9 +19,9 @@ export class LidoActionBuilder extends BaseActionBuilder {
       amountWei: outputAsset.amount, // amount is already in wei for native ETH
     };
 
-    // validate before registering
-    this.validate(lidoData, outputAsset);
-
-    return new LidoSupplyAction(lidoData);
+    return new LidoSupplyAction(
+      this.lido,
+      outputAsset.amount
+    );
   }
 }

@@ -3,28 +3,26 @@ import { Address, Hex } from 'viem';
 
 const UINT16_MAX = 65_535;
 
-export type AaveSupply = {
-  pool: MultichainContract;
-  asset: MultichainToken;
-  amount: bigint;
-  onBehalfOf: Address;
-  refCode?: number;
-  permit?: {
-    deadline: bigint;
-    v: number;
-    r: Hex;
-    s: Hex;
-  };
-};
-
 export class AaveSupplyAction implements BaseAction {
-  constructor(readonly supplyData: AaveSupply) {
-    if (supplyData.amount <= 0n) throw new Error('amount must be > 0');
-    if (supplyData.refCode != null && (supplyData.refCode < 0 || supplyData.refCode > UINT16_MAX)) {
+  constructor(
+    private readonly pool: MultichainContract,
+    private readonly asset: MultichainToken,
+    private readonly amount: bigint,
+    private readonly onBehalfOf: Address,
+    private readonly refCode?: number,
+    private readonly permit?: {
+      deadline: bigint;
+      v: number;
+      r: Hex;
+      s: Hex;
+    },
+  ) {
+    if (amount <= 0n) throw new Error('amount must be > 0');
+    if (refCode != null && (refCode < 0 || refCode > UINT16_MAX)) {
       throw new Error('refCode must fit uint16');
     }
 
-    if (supplyData.permit && (!supplyData.permit.r || !supplyData.permit.s || !supplyData.permit.v || !supplyData.permit.deadline)) {
+    if (permit && (!permit.r || !permit.s || !permit.v || !permit.deadline)) {
       throw new Error('Missing permit signature (v, r, s)');
     }
   }
@@ -32,32 +30,26 @@ export class AaveSupplyAction implements BaseAction {
   async encodeCall(batch: BatchBuilder) {
     const chainId = batch.chainId;
 
-    const poolAddress = this.supplyData.pool.addressOn(chainId);
+    const poolAddress = this.pool.addressOn(chainId);
     if (!poolAddress) {
       throw new Error(`Pool address not found on chain ${chainId} for AaveSupplyWithPermit`);
     }
 
-    const assetAddress = this.supplyData.asset.addressOn(chainId);
+    const assetAddress = this.asset.addressOn(chainId);
     if (!assetAddress) {
       throw new Error(`Asset address not found on chain ${chainId} for AaveSupplyWithPermit`);
     }
 
-    let dataArgs = [assetAddress, this.supplyData.amount, this.supplyData.onBehalfOf, this.supplyData.refCode ?? 0];
+    let dataArgs = [assetAddress, this.amount, this.onBehalfOf, this.refCode ?? 0];
 
     let functionName = 'supply';
-    if (this.supplyData.permit) {
-      const { deadline, v, r, s } = this.supplyData.permit;
+    if (this.permit) {
+      const { deadline, v, r, s } = this.permit;
       dataArgs = [...dataArgs, deadline, v, r, s];
 
       functionName = 'supplyWithPermit';
     }
 
-    return [
-      {
-        to: poolAddress,
-        data: this.supplyData.pool.encodeFunctionData(functionName, dataArgs),
-        value: 0n,
-      },
-    ];
+    return [{ to: poolAddress, data: this.pool.encodeFunctionData(functionName, dataArgs), value: 0n }];
   }
 }

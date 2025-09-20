@@ -46,12 +46,6 @@ export class ConexaSDK {
   private crossChainSdk!: CrossChainSdk;
   private multichainClient!: MultichainClient;
 
-  // Protocol contract instances
-  private aavePool!: MultichainAavePool;
-  private eigen!: MultichainEigen;
-  private lido!: MultichainLido;
-  private morpho!: MultichainMorpho;
-
   private swapManager!: SwapManager;
   private tokenManager!: TokenManager;
   private executionGraphBuilder!: ExecutionGraphBuilder;
@@ -93,10 +87,10 @@ export class ConexaSDK {
     this.multichainClient = CrossChainSdkFactory.createMultichainClient();
 
     // Initialize protocol contracts
-    this.aavePool = new MultichainAavePool(this.multichainClient);
-    this.eigen = new MultichainEigen(this.multichainClient);
-    this.lido = new MultichainLido(this.multichainClient);
-    this.morpho = new MultichainMorpho(this.multichainClient);
+    const aavePool = new MultichainAavePool(this.multichainClient);
+    const eigen = new MultichainEigen(this.multichainClient);
+    const lido = new MultichainLido(this.multichainClient);
+    const morpho = new MultichainMorpho(this.multichainClient);
 
     // Create CrossChainSdk
     const config = CrossChainSdkFactory.createConfig();
@@ -104,7 +98,7 @@ export class ConexaSDK {
 
     // Initialize managers
     this.tokenManager = new TokenManager(this.multichainClient, this.crossChainSdk);
-    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, this.aavePool, this.eigen, this.lido, this.morpho);
+    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, aavePool, eigen, lido, morpho);
 
     // Set CrossChainSdk in ExecutionEngine
     this.executionEngine.setCrossChainSdk(this.crossChainSdk);

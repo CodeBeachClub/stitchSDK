@@ -1,2 +1,2 @@
 export * from './OdosSwapAction';
-export * from './OdosSwap';
+export * from './MultichainOdos';

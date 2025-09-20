@@ -3,7 +3,7 @@ import { MultichainContract, MultichainClient, type AddressPerChain } from 'chai
 import { SWAP_ADDRESSES } from './addresses';
 import { SWAP_ABI } from './abi';
 
-export class OdosSwap extends MultichainContract {
+export class MultichainOdos extends MultichainContract {
   constructor(client: MultichainClient) {
     super(client, SWAP_ABI as Abi, SWAP_ADDRESSES);
   }

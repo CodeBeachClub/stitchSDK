@@ -27,7 +27,7 @@ import {
   EigenSupplyAction,
   LidoSupplyAction,
   MorphoSupplyAction,
-  OdosSwap,
+  MultichainOdos,
   OdosSwapAction,
 } from '../src';
 
@@ -87,7 +87,7 @@ describe('DeFi Supply Actions', () => {
   let aavePool: MultichainAavePool;
   let eigen: MultichainEigen;
   let lido: MultichainLido;
-  let odosSwap: OdosSwap;
+  let odosSwap: MultichainOdos;
 
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
@@ -122,7 +122,7 @@ describe('DeFi Supply Actions', () => {
     aavePool = new MultichainAavePool(multichain);
     eigen = new MultichainEigen(multichain);
     lido = new MultichainLido(multichain);
-    odosSwap = new OdosSwap(multichain);
+    odosSwap = new MultichainOdos(multichain);
 
     const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
 

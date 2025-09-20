@@ -34,7 +34,7 @@ import { deployments } from './config/ChainDeployment';
 
 import { ApproveAction } from 'chain-abstraction';
 import { OdosSwapAction } from '../swap';
-import { OdosSwap } from '../swap';
+import { MultichainOdos } from '../swap';
 
 export class ConexaSDK {
   private account!: MultiChainSmartAccount;
@@ -316,7 +316,7 @@ export class ConexaSDK {
     }
 
     // Create OdosSwap instance for the chain
-    const odosSwap = new OdosSwap(this.multichainClient);
+    const odosSwap = new MultichainOdos(this.multichainClient);
 
     for (const swapResult of swapResults) {
       if (swapResult.success && swapResult.transactionData && swapResult.fromChainId) {

@@ -41,7 +41,7 @@ export class EigenActionBuilder extends BaseActionBuilder {
       strategyManager: this.eigen,
       strategyAddress: strategyAddress as Address,
       token: token,
-      assets: outputAsset.amount,
+      amount: outputAsset.amount,
     };
 
     // validate before registering

@@ -5,12 +5,12 @@ export type EigenSupply = {
   strategyManager: MultichainContract;
   strategyAddress: Address;
   token: MultichainToken;
-  assets: bigint;
+  amount: bigint;
 };
 
 export class EigenSupplyAction implements BaseAction {
   constructor(readonly supplyData: EigenSupply) {
-    if (supplyData.assets <= 0n) throw new Error('assets must be > 0');
+    if (supplyData.amount <= 0n) throw new Error('assets must be > 0');
   }
 
   async encodeCall(batch: BatchBuilder) {
@@ -32,7 +32,7 @@ export class EigenSupplyAction implements BaseAction {
         data: this.supplyData.strategyManager.encodeFunctionData('depositIntoStrategy', [
           this.supplyData.strategyAddress,
           assetAddress,
-          this.supplyData.assets,
+          this.supplyData.amount,
         ]),
         value: 0n,
       },

@@ -385,7 +385,7 @@ describe('DeFi Supply Actions', () => {
 
       builder.createBatch(ETH).addAction(
         new LidoSupplyAction({
-          lido,
+          contract: lido,
           amountWei: supplyAmount,
         }),
       );
@@ -433,7 +433,7 @@ describe('DeFi Supply Actions', () => {
             strategyAddress,
             strategyManager: eigen,
             token: USDC,
-            assets: supplyAmount,
+            amount: supplyAmount,
           }),
         );
 
@@ -552,7 +552,7 @@ describe('DeFi Supply Actions', () => {
             strategyAddress,
             strategyManager: eigen,
             token: USDC,
-            assets: supplyAmount,
+            amount: supplyAmount,
           }),
         );
 

@@ -2,7 +2,7 @@ import { type Address, getAddress, zeroAddress } from 'viem';
 import { BaseAction, BatchBuilder, MultichainContract } from 'chain-abstraction';
 
 export type LidoSupply = {
-  lido: MultichainContract;
+  contract: MultichainContract;
   amountWei: bigint;
   referral?: Address;
 };
@@ -17,7 +17,7 @@ export class LidoSupplyAction implements BaseAction {
   async encodeCall(batch: BatchBuilder) {
     const chainId = batch.chainId;
 
-    const lidoAddress = this.supplyData.lido.addressOn(chainId);
+    const lidoAddress = this.supplyData.contract.addressOn(chainId);
     if (!lidoAddress) {
       throw new Error(`Lido contract address not found on chain ${chainId}`);
     }
@@ -25,7 +25,7 @@ export class LidoSupplyAction implements BaseAction {
     return [
       {
         to: lidoAddress,
-        data: this.supplyData.lido.encodeFunctionData('submit', [
+        data: this.supplyData.contract.encodeFunctionData('submit', [
           // optional
           this.supplyData.referral ? getAddress(this.supplyData.referral) : zeroAddress,
         ]),

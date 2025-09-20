@@ -32,7 +32,7 @@ export class LidoActionBuilder extends BaseActionBuilder {
     console.log('Creating LidoSupplyAction with outputAsset:', outputAsset);
 
     const lidoData = {
-      lido: this.lido,
+      contract: this.lido,
       amountWei: outputAsset.amount, // amount is already in wei for native ETH
     };
 

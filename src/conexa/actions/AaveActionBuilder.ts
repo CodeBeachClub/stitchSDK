@@ -2,7 +2,7 @@ import { Address } from 'viem';
 import { MultichainToken } from 'chain-abstraction';
 import { BaseActionBuilder } from './BaseActionBuilder';
 import { ActionManager } from '../ActionManager';
-import { OutputAsset, SupplyAction, SupplyActionData } from '../../types';
+import { OutputAsset, SupplyActionData } from '../../types';
 import { AaveSupplyAction, MultichainAavePool } from '../../protocols';
 
 export class AaveActionBuilder extends BaseActionBuilder {
@@ -25,7 +25,7 @@ export class AaveActionBuilder extends BaseActionBuilder {
     }
   }
 
-  createAction(outputAsset: OutputAsset, token: MultichainToken, getAccountAddress: (chainId: number) => Address): SupplyAction {
+  createAction(outputAsset: OutputAsset, token: MultichainToken, getAccountAddress: (chainId: number) => Address): AaveSupplyAction {
     console.log('Creating AaveSupplyAction with outputAsset:', outputAsset);
 
     const aaveReceiverAddress = getAccountAddress(outputAsset.chainId);

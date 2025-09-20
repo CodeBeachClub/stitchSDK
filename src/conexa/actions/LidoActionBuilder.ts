@@ -1,6 +1,6 @@
 import { BaseActionBuilder } from './BaseActionBuilder';
 import { ActionManager } from '../ActionManager';
-import { OutputAsset, SupplyAction, SupplyActionData } from '../../types';
+import { OutputAsset, SupplyActionData } from '../../types';
 import { LidoSupplyAction, MultichainLido } from '../../protocols';
 
 export class LidoActionBuilder extends BaseActionBuilder {
@@ -28,7 +28,7 @@ export class LidoActionBuilder extends BaseActionBuilder {
     }
   }
 
-  createAction(outputAsset: OutputAsset): SupplyAction {
+  createAction(outputAsset: OutputAsset): LidoSupplyAction {
     console.log('Creating LidoSupplyAction with outputAsset:', outputAsset);
 
     const lidoData = {

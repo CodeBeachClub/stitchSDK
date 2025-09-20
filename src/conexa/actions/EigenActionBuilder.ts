@@ -2,7 +2,7 @@ import { Address } from 'viem';
 import { MultichainToken } from 'chain-abstraction';
 import { BaseActionBuilder } from './BaseActionBuilder';
 import { ActionManager } from '../ActionManager';
-import { OutputAsset, SupplyAction, SupplyActionData } from '../../types';
+import { OutputAsset, SupplyActionData } from '../../types';
 import { EigenSupplyAction, MultichainEigen } from '../../protocols';
 
 export class EigenActionBuilder extends BaseActionBuilder {
@@ -31,7 +31,7 @@ export class EigenActionBuilder extends BaseActionBuilder {
     }
   }
 
-  createAction(outputAsset: OutputAsset, token: MultichainToken): SupplyAction {
+  createAction(outputAsset: OutputAsset, token: MultichainToken): EigenSupplyAction {
     console.log('Creating EigenSupplyAction with outputAsset:', outputAsset);
 
     const strategyAddress = outputAsset.protocolAddress;

@@ -2,7 +2,7 @@ import { Address } from 'viem';
 import { MultichainToken, MultichainContract } from 'chain-abstraction';
 import { BaseActionBuilder } from './BaseActionBuilder';
 import { ActionManager } from '../ActionManager';
-import { OutputAsset, SupplyAction, SupplyActionData } from '../../types';
+import { OutputAsset, SupplyActionData } from '../../types';
 import { MorphoSupplyAction, MultichainMorpho } from '../../protocols';
 
 export class MorphoActionBuilder extends BaseActionBuilder {
@@ -21,7 +21,7 @@ export class MorphoActionBuilder extends BaseActionBuilder {
     }
   }
 
-  createAction(outputAsset: OutputAsset, token: MultichainToken, getAccountAddress: (chainId: number) => Address): SupplyAction {
+  createAction(outputAsset: OutputAsset, token: MultichainToken, getAccountAddress: (chainId: number) => Address): MorphoSupplyAction {
     console.log('Creating MorphoSupplyAction with outputAsset:', outputAsset);
 
     const vaultAddress = outputAsset.protocolAddress;

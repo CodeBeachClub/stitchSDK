@@ -24,17 +24,7 @@ export class MorphoActionBuilder extends BaseActionBuilder {
     const receiverAddress = getAccountAddress(outputAsset.chainId);
     const morphoVaultContract = this.createMorphoVaultContract(vaultAddress, outputAsset.chainId);
 
-    const morphoData = {
-      vault: morphoVaultContract,
-      assets: outputAsset.amount,
-      receiver: receiverAddress,
-    };
-
-    return new MorphoSupplyAction(
-      morphoVaultContract,
-      outputAsset.amount,
-      receiverAddress
-    );
+    return new MorphoSupplyAction(morphoVaultContract, outputAsset.amount, receiverAddress);
   }
 
   private createMorphoVaultContract(vaultAddress: string, chainId: number): MultichainContract {

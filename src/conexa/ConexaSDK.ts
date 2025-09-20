@@ -19,7 +19,6 @@ import { MultiChainSmartAccount } from 'chain-abstraction';
 import { AssetManager } from './AssetManager';
 import { ActionManager } from './ActionManager';
 import { ExecutionEngine } from './ExecutionEngine';
-import { CrossChainSdkFactory } from './factories';
 
 // Import new managers
 import { SwapManager } from './swap/SwapManager';
@@ -33,6 +32,7 @@ import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho, 
 import { deployments } from './config/ChainDeployment';
 
 import { ApproveAction } from 'chain-abstraction';
+import { crossChainConfig, multichainClient } from './utils/MultiChainUtils';
 
 export class ConexaSDK {
   private account!: MultiChainSmartAccount;
@@ -42,7 +42,6 @@ export class ConexaSDK {
   private actionManager: ActionManager;
   private executionEngine: ExecutionEngine;
   private crossChainSdk!: CrossChainSdk;
-  private multichainClient!: MultichainClient;
 
   private swapManager!: SwapManager;
   private tokenManager!: TokenManager;
@@ -58,25 +57,17 @@ export class ConexaSDK {
     this.inputManager = new AssetManager();
     this.outputManager = new AssetManager();
     this.actionManager = new ActionManager();
-    this.executionEngine = new ExecutionEngine(this.crossChainSdk, this.multichainClient, this.protocolActionBuilder, this.actionManager);
+    this.executionEngine = new ExecutionEngine(this.crossChainSdk, multichainClient, this.protocolActionBuilder, this.actionManager);
 
-    this.multichainClient = CrossChainSdkFactory.createMultichainClient();
+    const aavePool = new MultichainAavePool(multichainClient);
+    const eigen = new MultichainEigen(multichainClient);
+    const lido = new MultichainLido(multichainClient);
+    const morpho = new MultichainMorpho(multichainClient);
 
-    const aavePool = new MultichainAavePool(this.multichainClient);
-    const eigen = new MultichainEigen(this.multichainClient);
-    const lido = new MultichainLido(this.multichainClient);
-    const morpho = new MultichainMorpho(this.multichainClient);
+    this.crossChainSdk = new CrossChainSdk(this.account, crossChainConfig);
 
-    const config = CrossChainSdkFactory.createConfig();
-    this.crossChainSdk = new CrossChainSdk(this.account, config);
-
-    this.tokenManager = new TokenManager(this.multichainClient, this.crossChainSdk);
+    this.tokenManager = new TokenManager(multichainClient, this.crossChainSdk);
     this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, aavePool, eigen, lido, morpho);
-
-    // this.executionEngine.setCrossChainSdk(this.crossChainSdk);
-    // this.executionEngine.setMultichainClient(this.multichainClient);
-    // this.executionEngine.setProtocolActionBuilder(this.protocolActionBuilder);
-    // this.executionEngine.setActionManager(this.actionManager);
 
     this.swapManager = new SwapManager(this.crossChainSdk);
 
@@ -314,7 +305,7 @@ export class ConexaSDK {
     }
 
     // Create OdosSwap instance for the chain
-    const odosSwap = new MultichainOdos(this.multichainClient);
+    const odosSwap = new MultichainOdos(multichainClient);
 
     for (const swapResult of swapResults) {
       if (swapResult.success && swapResult.transactionData && swapResult.fromChainId) {

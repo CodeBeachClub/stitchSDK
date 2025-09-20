@@ -1,1 +1,0 @@
-export { CrossChainSdkFactory } from './CrossChainSdkFactory';

@@ -51,7 +51,7 @@ export class TokenManager {
     }
 
     // Create addresses array from all available chains in tokenInfo
-    const addresses: { chainId: bigint; address: string }[] = Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
+    const addresses: Array<{ chainId: bigint; address: string }> = Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
       chainId: BigInt(chainId),
       address,
     }));
@@ -72,7 +72,7 @@ export class TokenManager {
     }
 
     // Create addresses array from all available chains in tokenInfo
-    const addresses: { chainId: bigint; address: string }[] = Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
+    const addresses: Array<{ chainId: bigint; address: string }> = Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
       chainId: BigInt(chainId),
       address,
     }));

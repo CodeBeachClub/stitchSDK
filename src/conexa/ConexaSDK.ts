@@ -33,10 +33,8 @@ import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho }
 import { deployments } from './config/ChainDeployment';
 
 import { ApproveAction } from 'chain-abstraction';
-import { OdosSwapAction } from '../swap/odos/OdosSwapAction';
-import { OdosSwap } from '../swap/odos/OdosSwap';
-
-const asAddr = (s: string) => s as Address;
+import { OdosSwapAction } from '../swap';
+import { OdosSwap } from '../swap';
 
 export class ConexaSDK {
   private account!: MultiChainSmartAccount;
@@ -405,6 +403,6 @@ export class ConexaSDK {
 
   // Only for local testing
   public async localMint(): Promise<void> {
-    this.tokenManager.localMint();
+    await this.tokenManager.localMint();
   }
 }

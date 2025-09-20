@@ -50,7 +50,7 @@ export class ExecutionEngine {
     outputAsset: any,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
     callback?: Function,
-    swapActions?: Map<string, (ApproveAction | OdosSwapAction)[]>,
+    swapActions?: Map<string, Array<ApproveAction | OdosSwapAction>>,
   ): Promise<string> {
     if (this.isExecuting) {
       throw new Error('Execution already in progress');
@@ -108,7 +108,7 @@ export class ExecutionEngine {
     outputAsset: OutputAsset,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
     callback?: Function,
-    swapActions?: Map<string, (ApproveAction | OdosSwapAction)[]>,
+    swapActions?: Map<string, Array<ApproveAction | OdosSwapAction>>,
   ): Promise<string> {
     console.log('Executing single-chain operation...');
     console.log('Input assets:', inputAssets);
@@ -216,7 +216,7 @@ export class ExecutionEngine {
     outputAsset: OutputAsset,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
     callback?: Function,
-    swapActions?: Map<string, (ApproveAction | OdosSwapAction)[]>,
+    swapActions?: Map<string, Array<ApproveAction | OdosSwapAction>>,
   ): Promise<string> {
     console.log('Executing cross-chain operation...');
     console.log('Input assets:', inputAssets);
@@ -250,7 +250,7 @@ export class ExecutionEngine {
 
         const sourceChainId = BigInt(sourceChain);
 
-        const tokens: { amount: bigint; token: MultichainToken }[] = Object.values(
+        const tokens: Array<{ amount: bigint; token: MultichainToken }> = Object.values(
           assets.reduce<Record<string, { amount: bigint; token: MultichainToken }>>((acc, asset) => {
             console.log('Processing asset for voucher request:', {
               chainId: asset.chainId,

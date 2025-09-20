@@ -25,7 +25,7 @@ import { CrossChainSdkFactory } from './factories';
 import { SwapManager } from './swap/SwapManager';
 import { TokenManager } from './tokens/TokenManager';
 import { ExecutionGraphBuilder } from './graph/ExecutionGraphBuilder';
-import { ProtocolActionBuilder } from './actions/ProtocolActionBuilder';
+import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 
 import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho, MultichainOdos, OdosSwapAction } from '../protocols';
 

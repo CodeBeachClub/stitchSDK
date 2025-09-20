@@ -1,18 +1,14 @@
-// Union type for supported protocols
-export type SupportedProtocol = 'aave' | 'aave_permit' | 'lido' | 'morpho' | 'eigen';
-
-// Constants for protocols
-export const PROTOCOLS = {
-  AAVE: 'aave' as const,
-  AAVE_PERMIT: 'aave_permit' as const,
-  LIDO: 'lido' as const,
-  MORPHO: 'morpho' as const,
-  EIGEN: 'eigen' as const,
-} as const;
+export enum SupportedProtocols {
+  AAVE = 'aave',
+  AAVE_PERMIT = 'aave_permit',
+  LIDO = 'lido',
+  MORPHO = 'morpho',
+  EIGEN = 'eigen',
+}
 
 // Type for protocol information
 export interface ProtocolInfo {
-  type: SupportedProtocol;
+  type: SupportedProtocols;
   name: string;
   description: string;
   supported: boolean;
@@ -21,4 +17,10 @@ export interface ProtocolInfo {
 }
 
 // List of all supported protocols
-export const SUPPORTED_PROTOCOLS: SupportedProtocol[] = ['aave', 'aave_permit', 'lido', 'morpho', 'eigen'];
+export const SUPPORTED_PROTOCOLS: SupportedProtocols[] = [
+  SupportedProtocols.AAVE,
+  SupportedProtocols.AAVE_PERMIT,
+  SupportedProtocols.LIDO,
+  SupportedProtocols.MORPHO,
+  SupportedProtocols.EIGEN,
+];

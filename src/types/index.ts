@@ -10,7 +10,7 @@ import {
 } from '../protocols';
 
 import { MultichainToken } from 'chain-abstraction';
-import { SupportedProtocol } from './Protocols';
+import { SupportedProtocols } from './Protocols';
 
 export * from './Protocols';
 
@@ -28,7 +28,7 @@ export interface InputAsset {
 }
 
 export interface OutputAsset {
-  protocol: SupportedProtocol;
+  protocol: SupportedProtocols;
   protocolAddress: string | null;
   tokenAddress: string | null; // null for native asset
   chainId: number;

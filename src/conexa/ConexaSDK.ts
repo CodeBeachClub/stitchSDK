@@ -4,7 +4,7 @@ import { CrossChainSdk, MultichainClient, MultichainToken } from 'chain-abstract
 import {
   InputAsset,
   OutputAsset,
-  SupportedProtocol,
+  SupportedProtocols,
   ProtocolInfo,
   SUPPORTED_PROTOCOLS,
   ExecutionGraph,
@@ -106,7 +106,7 @@ export class ConexaSDK {
 
     // Initialize managers
     this.tokenManager = new TokenManager(this.multichainClient, this.crossChainSdk);
-    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, this.multichainClient, this.aavePool, this.eigen, this.lido, this.morpho);
+    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, this.aavePool, this.eigen, this.lido, this.morpho);
 
     // Set CrossChainSdk in ExecutionEngine
     this.executionEngine.setCrossChainSdk(this.crossChainSdk);
@@ -122,11 +122,11 @@ export class ConexaSDK {
   }
 
   // Methods for working with protocols
-  public getAvailableProtocols(): SupportedProtocol[] {
+  public getAvailableProtocols(): SupportedProtocols[] {
     return SUPPORTED_PROTOCOLS;
   }
 
-  public getProtocolInfo(protocolType: SupportedProtocol): ProtocolInfo {
+  public getProtocolInfo(protocolType: SupportedProtocols): ProtocolInfo {
     return this.actionManager.getProtocolInfo(protocolType);
   }
 
@@ -326,7 +326,7 @@ export class ConexaSDK {
     swapResults: SwapResult[],
     inputsWithTokens: Array<InputAsset & { multichainToken: MultichainToken | null }>,
     callback?: Function,
-  ): Map<string, (ApproveAction | OdosSwapAction)[]> {
+  ): Map<string, Array<ApproveAction | OdosSwapAction>> {
     const actions = new Map<string, any[]>();
 
     if (swapResults.length === 0) {
@@ -387,7 +387,14 @@ export class ConexaSDK {
     return inputAddress.toLowerCase() !== outputAddress.toLowerCase();
   }
 
-  private recalculateOutput(inputsAssets: Array<InputAsset & { multichainToken: MultichainToken | null }>, outputAsset: OutputAsset): OutputAsset {
+  private recalculateOutput(
+    inputsAssets: Array<
+      InputAsset & {
+        multichainToken: MultichainToken | null;
+      }
+    >,
+    outputAsset: OutputAsset,
+  ): OutputAsset {
     const totalAmount = inputsAssets.reduce((x, curr) => x + curr.amount, 0n);
 
     return {

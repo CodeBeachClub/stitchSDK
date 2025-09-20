@@ -1,32 +1,30 @@
 import { Address } from 'viem';
-import { BaseAction, MultichainToken } from 'chain-abstraction';
-import { OutputAsset, SupplyAction, SupportedProtocol } from '../../types';
+import { MultichainToken } from 'chain-abstraction';
+import { OutputAsset, SupplyAction, SupportedProtocols } from '../../types';
 import { ActionManager } from '../ActionManager';
-import { ActionBuilderFactory } from '../factories';
 import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../../protocols';
+import { AaveActionBuilder } from './AaveActionBuilder';
+import { BaseActionBuilder } from './BaseActionBuilder';
 
 export class ProtocolActionBuilder {
-  private factory: ActionBuilderFactory;
+  private readonly protocolBuilders: Record<SupportedProtocols, BaseActionBuilder>;
 
-  constructor(
-    private actionManager: ActionManager,
-    private multichainClient: any,
-    private aavePool: MultichainAavePool,
-    private eigen: MultichainEigen,
-    private lido: MultichainLido,
-    private morpho: MultichainMorpho,
-  ) {
-    this.factory = new ActionBuilderFactory(actionManager, aavePool, eigen, lido, morpho, multichainClient);
+  constructor(actionManager: ActionManager, aavePool: MultichainAavePool, eigen: MultichainEigen, lido: MultichainLido, morpho: MultichainMorpho) {
+    this.protocolBuilders = {
+      [SupportedProtocols.AAVE]: new AaveActionBuilder(aavePool, actionManager),
+      [SupportedProtocols.AAVE_PERMIT]: new AaveActionBuilder(aavePool, actionManager),
+      [SupportedProtocols.EIGEN]: new AaveActionBuilder(eigen, actionManager),
+      [SupportedProtocols.LIDO]: new AaveActionBuilder(lido, actionManager),
+      [SupportedProtocols.MORPHO]: new AaveActionBuilder(morpho, actionManager),
+    };
   }
 
   createAction(
-    protocol: SupportedProtocol,
+    protocol: SupportedProtocols,
     outputAsset: OutputAsset,
     outputMultichainToken: MultichainToken | null,
     getAccountAddress: (chainId: number) => Address,
   ): SupplyAction {
-    const builder = this.factory.getActionBuilder(protocol);
-
-    return builder.createAction(outputAsset, outputMultichainToken, getAccountAddress);
+    return this.protocolBuilders[protocol].createAction(outputAsset, outputMultichainToken, getAccountAddress);
   }
 }

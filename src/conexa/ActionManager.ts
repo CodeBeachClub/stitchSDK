@@ -1,7 +1,50 @@
-import { SupplyAction, SupportedProtocols, ProtocolInfo } from '../types';
+import { ProtocolInfo, SupplyAction, SupportedProtocols } from '../types';
 
 export class ActionManager {
   private actions: Map<string, SupplyAction> = new Map();
+
+  private readonly protocolInfo: Record<SupportedProtocols, ProtocolInfo> = {
+    aave: {
+      type: SupportedProtocols.AAVE,
+      name: 'Aave',
+      description: 'Lending protocol for supply actions',
+      supported: true,
+      version: '3.0',
+      chains: ['ethereum', 'polygon', 'avalanche'],
+    },
+    aave_permit: {
+      type: SupportedProtocols.AAVE_PERMIT,
+      name: 'Aave with Permit',
+      description: 'Aave supply with permit signature',
+      supported: true,
+      version: '3.0',
+      chains: ['ethereum', 'polygon'],
+    },
+    lido: {
+      type: SupportedProtocols.LIDO,
+      name: 'Lido',
+      description: 'Liquid staking protocol',
+      supported: true,
+      version: '2.0',
+      chains: ['ethereum'],
+    },
+    morpho: {
+      type: SupportedProtocols.MORPHO,
+      name: 'Morpho',
+      description: 'Optimized lending protocol',
+      supported: true,
+      version: '1.0',
+      chains: ['ethereum'],
+    },
+    eigen: {
+      type: SupportedProtocols.EIGEN,
+      name: 'EigenLayer',
+      description: 'Restaking protocol',
+      supported: true,
+      version: '1.0',
+      chains: ['ethereum'],
+    },
+  };
 
   constructor() {}
 
@@ -41,48 +84,6 @@ export class ActionManager {
   }
 
   getProtocolInfo(protocolType: SupportedProtocols): ProtocolInfo {
-    const protocolInfo: Record<SupportedProtocols, Omit<ProtocolInfo, 'type'>> = {
-      aave: {
-        name: 'Aave',
-        description: 'Lending protocol for supply actions',
-        supported: true,
-        version: '3.0',
-        chains: ['ethereum', 'polygon', 'avalanche'],
-      },
-      aave_permit: {
-        name: 'Aave with Permit',
-        description: 'Aave supply with permit signature',
-        supported: true,
-        version: '3.0',
-        chains: ['ethereum', 'polygon'],
-      },
-      lido: {
-        name: 'Lido',
-        description: 'Liquid staking protocol',
-        supported: true,
-        version: '2.0',
-        chains: ['ethereum'],
-      },
-      morpho: {
-        name: 'Morpho',
-        description: 'Optimized lending protocol',
-        supported: true,
-        version: '1.0',
-        chains: ['ethereum'],
-      },
-      eigen: {
-        name: 'EigenLayer',
-        description: 'Restaking protocol',
-        supported: true,
-        version: '1.0',
-        chains: ['ethereum'],
-      },
-    };
-
-    const info = protocolInfo[protocolType];
-    return {
-      type: protocolType,
-      ...info,
-    };
+    return this.protocolInfo[protocolType];
   }
 }

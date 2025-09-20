@@ -27,14 +27,12 @@ import { TokenManager } from './tokens/TokenManager';
 import { ExecutionGraphBuilder } from './graph/ExecutionGraphBuilder';
 import { ProtocolActionBuilder } from './actions/ProtocolActionBuilder';
 
-import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../protocols';
+import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho, MultichainOdos, OdosSwapAction } from '../protocols';
 
 /* Only for local testing */
 import { deployments } from './config/ChainDeployment';
 
 import { ApproveAction } from 'chain-abstraction';
-import { OdosSwapAction } from '../swap';
-import { MultichainOdos } from '../swap';
 
 export class ConexaSDK {
   private account!: MultiChainSmartAccount;

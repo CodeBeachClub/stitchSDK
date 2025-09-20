@@ -2,8 +2,8 @@ import { Address } from 'viem';
 import { CrossChainSdk, ApproveAction, MultichainClient, MultichainToken } from 'chain-abstraction';
 import { ActionManager } from './ActionManager';
 import { ProtocolActionBuilder } from './actions/ProtocolActionBuilder';
-import { OdosSwapAction } from '../swap';
 import { InputAsset, OutputAsset, SupplyAction, ExecutionGraph, ExecutionGraphNode } from '../types';
+import { OdosSwapAction } from '../protocols';
 
 export class ExecutionEngine {
   private executionDump: string | null = null;

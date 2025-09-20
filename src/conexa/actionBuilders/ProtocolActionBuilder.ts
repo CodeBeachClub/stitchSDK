@@ -1,10 +1,11 @@
 import { Address } from 'viem';
 import { MultichainToken } from 'chain-abstraction';
-import { OutputAsset, SupplyAction, SupportedProtocols } from '../../types';
+import { OutputAsset, SupplyAction } from '../../types';
 import { ActionManager } from '../ActionManager';
 import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho } from '../../protocols';
 import { AaveActionBuilder } from './AaveActionBuilder';
 import { BaseActionBuilder } from './BaseActionBuilder';
+import { SupportedProtocols } from '../enums/SupportedProtocols';
 
 export class ProtocolActionBuilder {
   private readonly protocolBuilders: Record<SupportedProtocols, BaseActionBuilder>;

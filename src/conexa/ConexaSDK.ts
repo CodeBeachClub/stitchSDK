@@ -1,10 +1,9 @@
-import { Address, Chain, LocalAccount } from 'viem';
-import { CrossChainSdk, MultichainClient, MultichainToken } from 'chain-abstraction';
+import { Chain, LocalAccount } from 'viem';
+import { CrossChainSdk, MultichainToken } from 'chain-abstraction';
 
 import {
   InputAsset,
   OutputAsset,
-  SupportedProtocols,
   ProtocolInfo,
   SUPPORTED_PROTOCOLS,
   ExecutionGraph,
@@ -33,6 +32,7 @@ import { deployments } from './config/ChainDeployment';
 
 import { ApproveAction } from 'chain-abstraction';
 import { crossChainConfig, multichainClient } from './utils/MultiChainUtils';
+import { SupportedProtocols } from './enums/SupportedProtocols';
 
 export class ConexaSDK {
   private account!: MultiChainSmartAccount;

@@ -1,4 +1,5 @@
-import { ProtocolInfo, SupplyAction, SupportedProtocols } from '../types';
+import { ProtocolInfo, SupplyAction } from '../types';
+import { SupportedProtocols } from './enums/SupportedProtocols';
 
 export class ActionManager {
   private actions: Map<string, SupplyAction> = new Map();

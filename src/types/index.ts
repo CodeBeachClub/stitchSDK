@@ -10,7 +10,7 @@ import {
 } from '../protocols';
 
 import { MultichainToken } from 'chain-abstraction';
-import { SupportedProtocols } from './Protocols';
+import { SupportedProtocols } from '../conexa/enums/SupportedProtocols';
 
 export * from './Protocols';
 

@@ -1,12 +1,5 @@
-export enum SupportedProtocols {
-  AAVE = 'aave',
-  AAVE_PERMIT = 'aave_permit',
-  LIDO = 'lido',
-  MORPHO = 'morpho',
-  EIGEN = 'eigen',
-}
+import { SupportedProtocols } from '../conexa/enums/SupportedProtocols';
 
-// Type for protocol information
 export interface ProtocolInfo {
   type: SupportedProtocols;
   name: string;

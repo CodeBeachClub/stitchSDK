@@ -121,7 +121,7 @@ export class ExecutionEngine {
       }
 
       // Create protocol action
-      const action = this.protocolActionBuilder.createAction(outputAsset.protocol, outputAsset, outputAsset.multichainToken!, (chainId: number) =>
+      const action = this.protocolActionBuilder.protocolBuilders[outputAsset.protocol](outputAsset, outputAsset.multichainToken!, (chainId: number) =>
         this.getAccountAddress(chainId),
       );
 
@@ -291,7 +291,7 @@ export class ExecutionEngine {
       destBatch.useAllVouchers();
 
       // Create protocol action
-      const action = this.protocolActionBuilder.createAction(outputAsset.protocol, outputAsset, outputAsset.multichainToken!, (chainId: number) =>
+      const action = this.protocolActionBuilder.protocolBuilders[outputAsset.protocol](outputAsset, outputAsset.multichainToken!, (chainId: number) =>
         this.getAccountAddress(chainId),
       );
 

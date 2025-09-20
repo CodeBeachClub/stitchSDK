@@ -67,7 +67,7 @@ export class ConexaSDK {
     this.crossChainSdk = new CrossChainSdk(this.account, crossChainConfig);
 
     this.tokenManager = new TokenManager(multichainClient, this.crossChainSdk);
-    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, aavePool, eigen, lido, morpho);
+    this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, eigen, lido, morpho);
 
     this.swapManager = new SwapManager(this.crossChainSdk);
 

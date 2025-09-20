@@ -60,7 +60,29 @@ export class ConexaSDK {
     this.inputManager = new AssetManager();
     this.outputManager = new AssetManager();
     this.actionManager = new ActionManager();
-    this.executionEngine = new ExecutionEngine();
+    this.executionEngine = new ExecutionEngine(this.crossChainSdk, this.multichainClient, this.protocolActionBuilder, this.actionManager);
+
+    this.multichainClient = CrossChainSdkFactory.createMultichainClient();
+
+    const aavePool = new MultichainAavePool(this.multichainClient);
+    const eigen = new MultichainEigen(this.multichainClient);
+    const lido = new MultichainLido(this.multichainClient);
+    const morpho = new MultichainMorpho(this.multichainClient);
+
+    const config = CrossChainSdkFactory.createConfig();
+    this.crossChainSdk = new CrossChainSdk(this.account, config);
+
+    this.tokenManager = new TokenManager(this.multichainClient, this.crossChainSdk);
+    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, aavePool, eigen, lido, morpho);
+
+    // this.executionEngine.setCrossChainSdk(this.crossChainSdk);
+    // this.executionEngine.setMultichainClient(this.multichainClient);
+    // this.executionEngine.setProtocolActionBuilder(this.protocolActionBuilder);
+    // this.executionEngine.setActionManager(this.actionManager);
+
+    this.swapManager = new SwapManager(this.crossChainSdk);
+
+    this.executionGraphBuilder = new ExecutionGraphBuilder();
   }
 
   // Static factory method to create and initialize ConexaSDK
@@ -72,45 +94,12 @@ export class ConexaSDK {
   }
 
   private async initialize(owner: LocalAccount): Promise<void> {
-    // Create account
     try {
-      console.log('Adding individual chain accounts to MultiChainSmartAccount...');
       const chainAccounts = await Promise.all(Object.values(deployments).map((deployment) => deployment.getSimpleSmartAccount(owner)));
       this.account = new MultiChainSmartAccount(owner, chainAccounts);
-      console.log(`Successfully added ${chainAccounts.length} chain accounts`);
     } catch (error) {
-      console.log('Error adding chain accounts:', error);
       throw new Error(`Failed to add chain accounts: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
-
-    // Create multichain client
-    this.multichainClient = CrossChainSdkFactory.createMultichainClient();
-
-    // Initialize protocol contracts
-    const aavePool = new MultichainAavePool(this.multichainClient);
-    const eigen = new MultichainEigen(this.multichainClient);
-    const lido = new MultichainLido(this.multichainClient);
-    const morpho = new MultichainMorpho(this.multichainClient);
-
-    // Create CrossChainSdk
-    const config = CrossChainSdkFactory.createConfig();
-    this.crossChainSdk = new CrossChainSdk(this.account, config);
-
-    // Initialize managers
-    this.tokenManager = new TokenManager(this.multichainClient, this.crossChainSdk);
-    this.protocolActionBuilder = new ProtocolActionBuilder(this.actionManager, aavePool, eigen, lido, morpho);
-
-    // Set CrossChainSdk in ExecutionEngine
-    this.executionEngine.setCrossChainSdk(this.crossChainSdk);
-    this.executionEngine.setMultichainClient(this.multichainClient);
-    this.executionEngine.setProtocolActionBuilder(this.protocolActionBuilder);
-    this.executionEngine.setActionManager(this.actionManager);
-
-    // Set CrossChainSdk in SwapManager
-    this.swapManager = new SwapManager(this.crossChainSdk);
-
-    // Initialize ExecutionGraphBuilder
-    this.executionGraphBuilder = new ExecutionGraphBuilder();
   }
 
   // Methods for working with protocols
@@ -118,6 +107,7 @@ export class ConexaSDK {
     return SUPPORTED_PROTOCOLS;
   }
 
+  // conexa SDK is full of functions exposing other fucntions, this is bad practice
   public getProtocolInfo(protocolType: SupportedProtocols): ProtocolInfo {
     return this.actionManager.getProtocolInfo(protocolType);
   }

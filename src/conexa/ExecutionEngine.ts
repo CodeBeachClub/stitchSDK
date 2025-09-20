@@ -2,37 +2,19 @@ import { Address } from 'viem';
 import { CrossChainSdk, ApproveAction, MultichainClient, MultichainToken } from 'chain-abstraction';
 import { ActionManager } from './ActionManager';
 import { ProtocolActionBuilder } from './actions/ProtocolActionBuilder';
-import { OdosSwapAction } from '../swap/odos/OdosSwapAction';
+import { OdosSwapAction } from '../swap';
 import { InputAsset, OutputAsset, SupplyAction, ExecutionGraph, ExecutionGraphNode } from '../types';
 
 export class ExecutionEngine {
   private executionDump: string | null = null;
   private isExecuting: boolean = false;
-  private crossChainSdk: CrossChainSdk | null = null;
-  private multichainClient: MultichainClient | null = null;
 
-  private protocolActionBuilder!: ProtocolActionBuilder;
-  private actionManager!: ActionManager;
-
-  // Set the CrossChainSdk instance
-  setCrossChainSdk(sdk: CrossChainSdk): void {
-    this.crossChainSdk = sdk;
-  }
-
-  // Set the MultichainClient instance
-  setMultichainClient(client: MultichainClient): void {
-    this.multichainClient = client;
-  }
-
-  // Set the ProtocolActionBuilder instance
-  setProtocolActionBuilder(protocolActionBuilder: ProtocolActionBuilder): void {
-    this.protocolActionBuilder = protocolActionBuilder;
-  }
-
-  // Set the ActionManager instance
-  setActionManager(actionManager: ActionManager): void {
-    this.actionManager = actionManager;
-  }
+  constructor(
+    private crossChainSdk: CrossChainSdk,
+    private multichainClient: MultichainClient,
+    private protocolActionBuilder: ProtocolActionBuilder,
+    private actionManager: ActionManager,
+  ) {}
 
   /**
    * Executes a supply operation with the given assets and protocol.

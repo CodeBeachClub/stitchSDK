@@ -1,16 +1,11 @@
 import { type Address } from 'viem';
 import { BaseAction, BatchBuilder, MultichainContract, MultichainToken } from 'chain-abstraction';
 
-import { EIGEN_LAYER_ADDRESSES } from '../addresses';
-
-type ValidChainId = keyof typeof EIGEN_LAYER_ADDRESSES;
-
 export type EigenSupply = {
   strategyManager: MultichainContract;
   strategyAddress: Address;
   token: MultichainToken;
   assets: bigint;
-  chainId?: ValidChainId;
 };
 
 export class EigenSupplyAction implements BaseAction {

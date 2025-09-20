@@ -39,16 +39,19 @@ const deploymentFile = './deployment/deployment.json';
 const ETH = BigInt(mainnet.id);
 const ARB = BigInt(arbitrum.id);
 const BASE = BigInt(base.id);
+const OPT = BigInt(optimism.id);
 
 const paymasterEth: Address = getDeployment(deploymentFile, mainnet.id).paymaster;
 const paymasterArb: Address = getDeployment(deploymentFile, arbitrum.id).paymaster;
 const paymasterBase: Address = getDeployment(deploymentFile, base.id).paymaster;
+const paymasterOpt: Address = getDeployment(deploymentFile, optimism.id).paymaster;
 const accountFactoryAddress: Address = getDeployment(deploymentFile, arbitrum.id).accountFactory;
 
 // Local bundler RPCs
 const urlEth = 'http://localhost:3000';
 const urlArb = 'http://localhost:3001';
 const urlBase = 'http://localhost:3002';
+const urlOpt = 'http://localhost:3003';
 
 const USDC_ADDRESSES = [
   { chainId: BigInt(mainnet.id), address: asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48') },
@@ -76,6 +79,7 @@ describe('DeFi Supply Actions', () => {
   let clientEth: PublicClient;
   let clientArb: PublicClient;
   let clientBase: PublicClient;
+  let clientOpt: PublicClient;
   let USDC: MultichainToken;
   let USDT: MultichainToken;
   let multichain: MultichainClient;
@@ -100,12 +104,17 @@ describe('DeFi Supply Actions', () => {
       ...base,
       rpcUrls: { public: { http: [urlBase] }, default: { http: [urlBase] } },
     });
+    const optLocal = defineChain({
+      ...optimism,
+      rpcUrls: { public: { http: [urlOpt] }, default: { http: [urlOpt] } },
+    });
 
     clientEth = createPublicClient({ chain: ethLocal, transport: http(urlEth) }) as any;
     clientArb = createPublicClient({ chain: arbLocal, transport: http(urlArb) }) as any;
     clientBase = createPublicClient({ chain: baseLocal, transport: http(urlBase) }) as any;
+    clientOpt = createPublicClient({ chain: optLocal, transport: http(urlOpt) }) as any;
 
-    multichain = new MultichainClient([clientEth, clientArb, clientBase]);
+    multichain = new MultichainClient([clientEth, clientArb, clientBase, clientOpt]);
 
     USDC = new MultichainToken(multichain, USDC_ADDRESSES);
     USDT = new MultichainToken(multichain, USDT_ADDRESSES);
@@ -121,11 +130,13 @@ describe('DeFi Supply Actions', () => {
       await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, token, 1_000_000n);
       await debugMintAndDeposit(clientArb, paymasterArb, providerEOA, token, 1_000_000n);
       await debugMintAndDeposit(clientBase, paymasterBase, providerEOA, token, 1_000_000n);
+      await debugMintAndDeposit(clientOpt, paymasterOpt, providerEOA, token, 1_000_000n);
 
       const accounts = await Promise.all([
         toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
         toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
         toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
+        toSimpleSmartAccount({ owner, client: clientOpt, entryPoint, factoryAddress: accountFactoryAddress }),
       ]);
 
       account = new MultiChainSmartAccount(owner, accounts);
@@ -135,6 +146,7 @@ describe('DeFi Supply Actions', () => {
           { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth },
           { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb },
           { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase },
+          { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt },
         ],
         preferredProviders: [],
         expireTimeSeconds: 3600,
@@ -146,10 +158,12 @@ describe('DeFi Supply Actions', () => {
       const ethClientWrapper = sdk.config.chains.on(ETH);
       const arbClientWrapper = sdk.config.chains.on(ARB);
       const baseClientWrapper = sdk.config.chains.on(BASE);
+      const optClientWrapper = sdk.config.chains.on(OPT);
       await Promise.all([
         fund(ethClientWrapper, account.addressOn(ETH)),
         fund(arbClientWrapper, account.addressOn(ARB)),
         fund(baseClientWrapper, account.addressOn(BASE)),
+        fund(optClientWrapper, account.addressOn(OPT)),
       ]);
 
       // Give the account some USDC notionally
@@ -157,6 +171,7 @@ describe('DeFi Supply Actions', () => {
         debugSetTokenAmount(ethClientWrapper, token, account, 1000000n),
         debugSetTokenAmount(arbClientWrapper, token, account, 1000000n),
         debugSetTokenAmount(baseClientWrapper, token, account, 1000000n),
+        debugSetTokenAmount(optClientWrapper, token, account, 1000000n),
       ]);
     }
   });

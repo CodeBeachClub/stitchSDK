@@ -3,25 +3,26 @@ import { InputAsset, OutputAsset, ExecutionGraph, ExecutionGraphNode } from '../
 export class ExecutionGraphBuilder {
   constructor() {}
 
-  buildExecutionGraph(inputs: InputAsset[], output: OutputAsset): Array<ExecutionGraph | ExecutionGraphNode> | string {
+  buildExecutionGraph(inputs: InputAsset[], output: OutputAsset): Array<ExecutionGraph | ExecutionGraphNode> {
     if (inputs.length === 0 || !output) {
-      return `Execution Graph: ${inputs.length} inputs, null output`;
+      return [];
     }
 
     const executionGraph: Array<ExecutionGraph | ExecutionGraphNode> = [];
 
     const outputNode: ExecutionGraph = {
+      id: 1,
       type: 'output',
       protocol: output.protocol,
       protocolAddress: output.protocolAddress || '',
       tokenAddress: output.tokenAddress || '',
       chainId: output.chainId,
       amount: output.amount,
-      id: 1,
       symbol: output.symbol,
       decimals: output.decimals,
       apy: output.apy,
       tvl: output.tvl,
+      price: output.price,
     };
 
     executionGraph.push(outputNode);

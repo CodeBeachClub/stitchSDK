@@ -6,14 +6,15 @@ export class AssetManager {
 
   addAsset(asset: InputAsset | OutputAsset): void {
     const key = this.generateAssetKey(asset);
-    this.assets.set(key, asset);
+    const originAddress = 'address' in asset && { originAddress: asset.address };
+
+    this.assets.set(key, { ...asset, ...originAddress });
   }
 
   setAssets(assets: Array<InputAsset | OutputAsset>): void {
     this.assets.clear();
     assets.forEach((asset) => {
-      const key = this.generateAssetKey(asset);
-      this.assets.set(key, asset);
+      this.addAsset(asset);
     });
   }
 

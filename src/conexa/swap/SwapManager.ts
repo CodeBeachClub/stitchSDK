@@ -1,5 +1,5 @@
 import { zeroAddress } from 'viem';
-import { MultichainToken, CrossChainSdk } from 'chain-abstraction';
+import { CrossChainSdk } from 'chain-abstraction';
 import { SwapRequest, SwapResult } from '../../types';
 
 import { QuoteRequest, QuoteResponse, AssembleRequest, AssembleResponse } from './SwapTypes';
@@ -52,7 +52,11 @@ export class SwapManager {
         success: true,
         transactionData: assembleResponse.transaction.data,
         outputAmount: BigInt(assembleResponse.outputTokens[0].amount),
+        inputAmount: swapRequest.amount,
         fromChainId: swapRequest.fromChainId,
+
+        fromTokenAddress,
+        toTokenAddress,
       };
     } catch (error) {
       return {

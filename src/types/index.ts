@@ -10,23 +10,25 @@ import {
 } from '../protocols';
 
 import { MultichainToken } from 'chain-abstraction';
-import { SupportedProtocol } from './Protocols';
+import { SupportedProtocols } from './Protocols';
 
 export * from './Protocols';
 
 export interface InputAsset {
   chainId: number;
   address: string | null; // null for native asset
+  originAddress: string | null;
   amount: bigint;
-  decimals: number; // default 18
+  decimals: number;
   symbol: string;
   price: number;
+  isSwapRequired: boolean;
   multichainToken?: MultichainToken | null; // Added for swap support
   voucherToken?: MultichainToken | null; // Added for crosschain support
 }
 
 export interface OutputAsset {
-  protocol: SupportedProtocol;
+  protocol: SupportedProtocols;
   protocolAddress: string | null;
   tokenAddress: string | null; // null for native asset
   chainId: number;
@@ -53,6 +55,9 @@ export interface SwapResult {
   success: boolean;
   transactionData?: string;
   fromChainId?: number;
+  fromTokenAddress?: string;
+  toTokenAddress?: string;
+  inputAmount?: bigint;
   outputAmount?: bigint;
   error?: string;
 }
@@ -102,6 +107,7 @@ export interface ExecutionGraph {
   decimals: number;
   apy?: number;
   tvl?: number;
+  price?: number;
 }
 
 export interface ExecutionGraphData {

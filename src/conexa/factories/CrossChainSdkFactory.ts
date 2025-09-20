@@ -21,6 +21,11 @@ export class CrossChainSdkFactory {
           publicClient: deployments[ChainIds.BASE].getPublicClient(),
           paymasterAddress: deployments[ChainIds.BASE].paymaster,
         },
+        {
+          chainId: BigInt(ChainIds.OPTIMISM),
+          publicClient: deployments[ChainIds.OPTIMISM].getPublicClient(),
+          paymasterAddress: deployments[ChainIds.OPTIMISM].paymaster,
+        },
       ],
       preferredProviders: [],
       expireTimeSeconds: 3600,

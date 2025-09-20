@@ -1,4 +1,4 @@
-import { SupplyAction, SupportedProtocol, ProtocolInfo } from '../types';
+import { SupplyAction, SupportedProtocols, ProtocolInfo } from '../types';
 
 export class ActionManager {
   private actions: Map<string, SupplyAction> = new Map();
@@ -6,7 +6,7 @@ export class ActionManager {
   constructor() {}
 
   // ONLY method for adding actions
-  addAction(protocolType: SupportedProtocol, action: SupplyAction): string {
+  addAction(protocolType: SupportedProtocols, action: SupplyAction): string {
     console.log('ActionManager.addAction called with:', { protocolType });
 
     // Generate unique key
@@ -40,8 +40,8 @@ export class ActionManager {
     return this.actions.size;
   }
 
-  getProtocolInfo(protocolType: SupportedProtocol): ProtocolInfo {
-    const protocolInfo: Record<SupportedProtocol, Omit<ProtocolInfo, 'type'>> = {
+  getProtocolInfo(protocolType: SupportedProtocols): ProtocolInfo {
+    const protocolInfo: Record<SupportedProtocols, Omit<ProtocolInfo, 'type'>> = {
       aave: {
         name: 'Aave',
         description: 'Lending protocol for supply actions',

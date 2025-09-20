@@ -170,10 +170,7 @@ export class ConexaSDK {
 
     const outputAsset = outputs[0];
 
-    // Check if protocol requires MultichainToken
-    let outputMultichainToken: MultichainToken | null = null;
-    outputMultichainToken = this.tokenManager.createMultichainTokenForOutput(outputAsset);
-    outputAsset.multichainToken = outputMultichainToken;
+    outputAsset.multichainToken = this.tokenManager.createMultichainTokenForOutput(outputAsset);
 
     const updatedInputs: Array<InputAsset & { multichainToken: MultichainToken | null }> = [];
 
@@ -191,12 +188,12 @@ export class ConexaSDK {
     // Step 1: Perform swaps if needed
     const swapResults: SwapResult[] = [];
     for (const input of updatedInputs) {
-      if (this.needsSwap(input.multichainToken!, outputMultichainToken, input.chainId)) {
+      if (this.needsSwap(input.multichainToken!, outputAsset.multichainToken, input.chainId)) {
         console.log(`Swap needed: ${input.symbol} -> ${outputAsset.symbol} on chain ${input.chainId}`);
 
         const swapRequest: SwapRequest = {
           fromToken: input.multichainToken!,
-          toToken: outputMultichainToken,
+          toToken: outputAsset.multichainToken,
           toTokenDecimals: outputAsset.decimals,
           fromChainId: input.chainId,
           toChainId: input.chainId,
@@ -211,7 +208,7 @@ export class ConexaSDK {
             throw new Error(`Swap failed: ${swapResult.error}`);
           }
 
-          const outputTokenAddress = outputMultichainToken.addressOn(BigInt(input.chainId));
+          const outputTokenAddress = outputAsset.multichainToken.addressOn(BigInt(input.chainId));
           if (outputTokenAddress) {
             input.originAddress = input.address;
 
@@ -236,7 +233,7 @@ export class ConexaSDK {
       output: updatedOutput,
     };
 
-    return { updatedInputs, outputMultichainToken, swapResults, updatedOutput };
+    return { updatedInputs, outputMultichainToken: outputAsset.multichainToken, swapResults, updatedOutput };
   }
 
   // Execution methods

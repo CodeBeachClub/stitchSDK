@@ -189,15 +189,7 @@ describe('DeFi Supply Actions', () => {
       builder
         .createBatch(ARB)
         .addAction(new ApproveAction({ token: USDC, spender: aavePool.addressOn(ARB), value: maxUint256 }))
-        .addAction(
-          new AaveSupplyAction({
-            pool: aavePool,
-            asset: USDC,
-            amount: supplyAmount,
-            onBehalfOf: onBehalf,
-            refCode: 0,
-          }),
-        );
+        .addAction(new AaveSupplyAction(aavePool, USDC, supplyAmount, onBehalf, 0));
 
       const exec = await builder.build();
 
@@ -240,16 +232,14 @@ describe('DeFi Supply Actions', () => {
       builder
         .createBatch(BASE)
         .useAllVouchers()
-        .addAction(new ApproveAction({ token: USDC, spender: aavePool.addressOn(BASE), value: maxUint256 }))
         .addAction(
-          new AaveSupplyAction({
-            pool: aavePool,
-            asset: USDC,
-            amount: supplyAmount,
-            onBehalfOf: onBehalf,
-            refCode: 0,
+          new ApproveAction({
+            token: USDC,
+            spender: aavePool.addressOn(BASE),
+            value: maxUint256,
           }),
-        );
+        )
+        .addAction(new AaveSupplyAction(aavePool, USDC, supplyAmount, onBehalf, 0));
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
@@ -296,13 +286,7 @@ describe('DeFi Supply Actions', () => {
             value: maxUint256,
           }),
         )
-        .addAction(
-          new MorphoSupplyAction({
-            vault: usdcVaultBaseContract,
-            assets: supplyAmount,
-            receiver: onBehalf,
-          }),
-        );
+        .addAction(new MorphoSupplyAction(usdcVaultBaseContract, supplyAmount, onBehalf));
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
@@ -346,13 +330,7 @@ describe('DeFi Supply Actions', () => {
             value: maxUint256,
           }),
         )
-        .addAction(
-          new MorphoSupplyAction({
-            vault: usdcVaultEthContract,
-            assets: supplyAmount,
-            receiver: onBehalf,
-          }),
-        );
+        .addAction(new MorphoSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
@@ -383,12 +361,7 @@ describe('DeFi Supply Actions', () => {
       const onBehalf = sdk.account.addressOn(ETH);
       const supplyAmount = 344444332n;
 
-      builder.createBatch(ETH).addAction(
-        new LidoSupplyAction({
-          contract: lido,
-          amountWei: supplyAmount,
-        }),
-      );
+      builder.createBatch(ETH).addAction(new LidoSupplyAction(lido, supplyAmount));
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
@@ -428,14 +401,7 @@ describe('DeFi Supply Actions', () => {
             value: maxUint256,
           }),
         )
-        .addAction(
-          new EigenSupplyAction({
-            strategyAddress,
-            strategyManager: eigen,
-            token: USDC,
-            amount: supplyAmount,
-          }),
-        );
+        .addAction(new EigenSupplyAction(eigen, strategyAddress, USDC, supplyAmount));
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
@@ -491,13 +457,7 @@ describe('DeFi Supply Actions', () => {
             value: maxUint256,
           }),
         )
-        .addAction(
-          new OdosSwapAction({
-            router: odosSwap,
-            value: 0n,
-            data,
-          }),
-        );
+        .addAction(new OdosSwapAction(odosSwap, data, 0n));
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
@@ -533,13 +493,7 @@ describe('DeFi Supply Actions', () => {
 
       builder
         .createBatch(ETH)
-        .addAction(
-          new OdosSwapAction({
-            router: odosSwap,
-            value: 0n,
-            data,
-          }),
-        )
+        .addAction(new OdosSwapAction(odosSwap, data, 0n))
         .addAction(
           new ApproveAction({
             token: USDC,
@@ -547,14 +501,7 @@ describe('DeFi Supply Actions', () => {
             value: maxUint256,
           }),
         )
-        .addAction(
-          new EigenSupplyAction({
-            strategyAddress,
-            strategyManager: eigen,
-            token: USDC,
-            amount: supplyAmount,
-          }),
-        );
+        .addAction(new EigenSupplyAction(eigen, strategyAddress, USDC, supplyAmount));
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
@@ -598,13 +545,7 @@ describe('DeFi Supply Actions', () => {
             value: maxUint256,
           }),
         )
-        .addAction(
-          new OdosSwapAction({
-            router: odosSwap,
-            value: 0n,
-            data,
-          }),
-        );
+        .addAction(new OdosSwapAction(odosSwap, data, 0n));
 
       const swapExec = await swapBuilder.build();
       await sdk.account.signUserOps(swapExec.getUserOpsToSign());
@@ -648,13 +589,7 @@ describe('DeFi Supply Actions', () => {
             value: maxUint256,
           }),
         )
-        .addAction(
-          new MorphoSupplyAction({
-            vault: usdcVaultEthContract,
-            assets: supplyAmount,
-            receiver: onBehalf,
-          }),
-        );
+        .addAction(new MorphoSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());

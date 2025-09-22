@@ -8,4 +8,3 @@ export { ExecutionEngine } from './ExecutionEngine';
 
 // Utils
 export { AssetKeyGenerator } from './utils/AssetKeyGenerator';
-export { ExecutionDumper } from './utils/ExecutionDumper';

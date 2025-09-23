@@ -1,4 +1,4 @@
-import { Address } from 'viem';
+import { Address, ethAddress, zeroAddress } from 'viem';
 import { CrossChainSdk, ApproveAction, MultichainToken, CrossChainBuilder } from 'chain-abstraction';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 import { OdosSwapAction } from '../protocols';
@@ -27,6 +27,7 @@ class Logger {
 export class ExecutionEngine {
   private isExecuting: boolean = false;
   private logger: Logger = new Logger();
+  private nativeAddresses: Set<string> = new Set<string>([zeroAddress, ethAddress]);
 
   constructor(
     private readonly crossChainSdk: CrossChainSdk,
@@ -289,7 +290,7 @@ export class ExecutionEngine {
 
         const inputAsset = updatedInputAssets[inputAssetIndex];
 
-        const { totalBalance: beforeBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
+        const beforeBalance = await this.getAccountBalance(chainId, targetToken);
 
         actions.forEach((action) => {
           if (action instanceof ApproveAction) {
@@ -305,8 +306,7 @@ export class ExecutionEngine {
           this.handleExecutionResult(type, action, index, revertReason, 'swap', swapNodes, callback);
         });
 
-        const { totalBalance: afterBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
-
+        const afterBalance = await this.getAccountBalance(chainId, targetToken);
         const amountDelta = afterBalance - beforeBalance;
 
         if (amountDelta === 0n) {
@@ -485,6 +485,23 @@ export class ExecutionEngine {
     } finally {
       this.isExecuting = false;
     }
+  }
+
+  private async getAccountBalance(chainId: bigint, token: MultichainToken): Promise<bigint> {
+    const accountAddress = this.crossChainSdk.account.addressOn(chainId);
+    const tokenAddress = token.addressOn(chainId).toLowerCase();
+
+    if (this.nativeAddresses.has(tokenAddress)) {
+      const client = this.crossChainSdk.config.chains.clients.get(chainId);
+      if (!client) {
+        throw new Error(`No client found for chainId ${chainId}`);
+      }
+
+      return client.getBalance({ address: accountAddress });
+    }
+
+    const { totalBalance } = await token.totalBalanceOf(accountAddress);
+    return totalBalance;
   }
 
   private executionCallback(

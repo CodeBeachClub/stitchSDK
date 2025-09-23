@@ -157,9 +157,12 @@ export class ConexaSDK {
 
     if (inputs.length === 0 || outputs.length === 0) return { amount: 0n };
 
-    const { updatedOutput } = await this.prepareExecutionContext();
-
-    return updatedOutput;
+    try {
+      const { updatedOutput } = await this.prepareExecutionContext();
+      return updatedOutput;
+    } catch (error) {
+      throw new Error(`Precalculate supply failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
   }
 
   // Execution methods
@@ -220,27 +223,30 @@ export class ConexaSDK {
 
     // Perform swaps if required
     const swapResults: SwapResult[] = [];
-    updatedInputs = await Promise.all(
-      updatedInputs.map(async (input) => {
-        return this.processSwapForInput(input, outputWithToken, swapResults);
-      }),
-    );
+    try {
+      updatedInputs = await Promise.all(
+        updatedInputs.map(async (input) => {
+          return this.processSwapForInput(input, outputWithToken, swapResults);
+        }),
+      );
 
-    // Recalculate output based on updated inputs
-    const updatedOutput = this.recalculateOutputAsset(updatedInputs, outputWithToken);
+      // Recalculate output based on updated inputs
+      const updatedOutput = this.recalculateOutputAsset(updatedInputs, outputWithToken);
 
-    // Store graph data with original inputs and recalculated output
-    this.graphData = {
-      inputs,
-      output: updatedOutput,
-    };
+      // Store graph data with original inputs and recalculated output
+      this.graphData = {
+        inputs,
+        output: updatedOutput,
+      };
 
-    return {
-      outputMultichainToken,
-      swapResults,
-      updatedInputs,
-      updatedOutput,
-    };
+      return {
+        swapResults,
+        updatedInputs,
+        updatedOutput,
+      };
+    } catch (error) {
+      throw error;
+    }
   }
 
   // Preparation of swap context

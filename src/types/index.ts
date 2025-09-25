@@ -1,4 +1,4 @@
-import { AaveSupplyAction, LidoSupplyAction, MorphoSupplyAction, EigenSupplyAction } from '../protocols';
+import { AaveSupplyAction, BeefySupplyAction, LidoSupplyAction, MorphoSupplyAction, EigenSupplyAction, YearnSupplyAction } from '../protocols';
 
 import { MultichainToken } from 'chain-abstraction';
 import { SupportedProtocols } from '../conexa/enums/SupportedProtocols';
@@ -87,7 +87,7 @@ export interface ProtocolAction {
 }
 
 // Union types for supply actions
-export type SupplyAction = AaveSupplyAction | LidoSupplyAction | MorphoSupplyAction | EigenSupplyAction;
+export type SupplyAction = AaveSupplyAction | BeefySupplyAction | LidoSupplyAction | MorphoSupplyAction | EigenSupplyAction | YearnSupplyAction;
 
 export type ExecutionCallback = (
   result: { status: ExecutionStatus; id?: number; parentId?: number; type?: ExecutionType; error?: string; chainId?: string },

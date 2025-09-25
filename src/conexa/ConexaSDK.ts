@@ -28,7 +28,7 @@ import { TokenManager } from './tokens/TokenManager';
 import { ExecutionGraphBuilder } from './graph/ExecutionGraphBuilder';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 
-import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho, MultichainOdos, OdosSwapAction } from '../protocols';
+import { MultichainAavePool, MultichainBeefy, MultichainEigen, MultichainLido, MultichainMorpho, MultichainOdos, OdosSwapAction } from '../protocols';
 
 /* Only for local testing */
 import { deployments } from './config/ChainDeployment';
@@ -78,13 +78,14 @@ export class ConexaSDK {
       this.account = new MultiChainSmartAccount(owner, chainAccounts);
 
       const aavePool = new MultichainAavePool(multichainClient);
+      const beefy = new MultichainBeefy(multichainClient);
       const eigen = new MultichainEigen(multichainClient);
       const lido = new MultichainLido(multichainClient);
       const morpho = new MultichainMorpho(multichainClient);
 
       this.crossChainSdk = new CrossChainSdk(this.account, crossChainConfig);
 
-      this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, eigen, lido, morpho);
+      this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, beefy, eigen, lido, morpho);
       this.executionEngine = new ExecutionEngine(this.crossChainSdk, this.protocolActionBuilder);
       this.tokenManager = new TokenManager(multichainClient, this.crossChainSdk);
 

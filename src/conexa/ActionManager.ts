@@ -11,7 +11,15 @@ export class ActionManager {
       description: 'Lending protocol for supply actions',
       supported: true,
       version: '3.0',
-      chains: ['ethereum', 'polygon', 'avalanche'],
+      chains: ['ethereum', 'arbitrum', 'base', 'optimism'],
+    },
+    beefy: {
+      type: SupportedProtocols.BEEFY,
+      name: 'Beefy',
+      description: 'Beefy protocol for supply actions',
+      supported: true,
+      version: '3.0',
+      chains: ['ethereum', 'arbitrum', 'base', 'optimism'],
     },
     aave_permit: {
       type: SupportedProtocols.AAVE_PERMIT,
@@ -19,7 +27,7 @@ export class ActionManager {
       description: 'Aave supply with permit signature',
       supported: true,
       version: '3.0',
-      chains: ['ethereum', 'polygon'],
+      chains: ['ethereum', 'arbitrum', 'base', 'optimism'],
     },
     lido: {
       type: SupportedProtocols.LIDO,
@@ -35,7 +43,7 @@ export class ActionManager {
       description: 'Optimized lending protocol',
       supported: true,
       version: '1.0',
-      chains: ['ethereum'],
+      chains: ['ethereum', 'arbitrum', 'base'],
     },
     eigen: {
       type: SupportedProtocols.EIGEN,
@@ -44,6 +52,14 @@ export class ActionManager {
       supported: true,
       version: '1.0',
       chains: ['ethereum'],
+    },
+    yearn: {
+      type: SupportedProtocols.YEARN,
+      name: 'EigenLayer',
+      description: 'V3 yVaults protocol',
+      supported: true,
+      version: '3.0',
+      chains: ['ethereum', 'arbitrum', 'base', 'optimism'],
     },
   };
 

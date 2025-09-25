@@ -3,13 +3,17 @@ import { MultichainContract, MultichainToken } from 'chain-abstraction';
 import { OutputAsset, SupplyAction } from '../../types';
 import {
   AaveSupplyAction,
+  BeefySupplyAction,
   EigenSupplyAction,
   LidoSupplyAction,
   MorphoSupplyAction,
+  YearnSupplyAction,
   MultichainAavePool,
+  MultichainBeefy,
   MultichainEigen,
   MultichainLido,
   MultichainMorpho,
+  MultichainYearn,
 } from '../../protocols';
 
 import { SupportedProtocols } from '../enums/SupportedProtocols';
@@ -21,6 +25,7 @@ export class ProtocolActionBuilder {
 
   constructor(
     private readonly aavePool: MultichainAavePool,
+    private readonly beefy: MultichainBeefy,
     private readonly eigen: MultichainEigen,
     private readonly lido: MultichainLido,
     private readonly morpho: MultichainMorpho,
@@ -28,9 +33,11 @@ export class ProtocolActionBuilder {
     this.protocolBuilders = {
       [SupportedProtocols.AAVE]: this.createAaveAction.bind(this),
       [SupportedProtocols.AAVE_PERMIT]: this.createAaveAction.bind(this),
+      [SupportedProtocols.BEEFY]: this.createBeefyAction.bind(this),
       [SupportedProtocols.EIGEN]: this.createEigenAction.bind(this),
       [SupportedProtocols.LIDO]: this.createLidoAction.bind(this),
       [SupportedProtocols.MORPHO]: this.createMorphoAction.bind(this),
+      [SupportedProtocols.YEARN]: this.createMorphoAction.bind(this),
     };
   }
 
@@ -49,6 +56,21 @@ export class ProtocolActionBuilder {
     outputAsset.protocolAddress = aavePoolAddress!;
 
     return new AaveSupplyAction(this.aavePool, token, outputAsset.amount, aaveReceiverAddress, 0);
+  }
+
+  createBeefyAction(outputAsset: OutputAsset, token?: MultichainToken | null, getAccountAddress?: (chainId: number) => Address): BeefySupplyAction {
+    if (!token) throw new Error('Token is required for Beefy action');
+    if (!getAccountAddress) throw new Error('Account address getter is required for Beefy action');
+    console.log('Creating BeefySupplyAction with outputAsset:', outputAsset);
+
+    const vaultAddress = outputAsset.protocolAddress;
+    if (!vaultAddress) {
+      throw new Error('Beefy vault address not provided in protocolAddress');
+    }
+
+    const beefyVaultContract = this.createVaultContract(MultichainBeefy, vaultAddress, outputAsset.chainId);
+
+    return new BeefySupplyAction(beefyVaultContract, outputAsset.amount);
   }
 
   createEigenAction(outputAsset: OutputAsset, token?: MultichainToken | null): EigenSupplyAction {
@@ -78,13 +100,33 @@ export class ProtocolActionBuilder {
     }
 
     const receiverAddress = getAccountAddress(outputAsset.chainId);
-    const morphoVaultContract = this.createMorphoVaultContract(vaultAddress, outputAsset.chainId);
+    const morphoVaultContract = this.createVaultContract(MultichainMorpho, vaultAddress, outputAsset.chainId);
 
     return new MorphoSupplyAction(morphoVaultContract, outputAsset.amount, receiverAddress);
   }
 
-  private createMorphoVaultContract(vaultAddress: string, chainId: number): MultichainContract {
-    return MultichainMorpho.createMultichainContract({} as any, [
+  createYearnAction(outputAsset: OutputAsset, token?: MultichainToken | null, getAccountAddress?: (chainId: number) => Address): YearnSupplyAction {
+    if (!token) throw new Error('Token is required for Yearn action');
+    if (!getAccountAddress) throw new Error('Account address getter is required for Yearn action');
+    console.log('Creating YearnSupplyAction with outputAsset:', outputAsset);
+
+    const vaultAddress = outputAsset.protocolAddress;
+    if (!vaultAddress) {
+      throw new Error('Morpho vault address not provided in protocolAddress');
+    }
+
+    const receiverAddress = getAccountAddress(outputAsset.chainId);
+    const yearnVaultContract = this.createVaultContract(MultichainYearn, vaultAddress, outputAsset.chainId);
+
+    return new YearnSupplyAction(yearnVaultContract, outputAsset.amount, receiverAddress);
+  }
+
+  private createVaultContract(
+    factory: typeof MultichainMorpho | typeof MultichainBeefy | typeof MultichainYearn,
+    vaultAddress: string,
+    chainId: number,
+  ): MultichainContract {
+    return factory.createMultichainContract({} as any, [
       {
         chainId,
         address: vaultAddress,

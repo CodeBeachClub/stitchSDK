@@ -8,3 +8,6 @@ export { ExecutionEngine } from './ExecutionEngine';
 
 // Utils
 export { AssetKeyGenerator } from './utils/AssetKeyGenerator';
+
+// Commons
+export { Logger } from './common/logger';

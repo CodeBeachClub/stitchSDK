@@ -24,18 +24,23 @@ import {
   MultichainEigen,
   MultichainLido,
   MultichainMorpho,
+  MultichainOdos,
+  MultichainOriginEther,
+  MultichainPendle,
+  MultichainTenderize,
   MultichainYearn,
   AaveSupplyAction,
   BeefySupplyAction,
   EigenSupplyAction,
   LidoSupplyAction,
   MorphoSupplyAction,
-  YearnSupplyAction,
-  MultichainOdos,
-  OdosSwapAction,
-  MultichainPendle,
+  OriginEtherSupplyAction,
   PendleSupplyAction,
+  TenderizeSupplyAction,
+  YearnSupplyAction,
+  OdosSwapAction,
 } from '../src';
+import { PENDLE_ROUTER_ABI } from '../src/protocols/pendle/abi';
 
 const asAddr = (s: string) => s as Address;
 
@@ -73,12 +78,14 @@ const USDT_ADDRESSES = [
   { chainId: BigInt(optimism.id), address: asAddr('0x94b008aa00579c1307b0ef2c499ad98a8ce58e58') },
 ];
 
-const wstETH_ADDRESSES = [
+const WST_ETH_ADDRESSES = [
   { chainId: BigInt(mainnet.id), address: asAddr('0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0') },
   { chainId: BigInt(arbitrum.id), address: asAddr('0x5979D7b546E38E414F7E9822514be443A4800529') },
   { chainId: BigInt(base.id), address: asAddr('0xc1CBa3fCea344f92D9239c08C0568f6F2F0ee452') },
   { chainId: BigInt(optimism.id), address: asAddr('0x1F32b1c2345538c0c6f582fCB022739c4A194Ebb') },
 ];
+
+const MATIC_ADDRESSES = [{ chainId: BigInt(mainnet.id), address: asAddr('0x7D1AfA7B718fb893dB30A3aBc0Cfc608AaCfeBB0') }];
 
 const entryPoint = {
   version: '0.8' as EntryPointVersion,
@@ -93,10 +100,12 @@ describe('DeFi Supply Actions', () => {
   let clientArb: PublicClient;
   let clientBase: PublicClient;
   let clientOpt: PublicClient;
+  let multichain: MultichainClient;
+
   let USDC: MultichainToken;
   let USDT: MultichainToken;
-  let wstETH: MultichainToken;
-  let multichain: MultichainClient;
+  let WST_ETH: MultichainToken;
+  let MATIC: MultichainToken;
 
   let aavePool: MultichainAavePool;
   let beefy: MultichainBeefy;
@@ -134,7 +143,8 @@ describe('DeFi Supply Actions', () => {
 
     USDC = new MultichainToken(multichain, USDC_ADDRESSES);
     USDT = new MultichainToken(multichain, USDT_ADDRESSES);
-    wstETH = new MultichainToken(multichain, wstETH_ADDRESSES);
+    WST_ETH = new MultichainToken(multichain, WST_ETH_ADDRESSES);
+    MATIC = new MultichainToken(multichain, MATIC_ADDRESSES);
 
     aavePool = new MultichainAavePool(multichain);
     beefy = new MultichainBeefy(multichain);
@@ -145,45 +155,46 @@ describe('DeFi Supply Actions', () => {
 
     const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
 
-    for (const token of [USDC, USDT, wstETH]) {
+    const config: CrossChainConfig = {
+      chains: [
+        { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth },
+        { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb },
+        { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase },
+        { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt },
+      ],
+      preferredProviders: [],
+      expireTimeSeconds: 3600,
+    };
+
+    const accounts = await Promise.all([
+      toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
+      toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
+      toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
+      toSimpleSmartAccount({ owner, client: clientOpt, entryPoint, factoryAddress: accountFactoryAddress }),
+    ]);
+
+    account = new MultiChainSmartAccount(owner, accounts);
+
+    sdk = new CrossChainSdk(account, config);
+
+    // TEMP: fund the source chain account with a bit of ETH for the first op
+    const ethClientWrapper = sdk.config.chains.on(ETH);
+    const arbClientWrapper = sdk.config.chains.on(ARB);
+    const baseClientWrapper = sdk.config.chains.on(BASE);
+    const optClientWrapper = sdk.config.chains.on(OPT);
+
+    await Promise.all([
+      fund(ethClientWrapper, account.addressOn(ETH)),
+      fund(arbClientWrapper, account.addressOn(ARB)),
+      fund(baseClientWrapper, account.addressOn(BASE)),
+      fund(optClientWrapper, account.addressOn(OPT)),
+    ]);
+
+    for (const token of [USDC, USDT]) {
       await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, token, 1_000_000n);
       await debugMintAndDeposit(clientArb, paymasterArb, providerEOA, token, 1_000_000n);
       await debugMintAndDeposit(clientBase, paymasterBase, providerEOA, token, 1_000_000n);
       await debugMintAndDeposit(clientOpt, paymasterOpt, providerEOA, token, 1_000_000n);
-
-      const accounts = await Promise.all([
-        toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
-        toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
-        toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
-        toSimpleSmartAccount({ owner, client: clientOpt, entryPoint, factoryAddress: accountFactoryAddress }),
-      ]);
-
-      account = new MultiChainSmartAccount(owner, accounts);
-
-      const config: CrossChainConfig = {
-        chains: [
-          { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth },
-          { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb },
-          { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase },
-          { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt },
-        ],
-        preferredProviders: [],
-        expireTimeSeconds: 3600,
-      };
-
-      sdk = new CrossChainSdk(account, config);
-
-      // TEMP: fund the source chain account with a bit of ETH for the first op
-      const ethClientWrapper = sdk.config.chains.on(ETH);
-      const arbClientWrapper = sdk.config.chains.on(ARB);
-      const baseClientWrapper = sdk.config.chains.on(BASE);
-      const optClientWrapper = sdk.config.chains.on(OPT);
-      await Promise.all([
-        fund(ethClientWrapper, account.addressOn(ETH)),
-        fund(arbClientWrapper, account.addressOn(ARB)),
-        fund(baseClientWrapper, account.addressOn(BASE)),
-        fund(optClientWrapper, account.addressOn(OPT)),
-      ]);
 
       // Give the account some USDC notionally
       await Promise.all([
@@ -191,6 +202,13 @@ describe('DeFi Supply Actions', () => {
         debugSetTokenAmount(arbClientWrapper, token, account, 1000000n),
         debugSetTokenAmount(baseClientWrapper, token, account, 1000000n),
         debugSetTokenAmount(optClientWrapper, token, account, 1000000n),
+      ]);
+    }
+
+    for (const token of [MATIC, WST_ETH]) {
+      await Promise.all([
+        debugMintAndDeposit(clientEth, paymasterEth, providerEOA, token, 10000000000000000000n),
+        debugSetTokenAmount(ethClientWrapper, token, account, 10000000000000000000n),
       ]);
     }
   });
@@ -801,8 +819,7 @@ describe('DeFi Supply Actions', () => {
   });
 
   describe('PendleSupplyAction', () => {
-    const ethMarketAddress = '0xc374f7ec85f8c7de3207a10bb1978ba104bda3b2';
-    const ethMarketTokenSyAddress = '0xcbc72d92b2dc8187414f6734718563898740c0bc';
+    const ethMarketAddress = '0x34280882267ffa6383b363e278b027be083bbe3b';
     const pendleDepositEventAbi = parseAbiItem(
       'event AddLiquiditySingleToken(address indexed caller, address indexed market, address indexed token, address receiver, uint256 netTokenIn, uint256 netLpOut, uint256 netSyInterm)',
     );
@@ -817,12 +834,12 @@ describe('DeFi Supply Actions', () => {
         .createBatch(ETH)
         .addAction(
           new ApproveAction({
-            token: wstETH,
+            token: WST_ETH,
             spender: pendle.addressOn(ETH),
             value: maxUint256,
           }),
         )
-        .addAction(new PendleSupplyAction(pendle, ethMarketAddress, wstETH, ethMarketTokenSyAddress, supplyAmount, onBehalf, (supplyAmount * 99n) / 100n));
+        .addAction(new PendleSupplyAction(pendle, ethMarketAddress, WST_ETH, supplyAmount, onBehalf, 0n));
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
@@ -838,7 +855,143 @@ describe('DeFi Supply Actions', () => {
       });
 
       const { caller, market, netLpOut, netSyInterm, netTokenIn, receiver, token } = logs[0].args;
+
       expect(caller?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(receiver?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(market?.toLowerCase()).to.be.equal(ethMarketAddress.toLowerCase());
+      expect(token?.toLowerCase()).to.be.equal(WST_ETH.addressOn(ETH).toLowerCase());
+      expect(netTokenIn).to.be.equal(supplyAmount);
+      expect(netSyInterm).to.be.equal(supplyAmount);
+      expect(netLpOut).to.be.gt(0);
+    });
+  });
+
+  describe('TenderizeSupplyAction', () => {
+    const marketEth = '0x05ea9b454677a383fc41c911298389cf188aabad';
+
+    const marketEthContract = MultichainTenderize.createMultichainContract(multichain, [{ chainId: ETH, address: marketEth }]);
+    const depositEventAbi = parseAbiItem('event Deposit(address indexed sender, address indexed receiver, uint256 assetsIn, uint256 tTokenOut)');
+
+    it('deposit', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+      const supplyAmount = 200000n;
+
+      builder
+        .createBatch(ETH)
+        .addAction(
+          new ApproveAction({
+            token: MATIC,
+            spender: marketEthContract.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new TenderizeSupplyAction(marketEthContract, supplyAmount, onBehalf));
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: marketEthContract.addressOn(ETH),
+        event: depositEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { sender, receiver, assetsIn, tTokenOut } = logs[0].args;
+      expect(sender?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(receiver?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(assetsIn).to.be.gt(0);
+      expect(tTokenOut).to.be.gt(0);
+    });
+  });
+
+  describe('OriginEtherSupplyAction', () => {
+    const ousdVaultEth = '0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70';
+
+    const ousdVaultEthContract = MultichainOriginEther.createMultichainContract(multichain, [{ chainId: ETH, address: ousdVaultEth }]);
+    const mintEventAbi = parseAbiItem('event Mint(address _addr, uint256 _value)');
+
+    it('deposit', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      const supplyAmount = 100001n;
+      const minSuplyAmount = supplyAmount - supplyAmount / 100n;
+
+      builder
+        .createBatch(ETH)
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: ousdVaultEthContract.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new OriginEtherSupplyAction(ousdVaultEthContract, USDC, supplyAmount, minSuplyAmount));
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: ousdVaultEthContract.addressOn(ETH),
+        event: mintEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { _addr, _value } = logs[0].args;
+      expect(_addr?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(_value).to.be.gt(0);
+    });
+
+    it('cross-chain + deposit', async () => {
+      const builder = sdk.createBuilder();
+
+      const supplyAmount = 100002n;
+      const minSuplyAmount = supplyAmount - supplyAmount / 100n;
+
+      builder.createBatch(ARB).addVoucherRequest({
+        tokens: [{ token: USDC, amount: supplyAmount }],
+        destinationChainId: ETH,
+      });
+
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      builder
+        .createBatch(ETH)
+        .useAllVouchers()
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: ousdVaultEthContract.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new OriginEtherSupplyAction(ousdVaultEthContract, USDC, supplyAmount, minSuplyAmount));
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: ousdVaultEthContract.addressOn(ETH),
+        event: mintEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { _addr, _value } = logs[0].args;
+      expect(_addr?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(_value).to.be.gt(0);
     });
   });
 });

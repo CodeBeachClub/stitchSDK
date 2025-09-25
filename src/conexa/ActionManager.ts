@@ -13,6 +13,14 @@ export class ActionManager {
       version: '3.0',
       chains: ['ethereum', 'arbitrum', 'base', 'optimism'],
     },
+    aave_permit: {
+      type: SupportedProtocols.AAVE_PERMIT,
+      name: 'Aave with Permit',
+      description: 'Aave supply with permit signature',
+      supported: true,
+      version: '3.0',
+      chains: ['ethereum', 'arbitrum', 'base', 'optimism'],
+    },
     beefy: {
       type: SupportedProtocols.BEEFY,
       name: 'Beefy',
@@ -21,13 +29,13 @@ export class ActionManager {
       version: '3.0',
       chains: ['ethereum', 'arbitrum', 'base', 'optimism'],
     },
-    aave_permit: {
-      type: SupportedProtocols.AAVE_PERMIT,
-      name: 'Aave with Permit',
-      description: 'Aave supply with permit signature',
+    eigen: {
+      type: SupportedProtocols.EIGEN,
+      name: 'EigenLayer',
+      description: 'Restaking protocol',
       supported: true,
-      version: '3.0',
-      chains: ['ethereum', 'arbitrum', 'base', 'optimism'],
+      version: '1.0',
+      chains: ['ethereum'],
     },
     lido: {
       type: SupportedProtocols.LIDO,
@@ -45,12 +53,20 @@ export class ActionManager {
       version: '1.0',
       chains: ['ethereum', 'arbitrum', 'base'],
     },
-    eigen: {
-      type: SupportedProtocols.EIGEN,
-      name: 'EigenLayer',
-      description: 'Restaking protocol',
+    oeth: {
+      type: SupportedProtocols.OETH,
+      name: 'Origin Ether',
+      description: 'Origin ether protocol',
       supported: true,
       version: '1.0',
+      chains: ['ethereum'],
+    },
+    tenderize: {
+      type: SupportedProtocols.TENDERIZE,
+      name: 'Tenderize',
+      description: 'Tenderize protocol',
+      supported: true,
+      version: '3.0',
       chains: ['ethereum'],
     },
     yearn: {

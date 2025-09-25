@@ -1,8 +1,9 @@
-import { Address, ethAddress, zeroAddress } from 'viem';
+import { Address } from 'viem';
 import { CrossChainSdk, ApproveAction, MultichainToken, CrossChainBuilder } from 'chain-abstraction';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 import { OdosSwapAction } from '../protocols';
 import { Logger } from './common/logger';
+import { isNativeToken } from './utils/isNativeToken';
 
 import {
   SupplyAction,
@@ -19,7 +20,6 @@ import {
 export class ExecutionEngine {
   private isExecuting: boolean = false;
   private logger: Logger = new Logger();
-  private nativeAddresses: Set<string> = new Set<string>([zeroAddress, ethAddress]);
 
   constructor(
     private readonly crossChainSdk: CrossChainSdk,
@@ -450,6 +450,8 @@ export class ExecutionEngine {
     if ('vault' in action) return true; // Morpho
     if ('pool' in action) return true; // Aave
     if ('strategyManager' in action) return true; // Eigen
+    if ('router' in action) return true;
+    if ('market' in action) return true;
     if ('contract' in action) return false; // Lido uses native ETH
 
     return true; // Default to true for safety
@@ -483,7 +485,7 @@ export class ExecutionEngine {
     const accountAddress = this.crossChainSdk.account.addressOn(chainId);
     const tokenAddress = token.addressOn(chainId).toLowerCase();
 
-    if (this.nativeAddresses.has(tokenAddress)) {
+    if (isNativeToken(tokenAddress)) {
       const client = this.crossChainSdk.config.chains.clients.get(chainId);
       if (!client) {
         throw new Error(`No client found for chainId ${chainId}`);

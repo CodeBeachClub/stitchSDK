@@ -34,8 +34,9 @@ import { MultichainAavePool, MultichainBeefy, MultichainEigen, MultichainLido, M
 import { deployments } from './config/ChainDeployment';
 
 import { ApproveAction } from 'chain-abstraction';
-import { crossChainConfig, multichainClient } from './utils/MultiChainUtils';
 import { SupportedProtocols } from './enums/SupportedProtocols';
+import { crossChainConfig, multichainClient } from './utils/MultiChainUtils';
+import { isNativeToken } from './utils/isNativeToken';
 
 export class ConexaSDK {
   private account!: MultiChainSmartAccount;
@@ -331,17 +332,28 @@ export class ConexaSDK {
           throw new Error(`Swap failed: token not found, chainId: ${swapResult.fromChainId}`);
         }
 
+        const isNative = isNativeToken(swapResult.fromTokenAddress!);
         const chainId = BigInt(swapResult.fromChainId);
         const key = `${chainId.toString()}:${inputToken.addressOn(chainId)}`;
 
-        const swapActions = [
-          new ApproveAction({
-            token: inputToken,
-            spender: odosSwap.addressOn(chainId),
-            value: swapResult.inputAmount! + swapResult.inputAmount! / 100n,
-          }),
-          new OdosSwapAction(odosSwap, swapResult.transactionData, 0n),
+        const swapActions: Array<ApproveAction | OdosSwapAction> = [
+          new OdosSwapAction(odosSwap, swapResult.transactionData, isNative ? swapResult.inputAmount! : 0n),
         ];
+
+        if (!isNative) {
+          swapActions.unshift(
+            new ApproveAction({
+              token: inputToken,
+              spender: odosSwap.addressOn(chainId),
+              value: 0n,
+            }),
+            new ApproveAction({
+              token: inputToken,
+              spender: odosSwap.addressOn(chainId),
+              value: swapResult.inputAmount! + swapResult.inputAmount! / 100n,
+            }),
+          );
+        }
 
         if (!actions.has(key)) {
           actions.set(key, []);

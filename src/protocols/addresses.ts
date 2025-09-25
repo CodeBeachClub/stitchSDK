@@ -65,6 +65,9 @@ export const PENDLE_ADDRESSES: AddressPerChain = [
 
 export const EIGEN_LAYER_ADDRESSES: AddressPerChain = [{ chainId: BigInt(mainnet.id), address: '0x858646372CC42E1A627fcE94aa7A7033e7CF075A' }];
 
+export const TENDERIZE_ADDRESSES: AddressPerChain = [{ chainId: BigInt(mainnet.id), address: '0x3A7432E481f4cDFfb129dEdA6C4F148d0d53c92F' }];
+export const ORIGIN_ETHER_ADDRESSES: AddressPerChain = [{ chainId: BigInt(mainnet.id), address: '0x39254033945AA2E4809Cc2977E7087BEE48bd7Ab' }];
+
 export const SWAP_ADDRESSES: AddressPerChain = [
   { chainId: BigInt(mainnet.id), address: '0xCf5540fFFCdC3d510B18bFcA6d2b9987b0772559' },
   { chainId: BigInt(arbitrum.id), address: '0xa669e7A0d4b3e4Fa48af2dE86BD4CD7126Be4e13' },

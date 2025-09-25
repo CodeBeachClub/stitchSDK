@@ -97,6 +97,17 @@ export class TokenManager {
       )
       .map((token) => new MultichainToken(this.multichainClient, token));
 
+    //ETH tokens
+    const ethTokens = tokensData
+      .filter((token) => ['steth', 'matic', 'wsteth', 'weth'].includes(token.symbol.toLowerCase())) // Error with other tokens
+      .map((token) =>
+        Object.entries(token.addresses).map(([chainId, address]) => ({
+          chainId: BigInt(chainId),
+          address,
+        })),
+      )
+      .map((token) => new MultichainToken(this.multichainClient, token));
+
     const ethClientWrapper = this.crossChainSdk.config.chains.on(ETH);
     const arbClientWrapper = this.crossChainSdk.config.chains.on(ARB);
     const baseClientWrapper = this.crossChainSdk.config.chains.on(BASE);
@@ -136,6 +147,11 @@ export class TokenManager {
         debugSetTokenAmount(baseClientWrapper, token, this.crossChainSdk.account, 10000000n),
         debugSetTokenAmount(optClientWrapper, token, this.crossChainSdk.account, 10000000n),
       ]);
+    }
+
+    for (const token of ethTokens) {
+      await debugSetTokenAmount(ethClientWrapper, token, this.crossChainSdk.account, 10000000000000000000n);
+      await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 10000000000000000000n);
     }
   }
 }

@@ -1,6 +1,15 @@
-import { AaveSupplyAction, BeefySupplyAction, LidoSupplyAction, MorphoSupplyAction, EigenSupplyAction, YearnSupplyAction } from '../protocols';
+import {
+  AaveSupplyAction,
+  BeefySupplyAction,
+  EigenSupplyAction,
+  LidoSupplyAction,
+  MorphoSupplyAction,
+  OriginEtherSupplyAction,
+  TenderizeSupplyAction,
+  YearnSupplyAction,
+} from '../protocols';
 
-import { MultichainToken } from 'chain-abstraction';
+import { MultichainToken, MultichainContract } from 'chain-abstraction';
 import { SupportedProtocols } from '../conexa/enums/SupportedProtocols';
 
 export * from './Protocols';
@@ -87,7 +96,15 @@ export interface ProtocolAction {
 }
 
 // Union types for supply actions
-export type SupplyAction = AaveSupplyAction | BeefySupplyAction | LidoSupplyAction | MorphoSupplyAction | EigenSupplyAction | YearnSupplyAction;
+export type SupplyAction =
+  | AaveSupplyAction
+  | BeefySupplyAction
+  | EigenSupplyAction
+  | LidoSupplyAction
+  | MorphoSupplyAction
+  | OriginEtherSupplyAction
+  | TenderizeSupplyAction
+  | YearnSupplyAction;
 
 export type ExecutionCallback = (
   result: { status: ExecutionStatus; id?: number; parentId?: number; type?: ExecutionType; error?: string; chainId?: string },
@@ -144,4 +161,8 @@ export interface ExecutionState {
   id: number;
   parentId: number;
   type: ExecutionType;
+}
+
+export interface MultichainContractFactory {
+  createMultichainContract(config: any, mappings: { chainId: number; address: string }[]): MultichainContract;
 }

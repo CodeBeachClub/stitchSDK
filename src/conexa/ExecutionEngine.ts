@@ -2,6 +2,7 @@ import { Address, ethAddress, zeroAddress } from 'viem';
 import { CrossChainSdk, ApproveAction, MultichainToken, CrossChainBuilder } from 'chain-abstraction';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 import { OdosSwapAction } from '../protocols';
+import { Logger } from './common/logger';
 
 import {
   SupplyAction,
@@ -14,15 +15,6 @@ import {
   ExecutionCallback,
   NodeType,
 } from '../types';
-
-class Logger {
-  debug(message: string, data?: any) {
-    console.log(`[DEBUG] ${message}`, data);
-  }
-  error(message: string, data?: any) {
-    console.error(`[ERROR] ${message}`, data);
-  }
-}
 
 export class ExecutionEngine {
   private isExecuting: boolean = false;

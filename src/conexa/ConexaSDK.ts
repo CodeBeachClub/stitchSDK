@@ -61,6 +61,14 @@ export class ConexaSDK {
     this.outputManager = new AssetManager();
     this.actionManager = new ActionManager();
     this.executionGraphBuilder = new ExecutionGraphBuilder();
+
+    const aavePool = new MultichainAavePool(multichainClient);
+    const beefy = new MultichainBeefy(multichainClient);
+    const eigen = new MultichainEigen(multichainClient);
+    const lido = new MultichainLido(multichainClient);
+    const morpho = new MultichainMorpho(multichainClient);
+
+    this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, beefy, eigen, lido, morpho);
   }
 
   // Static factory method to create and initialize ConexaSDK
@@ -77,19 +85,11 @@ export class ConexaSDK {
       const chainAccounts = await Promise.all(Object.values(deployments).map((deployment) => deployment.getSimpleSmartAccount(owner)));
       this.account = new MultiChainSmartAccount(owner, chainAccounts);
 
-      const aavePool = new MultichainAavePool(multichainClient);
-      const beefy = new MultichainBeefy(multichainClient);
-      const eigen = new MultichainEigen(multichainClient);
-      const lido = new MultichainLido(multichainClient);
-      const morpho = new MultichainMorpho(multichainClient);
-
       this.crossChainSdk = new CrossChainSdk(this.account, crossChainConfig);
 
-      this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, beefy, eigen, lido, morpho);
       this.executionEngine = new ExecutionEngine(this.crossChainSdk, this.protocolActionBuilder);
-      this.tokenManager = new TokenManager(multichainClient, this.crossChainSdk);
-
       this.swapManager = new SwapManager(this.crossChainSdk);
+      this.tokenManager = new TokenManager(multichainClient, this.crossChainSdk);
     } catch (error) {
       throw new Error(`Failed to initialize SDK: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }

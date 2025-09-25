@@ -1,19 +1,29 @@
-import { Address } from 'viem';
-import { CrossChainSdk, ApproveAction, MultichainClient, MultichainToken } from 'chain-abstraction';
-import { ActionManager } from './ActionManager';
+import { Address, ethAddress, zeroAddress } from 'viem';
+import { CrossChainSdk, ApproveAction, MultichainToken, CrossChainBuilder } from 'chain-abstraction';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
-import { InputAsset, OutputAsset, SupplyAction, ExecutionGraph, ExecutionGraphNode } from '../types';
 import { OdosSwapAction } from '../protocols';
+import { Logger } from './common/logger';
+
+import {
+  SupplyAction,
+  ExecutionGraph,
+  ExecutionGraphNode,
+  ExecutionInput,
+  ExecutionOutput,
+  ExecutionStatus,
+  ExecutionType,
+  ExecutionCallback,
+  NodeType,
+} from '../types';
 
 export class ExecutionEngine {
-  private executionDump: string | null = null;
   private isExecuting: boolean = false;
+  private logger: Logger = new Logger();
+  private nativeAddresses: Set<string> = new Set<string>([zeroAddress, ethAddress]);
 
   constructor(
-    private crossChainSdk: CrossChainSdk,
-    private multichainClient: MultichainClient,
-    private protocolActionBuilder: ProtocolActionBuilder,
-    private actionManager: ActionManager,
+    private readonly crossChainSdk: CrossChainSdk,
+    private readonly protocolActionBuilder: ProtocolActionBuilder,
   ) {}
 
   /**
@@ -28,50 +38,44 @@ export class ExecutionEngine {
    */
   async execute(
     chainId: bigint,
-    inputAssets: any[],
-    outputAsset: any,
+    inputAssets: ExecutionInput[],
+    outputAsset: ExecutionOutput,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
-    callback?: Function,
+    callback?: ExecutionCallback,
     swapActions?: Map<string, Array<ApproveAction | OdosSwapAction>>,
-  ): Promise<string> {
-    if (this.isExecuting) {
-      throw new Error('Execution already in progress');
+  ): Promise<void> {
+    if (!inputAssets.length) {
+      throw new Error('Input assets cannot be empty');
+    }
+    if (!outputAsset.multichainToken || !outputAsset.protocolAddress) {
+      throw new Error('Invalid output asset configuration');
     }
 
-    if (!this.crossChainSdk) {
-      throw new Error('CrossChainSdk not set. Call setCrossChainSdk() first.');
-    }
-
-    this.isExecuting = true;
-    this.executionDump = 'execution_state_dump';
-
-    try {
+    return this.withExecutionLock(async () => {
       // Check if this is a cross-chain operation
       const isCrossChain = this.isCrossChainOperation(inputAssets, outputAsset);
 
-      if (isCrossChain) {
-        console.log(`Cross-chain operation detected: ${inputAssets[0]?.chainId} → ${outputAsset.chainId}`);
-        return this.executeCrossChain(inputAssets, outputAsset, executionGraph, callback, swapActions);
+      try {
+        if (isCrossChain) {
+          return this.executeCrossChain(inputAssets, outputAsset, executionGraph, callback, swapActions);
+        }
+        return this.executeSingleChain(chainId, inputAssets, outputAsset, executionGraph, callback, swapActions);
+      } catch (error) {
+        if (callback) {
+          callback(
+            {
+              status: ExecutionStatus.failed,
+              chainId: chainId.toString(),
+              error: error instanceof Error ? error.message : 'Unknown error',
+            },
+            undefined,
+            undefined,
+            undefined,
+          );
+        }
+        throw error;
       }
-
-      return this.executeSingleChain(chainId, inputAssets, outputAsset, executionGraph, callback, swapActions);
-    } catch (error) {
-      // Send failed state for supply operation
-      if (callback) {
-        const callbackData = {
-          status: 'failed',
-          id: 2,
-          parentId: 1,
-          type: 'supply',
-          error: error instanceof Error ? error.message : 'Unknown error',
-          chainId: chainId.toString(),
-        };
-        callback(callbackData, undefined, undefined, undefined);
-      }
-      throw error;
-    } finally {
-      this.isExecuting = false;
-    }
+    });
   }
 
   /**
@@ -86,42 +90,28 @@ export class ExecutionEngine {
    */
   private async executeSingleChain(
     chainId: bigint,
-    inputAssets: InputAsset[],
-    outputAsset: OutputAsset,
+    inputAssets: ExecutionInput[],
+    outputAsset: ExecutionOutput,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
-    callback?: Function,
+    callback?: ExecutionCallback,
     swapActions?: Map<string, Array<ApproveAction | OdosSwapAction>>,
-  ): Promise<string> {
-    console.log('Executing single-chain operation...');
-    console.log('Input assets:', inputAssets);
-    console.log('Output asset:', outputAsset);
-    // Check if crossChainSdk is available
-    if (!this.crossChainSdk) {
-      throw new Error('CrossChainSdk not available for cross-chain operation');
-    }
-
-    const actionResults = [];
+  ): Promise<void> {
+    this.logger.debug('Executing single-chain operation...', { inputAssets: inputAssets, outputAsset: outputAsset });
 
     try {
-      // Single chain execution
-      console.log(`Executing actions on chain: ${chainId}`);
-
-      // Create builder and add actions
       const builder = this.crossChainSdk.createBuilder();
       const batch = builder.createBatch(chainId);
 
       if (swapActions && swapActions.size > 0) {
-        console.log(`Adding ${swapActions.size} swap actions first`);
-        await this.executeSwapActions(inputAssets, outputAsset, swapActions, executionGraph, callback);
+        const { updatedInputAssets, updatedOutputAsset } = await this.executeSwapActions(inputAssets, outputAsset, swapActions, executionGraph, callback);
 
-        outputAsset.amount = inputAssets.reduce((sum, current) => sum + current.amount, 0n);
-
-        console.log('Updated input assets:', inputAssets);
-        console.log('Updated output asset:', outputAsset);
+        // Apply the updated data
+        Object.assign(inputAssets, updatedInputAssets);
+        Object.assign(outputAsset, updatedOutputAsset);
       }
 
       // Create protocol action
-      const action = this.protocolActionBuilder.protocolBuilders[outputAsset.protocol](outputAsset, outputAsset.multichainToken!, (chainId: number) =>
+      const action = this.protocolActionBuilder.protocolBuilders[outputAsset.protocol](outputAsset, outputAsset.multichainToken, (chainId: number) =>
         this.getAccountAddress(chainId),
       );
 
@@ -134,53 +124,33 @@ export class ExecutionEngine {
       //need approval should be insode the action
       if (this.needsApproval(action)) {
         const approveAction = this.createApproveAction(chainId, inputAssets, outputAsset);
-
         batch.addAction(approveAction);
       }
 
       // Add the main action
       batch.addAction(action);
 
-      actionResults.push({
-        actionType: action.constructor.name,
-        status: 'pending',
-        timestamp: new Date().toISOString(),
-      });
-
       // Build and execute
       const exec = await builder.build();
       await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
 
       const batchLength = exec.builder.batchBuilders.length;
+      const inputNodes = executionGraph.filter((node) => node.type === NodeType.input);
 
-      const inputNodes = executionGraph.filter((node) => node.type === 'input');
-
-      await exec.execute(this.executionCallback(batchLength, inputNodes, new Map<number, ExecutionGraphNode[]>(), callback));
-
-      this.executionDump = JSON.stringify({
-        timestamp: new Date().toISOString(),
-        status: 'completed',
-        actions: actionResults,
-        chainId: chainId.toString(),
-        type: 'single-chain',
-      });
-      return 'OK';
+      return exec.execute(this.executionCallback(batchLength, inputNodes, new Map<number, ExecutionGraphNode[]>(), callback));
     } catch (error) {
-      // Send failed state for supply operation
       if (callback) {
-        const callbackData = {
-          status: 'failed',
-          id: 2,
-          parentId: 1,
-          type: 'supply',
-          error: error instanceof Error ? error.message : 'Unknown error',
-          chainId: chainId.toString(),
-        };
-        callback(callbackData, undefined, undefined, undefined);
+        callback(
+          {
+            status: ExecutionStatus.failed,
+            error: error instanceof Error ? error.message : 'Unknown error',
+          },
+          undefined,
+          undefined,
+          undefined,
+        );
       }
       throw error;
-    } finally {
-      this.isExecuting = false;
     }
   }
 
@@ -194,29 +164,20 @@ export class ExecutionEngine {
    * @returns A promise resolving to the operation result.
    */
   private async executeCrossChain(
-    inputAssets: InputAsset[],
-    outputAsset: OutputAsset,
+    inputAssets: ExecutionInput[],
+    outputAsset: ExecutionOutput,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
-    callback?: Function,
+    callback?: ExecutionCallback,
     swapActions?: Map<string, Array<ApproveAction | OdosSwapAction>>,
-  ): Promise<string> {
-    console.log('Executing cross-chain operation...');
-    console.log('Input assets:', inputAssets);
-    console.log('Output asset:', outputAsset);
-
-    // Check if crossChainSdk is available
-    if (!this.crossChainSdk) {
-      throw new Error('CrossChainSdk not available for cross-chain operation');
-    }
+  ): Promise<void> {
+    this.logger.debug('Executing cross-chain operation...', { inputAssets: inputAssets, outputAsset: outputAsset });
 
     try {
-      const actionResults = [];
       if (swapActions?.size) {
-        await this.executeSwapActions(inputAssets, outputAsset, swapActions, executionGraph, callback);
+        const { updatedInputAssets, updatedOutputAsset } = await this.executeSwapActions(inputAssets, outputAsset, swapActions, executionGraph, callback);
 
-        outputAsset.amount = inputAssets.reduce((sum, current) => sum + current.amount, 0n);
-        console.log('Updated input assets:', { inputAssets });
-        console.log('Updated output asset:', { outputAsset });
+        Object.assign(inputAssets, updatedInputAssets);
+        Object.assign(outputAsset, updatedOutputAsset);
       }
 
       const builder = this.crossChainSdk.createBuilder();
@@ -225,65 +186,10 @@ export class ExecutionEngine {
       const assetsByChain = this.groupAssetsAndNodes(inputAssets, outputAsset);
       const voucherNodes = new Map<number, ExecutionGraphNode[]>();
 
-      // Create voucher requests for each source chain
-      let index = 0;
-      for (const [sourceChain, assets] of assetsByChain) {
-        console.log(`Creating voucher request for chain ${sourceChain} with ${assets.length} assets`);
+      // Step 2: Create voucher requests for each source chain
+      await this.createVoucherRequests(builder, assetsByChain, outputAsset, executionGraph, voucherNodes, inputAssets);
 
-        const sourceChainId = BigInt(sourceChain);
-
-        const tokens: Array<{ amount: bigint; token: MultichainToken }> = Object.values(
-          assets.reduce<Record<string, { amount: bigint; token: MultichainToken }>>((acc, asset) => {
-            console.log('Processing asset for voucher request:', {
-              chainId: asset.chainId,
-              address: asset.address,
-              amount: asset.amount,
-              decimals: asset.decimals,
-            });
-
-            const token = asset.voucherToken!;
-            const tokenAddress = token.addressOn(BigInt(sourceChain)).toLowerCase();
-
-            if (!acc[tokenAddress]) {
-              acc[tokenAddress] = {
-                token,
-                amount: BigInt(asset.amount),
-              };
-            } else {
-              acc[tokenAddress].amount += BigInt(asset.amount);
-            }
-
-            return acc;
-          }, {}),
-        );
-
-        const tokenAddresses = tokens.map((t) => t.token.addressOn(sourceChainId).toLowerCase());
-        const inputs = inputAssets
-          .filter((asset) => !!asset.voucherToken && tokenAddresses.includes(asset.voucherToken.addressOn(sourceChainId).toLowerCase()))
-          .map((asset) => asset.multichainToken?.addressOn(sourceChainId)?.toLowerCase());
-
-        if (!voucherNodes.has(index)) {
-          voucherNodes.set(index, []);
-        }
-
-        const executionNodes = executionGraph.filter((n) => n.type === 'input' && !!n.address && inputs.includes(n.address.toLowerCase()));
-        voucherNodes.get(index)!.push(...executionNodes);
-        index++;
-
-        // Create batch for this source chain and add voucher request
-        const sourceBatch = builder.createBatch(sourceChainId);
-        sourceBatch.addVoucherRequest({
-          tokens,
-          destinationChainId: BigInt(outputAsset.chainId),
-        });
-
-        console.log('Added vouchers:', {
-          tokens: tokens.map((x) => ({ address: x.token.addressOn(sourceChainId), amount: x.amount })),
-          chainId: outputAsset.chainId,
-        });
-      }
-
-      // Step 2: Create actions on destination chain
+      // Step 3: Create actions on destination chain
       const destChainId = BigInt(outputAsset.chainId);
       const destBatch = builder.createBatch(destChainId);
 
@@ -291,7 +197,7 @@ export class ExecutionEngine {
       destBatch.useAllVouchers();
 
       // Create protocol action
-      const action = this.protocolActionBuilder.protocolBuilders[outputAsset.protocol](outputAsset, outputAsset.multichainToken!, (chainId: number) =>
+      const action = this.protocolActionBuilder.protocolBuilders[outputAsset.protocol](outputAsset, outputAsset.multichainToken, (chainId: number) =>
         this.getAccountAddress(chainId),
       );
 
@@ -302,110 +208,85 @@ export class ExecutionEngine {
       // Add actions on destination chain
       // Add approve action if needed
       if (this.needsApproval(action)) {
-        console.log('Adding ApproveAction...');
         const approveAction = this.createApproveAction(destChainId, inputAssets, outputAsset);
 
         destBatch.addAction(approveAction);
-        console.log('ApproveAction added successfully');
       }
 
-      // Add the main action
-      console.log('Adding main action...');
-      console.log('Action details:', {
-        constructor: action.constructor.name,
-        target: (action as any).target,
-        functionName: (action as any).functionName,
-        args: (action as any).args,
-        value: (action as any).value,
-      });
-
       destBatch.addAction(action);
-      console.log('Main action added successfully');
-
-      actionResults.push({
-        actionType: action.constructor.name,
-        status: 'pending',
-        timestamp: new Date().toISOString(),
-      });
 
       // Build and execute cross-chain operation
-      console.log('Building cross-chain operation...');
       const exec = await builder.build();
 
       const batchLength = exec.builder.batchBuilders.length;
-      const bridgeNodes = executionGraph.filter((node) => node.type === 'bridge');
+      const bridgeNodes = executionGraph.filter((node) => node.type === NodeType.bridge);
 
-      console.log('Cross-chain operation built successfully');
-
-      console.log('Signing user operations...');
       await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
-      console.log('User operations signed successfully');
 
-      console.log('Executing cross-chain operation...');
-      await exec.execute(this.executionCallback(batchLength, bridgeNodes, voucherNodes, callback));
-
-      console.log('Cross-chain operation executed successfully');
-
-      this.executionDump = JSON.stringify({
-        timestamp: new Date().toISOString(),
-        status: 'completed',
-        actions: actionResults,
-        sourceChains: Array.from(assetsByChain.keys()),
-        destinationChainId: destChainId.toString(),
-        type: 'cross-chain',
-      });
-
-      return 'Cross-chain operation completed successfully';
+      return exec.execute(this.executionCallback(batchLength, bridgeNodes, voucherNodes, callback));
     } catch (error) {
       // Send failed state for bridge operation
       if (callback) {
-        const callbackData = {
-          status: 'failed',
-          id: 2,
-          parentId: 1,
-          type: 'bridge',
-          error: error instanceof Error ? error.message : 'Unknown error',
-          sourceChains: inputAssets.map((asset) => asset.chainId),
-          destinationChain: outputAsset.chainId,
-        };
-        callback(callbackData, undefined, undefined, undefined);
+        callback(
+          {
+            status: ExecutionStatus.failed,
+            error: error instanceof Error ? error.message : 'Unknown error',
+          },
+          undefined,
+          undefined,
+          undefined,
+        );
       }
       throw error;
     }
   }
 
+  // Execute swap actions
   private async executeSwapActions(
-    inputAssets: InputAsset[],
-    outputAsset: OutputAsset,
-    swapActions: Map<string, any[]>,
+    inputAssets: ExecutionInput[],
+    outputAsset: ExecutionOutput,
+    swapActions: Map<string, Array<ApproveAction | OdosSwapAction>>,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
-    callback?: Function,
-  ): Promise<{ totalSwapAmount: bigint }> {
-    const targetToken = outputAsset.multichainToken!;
-    const inputNodes = executionGraph.filter((node) => node.type === 'input');
+    callback?: ExecutionCallback,
+  ): Promise<{ totalSwapAmount: bigint; updatedInputAssets: ExecutionInput[]; updatedOutputAsset: ExecutionOutput }> {
+    this.logger.debug('Executing swap operation...', { swapActionsCount: swapActions.size });
+
+    const updatedInputAssets = inputAssets.map((asset) => ({ ...asset }));
+    const updatedOutputAsset = { ...outputAsset };
+    const targetToken = outputAsset.multichainToken;
+    const inputNodes = executionGraph.filter((node) => node.type === NodeType.input);
 
     let totalSwapAmount = 0n;
 
     try {
-      const processSwapActions = async (key: string, actions: any[], chainId: bigint, tokenAddress: string): Promise<bigint> => {
-        if (!this.crossChainSdk) {
-          throw new Error('CrossChainSdk not available for cross-chain operation');
-        }
+      const processSwapActions = async (
+        key: string,
+        actions: Array<ApproveAction | OdosSwapAction>,
+        chainId: bigint,
+        tokenAddress: string,
+      ): Promise<bigint> => {
+        actions.forEach((action) => {
+          if (!(action instanceof ApproveAction) && !(action instanceof OdosSwapAction)) {
+            throw new Error(`Invalid action type for key ${key}`);
+          }
+        });
 
         const swapBuilder = this.crossChainSdk.createBuilder();
         const swapBatch = swapBuilder.createBatch(chainId);
         const swapNodes = inputNodes.filter((node) => (node as ExecutionGraphNode).address?.toLowerCase() === tokenAddress.toLowerCase());
-        const inputAsset = inputAssets.find((asset) => asset.originAddress?.toLowerCase() === tokenAddress.toLowerCase());
+        const inputAssetIndex = updatedInputAssets.findIndex((asset) => asset.originAddress?.toLowerCase() === tokenAddress.toLowerCase());
 
-        if (!inputAsset) {
+        if (inputAssetIndex === -1) {
           throw new Error(`Input asset not found for token address: ${tokenAddress}`);
         }
 
-        const { totalBalance: beforeBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
+        const inputAsset = updatedInputAssets[inputAssetIndex];
+
+        const beforeBalance = await this.getAccountBalance(chainId, targetToken);
 
         actions.forEach((action) => {
           if (action instanceof ApproveAction) {
-            console.log(`ApproveAction value: ${action.data.value}, address: ${action.data.token.addressOn(BigInt(inputAsset.chainId))}`);
+            this.logger.debug(`ApproveAction value: ${action.data.value}, address: ${action.data.token.addressOn(BigInt(inputAsset.chainId))}`);
           }
           swapBatch.addAction(action);
         });
@@ -417,15 +298,14 @@ export class ExecutionEngine {
           this.handleExecutionResult(type, action, index, revertReason, 'swap', swapNodes, callback);
         });
 
-        const { totalBalance: afterBalance } = await targetToken.totalBalanceOf(this.crossChainSdk.account.addressOn(chainId));
-
+        const afterBalance = await this.getAccountBalance(chainId, targetToken);
         const amountDelta = afterBalance - beforeBalance;
 
         if (amountDelta === 0n) {
           throw new Error('Performing swap error');
         }
 
-        inputAsset.amount = amountDelta;
+        updatedInputAssets[inputAssetIndex] = { ...inputAsset, amount: amountDelta };
         return amountDelta;
       };
 
@@ -439,22 +319,86 @@ export class ExecutionEngine {
           const swapAmount = await processSwapActions(key, actions, chainId, tokenAddress);
           totalSwapAmount += swapAmount;
         } catch (error) {
-          console.error(`Error processing swap actions for key ${key}:`, error);
+          this.logger.error(`Error processing swap actions for key ${key}:`, error);
           throw error;
         }
       }
 
-      console.log('Amount after swap: ', { totalSwapAmount });
+      updatedOutputAsset.amount = updatedInputAssets.reduce((sum, current) => sum + current.amount, 0n);
 
-      return { totalSwapAmount };
+      return { totalSwapAmount, updatedInputAssets, updatedOutputAsset };
     } catch (error) {
       throw error;
     }
   }
 
+  // Create voucher requests
+  private async createVoucherRequests(
+    builder: CrossChainBuilder,
+    assetsByChain: Map<number, ExecutionInput[]>,
+    outputAsset: ExecutionOutput,
+    executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
+    voucherNodes: Map<number, ExecutionGraphNode[]>,
+    inputAssets: ExecutionInput[],
+  ): Promise<void> {
+    let index = 0;
+
+    for (const [sourceChain, assets] of assetsByChain) {
+      this.logger.debug(`Creating voucher request for chain ${sourceChain} with ${assets.length} assets`);
+
+      const sourceChainId = BigInt(sourceChain);
+      const tokens = this.aggregateTokens(assets, sourceChainId);
+
+      const tokenAddresses = tokens.map((t) => t.token.addressOn(sourceChainId).toLowerCase());
+      const inputs = inputAssets
+        .filter((asset) => !!asset.voucherToken && tokenAddresses.includes(asset.voucherToken.addressOn(sourceChainId).toLowerCase()))
+        .map((asset) => asset.multichainToken?.addressOn(sourceChainId)?.toLowerCase());
+
+      if (!voucherNodes.has(index)) {
+        voucherNodes.set(index, []);
+      }
+
+      const executionNodes = executionGraph.filter((n) => n.type === NodeType.input && !!n.address && inputs.includes(n.address.toLowerCase()));
+      voucherNodes.get(index)!.push(...executionNodes);
+      index++;
+
+      const sourceBatch = builder.createBatch(sourceChainId);
+      sourceBatch.addVoucherRequest({
+        tokens,
+        destinationChainId: BigInt(outputAsset.chainId),
+      });
+
+      this.logger.debug('Added vouchers:', {
+        tokens: tokens.map((x) => ({ address: x.token.addressOn(sourceChainId), amount: x.amount })),
+        chainId: outputAsset.chainId,
+      });
+    }
+  }
+
+  // Aggregate tokens for vouchers
+  private aggregateTokens(assets: ExecutionInput[], chainId: bigint): Array<{ amount: bigint; token: MultichainToken }> {
+    return Object.values(
+      assets.reduce<Record<string, { amount: bigint; token: MultichainToken }>>((acc, asset) => {
+        const token = asset.voucherToken!;
+        const tokenAddress = token.addressOn(chainId).toLowerCase();
+
+        if (!acc[tokenAddress]) {
+          acc[tokenAddress] = {
+            token,
+            amount: BigInt(asset.amount),
+          };
+        } else {
+          acc[tokenAddress].amount += BigInt(asset.amount);
+        }
+
+        return acc;
+      }, {}),
+    );
+  }
+
   // Group assets by their chainId
-  private groupAssetsAndNodes(inputAssets: InputAsset[], outputAsset: OutputAsset): Map<number, InputAsset[]> {
-    const assetsByChain = new Map<number, any[]>();
+  private groupAssetsAndNodes(inputAssets: ExecutionInput[], outputAsset: ExecutionOutput): Map<number, ExecutionInput[]> {
+    const assetsByChain = new Map<number, ExecutionInput[]>();
 
     inputAssets
       .filter((asset) => asset.chainId !== outputAsset.chainId)
@@ -466,12 +410,11 @@ export class ExecutionEngine {
         assetsByChain.get(chainId)!.push(asset);
       });
 
-    console.log('Assets grouped by chain:', Object.fromEntries(assetsByChain));
     return assetsByChain;
   }
 
-  private createApproveAction(chainId: bigint, inputAssets: InputAsset[], outputAsset: OutputAsset): ApproveAction {
-    console.log('Creating ApproveAction with:', {
+  private createApproveAction(chainId: bigint, inputAssets: ExecutionInput[], outputAsset: ExecutionOutput): ApproveAction {
+    this.logger.debug('Creating ApproveAction with:', {
       chainId: chainId.toString(),
       inputAssets: inputAssets.map((asset) => ({ chainId: asset.chainId, address: asset.address })),
       outputAsset: { protocolAddress: outputAsset.protocolAddress, tokenAddress: outputAsset.tokenAddress },
@@ -490,19 +433,13 @@ export class ExecutionEngine {
       throw new Error('No spender address found in output asset');
     }
 
-    const totalApproveAmount = inputAssets.reduce((sum, current) => sum + current.amount, 0n);
-
-    console.log('Token and spender addresses for cross-chain approval:', { tokenAddress, spenderAddress });
-
-    // Create approve action with max approval
     return new ApproveAction({
       token: outputAsset.multichainToken!,
       spender: spenderAddress,
-      value: totalApproveAmount,
+      value: inputAssets.reduce((sum, current) => sum + current.amount, 0n),
     });
   }
 
-  //should be part of the action
   private needsApproval(action: SupplyAction): boolean {
     // Check if action needs token approval
     // For supply actions, we need approval if:
@@ -518,64 +455,58 @@ export class ExecutionEngine {
     return true; // Default to true for safety
   }
 
-  private isCrossChainOperation(inputAssets: any[], outputAsset: any): boolean {
+  private isCrossChainOperation(inputAssets: ExecutionInput[], outputAsset: ExecutionOutput): boolean {
     // Check if any input asset is on a different chain than output
     const outputChainId = outputAsset.chainId;
 
     return inputAssets.some((asset) => asset.chainId !== outputChainId);
   }
 
-  cancel(): string {
-    if (!this.isExecuting) {
-      return 'No execution in progress';
-    }
-
-    this.isExecuting = false;
-    this.executionDump = JSON.stringify({
-      timestamp: new Date().toISOString(),
-      status: 'cancelled',
-    });
-
-    return 'OK';
-  }
-
-  getExecutionStatus(): { isExecuting: boolean; dump: string | null } {
-    return {
-      isExecuting: this.isExecuting,
-      dump: this.executionDump,
-    };
-  }
-
-  exportExecution(): string {
-    if (!this.executionDump) {
-      throw new Error('Execution not triggered yet');
-    }
-    return this.executionDump;
-  }
-
-  clearExecution(): void {
-    this.executionDump = null;
-    this.isExecuting = false;
-  }
-
   private getAccountAddress(chainId: number): Address {
-    console.log('Getting account address for chainId:', chainId);
-
-    if (!this.crossChainSdk) {
-      throw new Error('CrossChainSdk not initialized');
-    }
-
-    const address = this.crossChainSdk.account.addressOn(BigInt(chainId));
-    console.log('Account address:', address);
-    return address as Address;
+    return this.crossChainSdk.account.addressOn(BigInt(chainId));
   }
 
-  private executionCallback(batchLength: number, bridgeNodes: any, voucherNodes: Map<number, ExecutionGraphNode[]>, callback?: Function) {
+  private async withExecutionLock<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.isExecuting) {
+      throw new Error('Execution already in progress');
+    }
+
+    this.isExecuting = true;
+    try {
+      return fn();
+    } finally {
+      this.isExecuting = false;
+    }
+  }
+
+  private async getAccountBalance(chainId: bigint, token: MultichainToken): Promise<bigint> {
+    const accountAddress = this.crossChainSdk.account.addressOn(chainId);
+    const tokenAddress = token.addressOn(chainId).toLowerCase();
+
+    if (this.nativeAddresses.has(tokenAddress)) {
+      const client = this.crossChainSdk.config.chains.clients.get(chainId);
+      if (!client) {
+        throw new Error(`No client found for chainId ${chainId}`);
+      }
+
+      return client.getBalance({ address: accountAddress });
+    }
+
+    const { totalBalance } = await token.totalBalanceOf(accountAddress);
+    return totalBalance;
+  }
+
+  private executionCallback(
+    batchLength: number,
+    inputNodes: Array<ExecutionGraph | ExecutionGraphNode>,
+    voucherNodes: Map<number, ExecutionGraphNode[]>,
+    callback?: ExecutionCallback,
+  ) {
     return (type: string, action: any, index: number, revertReason?: string) => {
       const isSupply = index === batchLength - 1;
 
-      const step = isSupply ? 'supply' : 'bridge';
-      const executionNodes = isSupply ? bridgeNodes : voucherNodes.get(index);
+      const step = isSupply ? ExecutionType.supply : ExecutionType.bridge;
+      const executionNodes = isSupply ? inputNodes : (voucherNodes.get(index) ?? []);
 
       this.handleExecutionResult(type, action, index, revertReason, step, executionNodes, callback);
     };
@@ -588,23 +519,24 @@ export class ExecutionEngine {
     revertReason: string | undefined,
     step: string,
     executionNodes: ExecutionGraphNode[] | undefined,
-    callback?: Function,
+    callback?: ExecutionCallback,
   ) {
-    if (state === 'failed') {
-      throw new Error(`Action ${index} failed: ${revertReason || 'unknown reason'}`);
-    }
-
     const result = {
-      type: step,
-      status: state,
+      type: step as ExecutionType,
+      status: state as ExecutionStatus,
       nodes: executionNodes?.map((node) => ({
         id: node.id,
         parentId: node.parentId,
       })),
+      error: state === ExecutionStatus.failed ? revertReason || 'unknown reason' : undefined,
     };
 
     if (callback) {
       callback(result, action, index, revertReason);
+    }
+
+    if (state === ExecutionStatus.failed) {
+      throw new Error(`Action ${index} failed: ${revertReason || 'unknown reason'}`);
     }
   }
 }

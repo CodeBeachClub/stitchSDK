@@ -53,6 +53,34 @@ export interface SwapResult {
   error?: string;
 }
 
+export type ExecutionInput = InputAsset & {
+  multichainToken: MultichainToken | null;
+  voucherToken?: MultichainToken | null;
+};
+
+export type ExecutionOutput = OutputAsset & {
+  multichainToken: MultichainToken | null;
+};
+
+export enum NodeType {
+  input = 'input',
+  bridge = 'bridge',
+  output = 'output',
+  swap = 'swap',
+}
+
+export enum ExecutionStatus {
+  executing = 'executing',
+  done = 'done',
+  failed = 'failed',
+}
+
+export enum ExecutionType {
+  swap = 'swap',
+  bridge = 'bridge',
+  supply = 'supply',
+}
+
 export interface ProtocolAction {
   // Base interface for protocol actions
   encodeCall(batch: any): Promise<any[]>;
@@ -61,9 +89,16 @@ export interface ProtocolAction {
 // Union types for supply actions
 export type SupplyAction = AaveSupplyAction | LidoSupplyAction | MorphoSupplyAction | EigenSupplyAction;
 
+export type ExecutionCallback = (
+  result: { status: ExecutionStatus; id?: number; parentId?: number; type?: ExecutionType; error?: string; chainId?: string },
+  action?: any,
+  index?: number,
+  revertReason?: string,
+) => void;
+
 // Execution Graph types with swap support
 export interface ExecutionGraphNode {
-  type: 'input' | 'bridge' | 'output' | 'swap'; // Added swap type
+  type: NodeType;
   id?: number;
   parentId?: number;
   chainId?: number;
@@ -84,7 +119,7 @@ export interface ExecutionGraphNode {
 }
 
 export interface ExecutionGraph {
-  type: 'output';
+  type: NodeType.output;
   protocol: string;
   protocolAddress: string;
   tokenAddress: string;
@@ -105,20 +140,8 @@ export interface ExecutionGraphData {
 
 // New state type for execution callbacks
 export interface ExecutionState {
-  status: 'executing' | 'done' | 'failed';
+  status: ExecutionStatus;
   id: number;
   parentId: number;
-  type: 'swap' | 'bridge' | 'supply';
-}
-
-// Callback data should be flat structure
-export interface ExecutionCallbackData {
-  status: 'executing' | 'done' | 'failed';
-  id: number;
-  parentId: number;
-  type: 'swap' | 'bridge' | 'supply';
-  // Additional data
-  message?: string;
-  error?: string;
-  [key: string]: any;
+  type: ExecutionType;
 }

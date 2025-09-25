@@ -1,4 +1,4 @@
-import { InputAsset, OutputAsset, ExecutionGraph, ExecutionGraphNode } from '../../types';
+import { InputAsset, OutputAsset, ExecutionGraph, ExecutionGraphNode, NodeType } from '../../types';
 
 export class ExecutionGraphBuilder {
   constructor() {}
@@ -12,7 +12,7 @@ export class ExecutionGraphBuilder {
 
     const outputNode: ExecutionGraph = {
       id: 1,
-      type: 'output',
+      type: NodeType.output,
       protocol: output.protocol,
       protocolAddress: output.protocolAddress || '',
       tokenAddress: output.tokenAddress || '',
@@ -34,7 +34,7 @@ export class ExecutionGraphBuilder {
     if (hasCrossChainInputs) {
       const bridgeId = nextId;
       const bridgeNode: ExecutionGraphNode = {
-        type: 'bridge',
+        type: NodeType.bridge,
         id: bridgeId,
         parentId: 1, // Bridge connects to output
         fromChainId: inputs[0].chainId, // Use first input's chain as source
@@ -52,7 +52,7 @@ export class ExecutionGraphBuilder {
       // Add all inputs under the bridge
       inputs.forEach((input) => {
         const inputNode: ExecutionGraphNode = {
-          type: 'input',
+          type: NodeType.input,
           id: nextId,
           parentId: bridgeId, // All inputs connect to bridge
           chainId: input.chainId,
@@ -69,7 +69,7 @@ export class ExecutionGraphBuilder {
       // Same chain - add all inputs directly to output
       inputs.forEach((input) => {
         const inputNode: ExecutionGraphNode = {
-          type: 'input',
+          type: NodeType.input,
           id: nextId,
           parentId: 1, // Direct connection to output
           chainId: input.chainId,

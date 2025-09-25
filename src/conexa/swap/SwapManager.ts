@@ -11,8 +11,6 @@ export class SwapManager {
   constructor(private sdk: CrossChainSdk) {}
 
   async performSwap(swapRequest: SwapRequest): Promise<SwapResult> {
-    console.log('Performing swap:', swapRequest);
-
     const fromTokenAddress = swapRequest.fromToken.addressOn(BigInt(swapRequest.fromChainId)) || zeroAddress;
     const toTokenAddress = swapRequest.toToken.addressOn(BigInt(swapRequest.toChainId)) || zeroAddress;
 

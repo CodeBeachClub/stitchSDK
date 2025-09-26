@@ -214,8 +214,8 @@ describe('DeFi Supply Actions', () => {
         const clientWrapper = sdk.config.chains.on(chainId);
         const paymasterAddress = sdk.config.paymasters.addressOn(chainId);
 
-        debugMintAndDeposit(client, paymasterAddress, providerEOA, token, 10000000000000000000n);
-        debugSetTokenAmount(clientWrapper, token, account, 10000000000000000000n);
+        await debugMintAndDeposit(client, paymasterAddress, providerEOA, token, 10000000000000000000n);
+        await debugSetTokenAmount(clientWrapper, token, account, 10000000000000000000n);
       }
     }
   });

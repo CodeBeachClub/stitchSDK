@@ -28,7 +28,16 @@ import { TokenManager } from './tokens/TokenManager';
 import { ExecutionGraphBuilder } from './graph/ExecutionGraphBuilder';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 
-import { MultichainAavePool, MultichainBeefy, MultichainEigen, MultichainLido, MultichainMorpho, MultichainOdos, OdosSwapAction } from '../protocols';
+import {
+  MultichainAavePool,
+  MultichainBeefy,
+  MultichainEigen,
+  MultichainLido,
+  MultichainMorpho,
+  MultichainOdos,
+  MultichainPendle,
+  OdosSwapAction,
+} from '../protocols';
 
 /* Only for local testing */
 import { deployments } from './config/ChainDeployment';
@@ -68,8 +77,9 @@ export class ConexaSDK {
     const eigen = new MultichainEigen(multichainClient);
     const lido = new MultichainLido(multichainClient);
     const morpho = new MultichainMorpho(multichainClient);
+    const pendle = new MultichainPendle(multichainClient);
 
-    this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, beefy, eigen, lido, morpho);
+    this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, beefy, eigen, lido, morpho, pendle);
   }
 
   // Static factory method to create and initialize ConexaSDK

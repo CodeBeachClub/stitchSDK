@@ -61,6 +61,14 @@ export class ActionManager {
       version: '1.0',
       chains: ['ethereum'],
     },
+    pendle: {
+      type: SupportedProtocols.PENDLE,
+      name: 'Pendle',
+      description: 'Pendle protocol',
+      supported: true,
+      version: '4.0',
+      chains: ['ethereum', 'arbitrum', 'base', 'optimism'],
+    },
     tenderize: {
       type: SupportedProtocols.TENDERIZE,
       name: 'Tenderize',

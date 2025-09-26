@@ -191,25 +191,32 @@ describe('DeFi Supply Actions', () => {
     ]);
 
     for (const token of [USDC, USDT]) {
-      await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, token, 1_000_000n);
-      await debugMintAndDeposit(clientArb, paymasterArb, providerEOA, token, 1_000_000n);
-      await debugMintAndDeposit(clientBase, paymasterBase, providerEOA, token, 1_000_000n);
-      await debugMintAndDeposit(clientOpt, paymasterOpt, providerEOA, token, 1_000_000n);
+      await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, token, 100000000n);
+      await debugMintAndDeposit(clientArb, paymasterArb, providerEOA, token, 100000000n);
+      await debugMintAndDeposit(clientBase, paymasterBase, providerEOA, token, 100000000n);
+      await debugMintAndDeposit(clientOpt, paymasterOpt, providerEOA, token, 100000000n);
 
       // Give the account some USDC notionally
       await Promise.all([
-        debugSetTokenAmount(ethClientWrapper, token, account, 1000000n),
-        debugSetTokenAmount(arbClientWrapper, token, account, 1000000n),
-        debugSetTokenAmount(baseClientWrapper, token, account, 1000000n),
-        debugSetTokenAmount(optClientWrapper, token, account, 1000000n),
+        debugSetTokenAmount(ethClientWrapper, token, account, 100000000n),
+        debugSetTokenAmount(arbClientWrapper, token, account, 100000000n),
+        debugSetTokenAmount(baseClientWrapper, token, account, 100000000n),
+        debugSetTokenAmount(optClientWrapper, token, account, 100000000n),
       ]);
     }
 
     for (const token of [MATIC, WST_ETH]) {
-      await Promise.all([
-        debugMintAndDeposit(clientEth, paymasterEth, providerEOA, token, 10000000000000000000n),
-        debugSetTokenAmount(ethClientWrapper, token, account, 10000000000000000000n),
-      ]);
+      for (const chainId of [ETH, ARB, BASE, OPT]) {
+        const tokenAddress = token.addressOn(chainId);
+        if (!tokenAddress) continue;
+
+        const client = multichain.on(chainId);
+        const clientWrapper = sdk.config.chains.on(chainId);
+        const paymasterAddress = sdk.config.paymasters.addressOn(chainId);
+
+        debugMintAndDeposit(client, paymasterAddress, providerEOA, token, 10000000000000000000n);
+        debugSetTokenAmount(clientWrapper, token, account, 10000000000000000000n);
+      }
     }
   });
 
@@ -832,6 +839,54 @@ describe('DeFi Supply Actions', () => {
 
       builder
         .createBatch(ETH)
+        .addAction(
+          new ApproveAction({
+            token: WST_ETH,
+            spender: pendle.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new PendleSupplyAction(pendle, ethMarketAddress, WST_ETH, supplyAmount, onBehalf, 0n));
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: pendle.addressOn(ETH),
+        event: pendleDepositEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { caller, market, netLpOut, netSyInterm, netTokenIn, receiver, token } = logs[0].args;
+
+      expect(caller?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(receiver?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(market?.toLowerCase()).to.be.equal(ethMarketAddress.toLowerCase());
+      expect(token?.toLowerCase()).to.be.equal(WST_ETH.addressOn(ETH).toLowerCase());
+      expect(netTokenIn).to.be.equal(supplyAmount);
+      expect(netSyInterm).to.be.equal(supplyAmount);
+      expect(netLpOut).to.be.gt(0);
+    });
+
+    it('cross-chain + deposit', async () => {
+      const builder = sdk.createBuilder();
+
+      const supplyAmount = 100001n;
+
+      builder.createBatch(ARB).addVoucherRequest({
+        tokens: [{ token: WST_ETH, amount: supplyAmount }],
+        destinationChainId: ETH,
+      });
+
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      builder
+        .createBatch(ETH)
+        .useAllVouchers()
         .addAction(
           new ApproveAction({
             token: WST_ETH,

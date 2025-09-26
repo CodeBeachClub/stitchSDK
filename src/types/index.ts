@@ -5,6 +5,7 @@ import {
   LidoSupplyAction,
   MorphoSupplyAction,
   OriginEtherSupplyAction,
+  PendleSupplyAction,
   TenderizeSupplyAction,
   YearnSupplyAction,
 } from '../protocols';
@@ -103,6 +104,7 @@ export type SupplyAction =
   | LidoSupplyAction
   | MorphoSupplyAction
   | OriginEtherSupplyAction
+  | PendleSupplyAction
   | TenderizeSupplyAction
   | YearnSupplyAction;
 

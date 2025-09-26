@@ -105,9 +105,10 @@ export class ExecutionEngine {
       if (swapActions && swapActions.size > 0) {
         const { updatedInputAssets, updatedOutputAsset } = await this.executeSwapActions(inputAssets, outputAsset, swapActions, executionGraph, callback);
 
-        // Apply the updated data
         Object.assign(inputAssets, updatedInputAssets);
         Object.assign(outputAsset, updatedOutputAsset);
+
+        this.logger.debug('Updated single-chain operation...', { inputAssets: inputAssets, outputAsset: outputAsset });
       }
 
       // Create protocol action
@@ -178,6 +179,8 @@ export class ExecutionEngine {
 
         Object.assign(inputAssets, updatedInputAssets);
         Object.assign(outputAsset, updatedOutputAsset);
+
+        this.logger.debug('Updated cross-chain operation...', { inputAssets: inputAssets, outputAsset: outputAsset });
       }
 
       const builder = this.crossChainSdk.createBuilder();
@@ -428,7 +431,7 @@ export class ExecutionEngine {
     }
 
     // Get spender address from output asset (protocol address)
-    const spenderAddress = outputAsset.protocolAddress as Address;
+    const spenderAddress = this.protocolActionBuilder.approveReceivers[outputAsset.protocol](outputAsset, chainId);
     if (!spenderAddress) {
       throw new Error('No spender address found in output asset');
     }
@@ -494,8 +497,7 @@ export class ExecutionEngine {
       return client.getBalance({ address: accountAddress });
     }
 
-    const { totalBalance } = await token.totalBalanceOf(accountAddress);
-    return totalBalance;
+    return token.balanceOf(chainId, accountAddress);
   }
 
   private executionCallback(

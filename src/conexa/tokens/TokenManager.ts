@@ -150,8 +150,17 @@ export class TokenManager {
     }
 
     for (const token of ethTokens) {
-      await debugSetTokenAmount(ethClientWrapper, token, this.crossChainSdk.account, 10000000000000000000n);
-      await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 10000000000000000000n);
+      for (const chainId of [ETH, ARB, BASE, OPT]) {
+        const tokenAddress = token.addressOn(chainId);
+        if (!tokenAddress) continue;
+
+        const client = this.multichainClient.on(chainId);
+        const clientWrapper = this.crossChainSdk.config.chains.on(chainId);
+        const paymasterAddress = this.crossChainSdk.config.paymasters.addressOn(chainId);
+
+        await debugMintAndDeposit(client, paymasterAddress, providerEOA, token, 10000000000000000000n);
+        await debugSetTokenAmount(clientWrapper, token, this.crossChainSdk.account, 10000000000000000000n);
+      }
     }
   }
 }

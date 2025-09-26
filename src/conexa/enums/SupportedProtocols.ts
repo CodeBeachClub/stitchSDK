@@ -6,6 +6,7 @@ export enum SupportedProtocols {
   LIDO = 'lido',
   MORPHO = 'morpho',
   OETH = 'oeth',
+  PENDLE = 'pendle',
   TENDERIZE = 'tenderize',
   YEARN = 'yearn',
 }

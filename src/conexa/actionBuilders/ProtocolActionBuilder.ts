@@ -8,6 +8,7 @@ import {
   LidoSupplyAction,
   MorphoSupplyAction,
   OriginEtherSupplyAction,
+  PendleSupplyAction,
   TenderizeSupplyAction,
   YearnSupplyAction,
   MultichainAavePool,
@@ -15,7 +16,7 @@ import {
   MultichainEigen,
   MultichainLido,
   MultichainMorpho,
-  MultichainOriginEther,
+  MultichainPendle,
   MultichainTenderize,
   MultichainYearn,
 } from '../../protocols';
@@ -23,9 +24,11 @@ import {
 import { SupportedProtocols } from '../enums/SupportedProtocols';
 
 type CreateActionFunction = (outputAsset: OutputAsset, token?: MultichainToken | null, getAccountAddress?: (chainId: number) => Address) => SupplyAction;
+type ApproveReceiverFn = (outputAsset: OutputAsset, chainId: bigint) => Address;
 
 export class ProtocolActionBuilder {
   public readonly protocolBuilders: Record<SupportedProtocols, CreateActionFunction>;
+  public readonly approveReceivers: Record<SupportedProtocols, ApproveReceiverFn>;
 
   constructor(
     private readonly aavePool: MultichainAavePool,
@@ -33,6 +36,7 @@ export class ProtocolActionBuilder {
     private readonly eigen: MultichainEigen,
     private readonly lido: MultichainLido,
     private readonly morpho: MultichainMorpho,
+    private readonly pendle: MultichainPendle,
   ) {
     this.protocolBuilders = {
       [SupportedProtocols.AAVE]: this.createAaveAction.bind(this),
@@ -42,8 +46,22 @@ export class ProtocolActionBuilder {
       [SupportedProtocols.LIDO]: this.createLidoAction.bind(this),
       [SupportedProtocols.MORPHO]: this.createMorphoAction.bind(this),
       [SupportedProtocols.OETH]: this.createOriginEtherAction.bind(this),
+      [SupportedProtocols.PENDLE]: this.createPendleAction.bind(this),
       [SupportedProtocols.TENDERIZE]: this.createTenderizeAction.bind(this),
       [SupportedProtocols.YEARN]: this.createYearnAction.bind(this),
+    };
+
+    this.approveReceivers = {
+      [SupportedProtocols.PENDLE]: (_, chainId) => this.pendle.addressOn(chainId),
+      [SupportedProtocols.EIGEN]: (_, chainId) => this.eigen.addressOn(chainId),
+      [SupportedProtocols.AAVE]: (asset) => asset.protocolAddress as Address,
+      [SupportedProtocols.AAVE_PERMIT]: (asset) => asset.protocolAddress as Address,
+      [SupportedProtocols.BEEFY]: (asset) => asset.protocolAddress as Address,
+      [SupportedProtocols.LIDO]: (asset) => asset.protocolAddress as Address,
+      [SupportedProtocols.MORPHO]: (asset) => asset.protocolAddress as Address,
+      [SupportedProtocols.OETH]: (asset) => asset.protocolAddress as Address,
+      [SupportedProtocols.TENDERIZE]: (asset) => asset.protocolAddress as Address,
+      [SupportedProtocols.YEARN]: (asset) => asset.protocolAddress as Address,
     };
   }
 
@@ -125,6 +143,21 @@ export class ProtocolActionBuilder {
     const minSuplyAmount = outputAsset.amount - outputAsset.amount / 100n;
 
     return new OriginEtherSupplyAction(vaultContract, token, outputAsset.amount, minSuplyAmount);
+  }
+
+  createPendleAction(outputAsset: OutputAsset, token?: MultichainToken | null, getAccountAddress?: (chainId: number) => Address): PendleSupplyAction {
+    if (!token) throw new Error('Token is required for Pendle action');
+    if (!getAccountAddress) throw new Error('Account address getter is required for Pendle action');
+    console.log('Creating PendleSupplyAction with outputAsset:', outputAsset);
+
+    const marketAddress = outputAsset.protocolAddress as Address;
+    if (!marketAddress) {
+      throw new Error('Pendle contract address not provided in protocolAddress');
+    }
+
+    const receiverAddress = getAccountAddress(outputAsset.chainId);
+
+    return new PendleSupplyAction(this.pendle, marketAddress, token, outputAsset.amount, receiverAddress, 0n);
   }
 
   createTenderizeAction(outputAsset: OutputAsset, token?: MultichainToken | null, getAccountAddress?: (chainId: number) => Address): TenderizeSupplyAction {

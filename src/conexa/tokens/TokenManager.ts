@@ -46,15 +46,13 @@ export class TokenManager {
 
     // Find token info using local tokens.json
     const tokenInfo = findTokenByAddress(asset.chainId, asset.address);
-    if (!tokenInfo) {
-      throw new Error(`Token not found in tokens.json for address ${asset.address} on chain ${asset.chainId}`);
-    }
 
-    // Create addresses array from all available chains in tokenInfo
-    const addresses: Array<{ chainId: bigint; address: string }> = Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
-      chainId: BigInt(chainId),
-      address,
-    }));
+    const addresses = tokenInfo
+      ? Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
+          chainId: BigInt(chainId),
+          address,
+        }))
+      : [{ chainId: BigInt(asset.chainId), address: asset.address }];
 
     return new MultichainToken(this.multichainClient, addresses);
   }
@@ -67,15 +65,13 @@ export class TokenManager {
 
     // Find token info using local tokens.json
     const tokenInfo = findTokenByAddress(outputAsset.chainId, outputAsset.tokenAddress);
-    if (!tokenInfo) {
-      throw new Error(`Token not found in tokens.json for address ${outputAsset.tokenAddress} on chain ${outputAsset.chainId}`);
-    }
 
-    // Create addresses array from all available chains in tokenInfo
-    const addresses: Array<{ chainId: bigint; address: string }> = Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
-      chainId: BigInt(chainId),
-      address,
-    }));
+    const addresses = tokenInfo
+      ? Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
+          chainId: BigInt(chainId),
+          address,
+        }))
+      : [{ chainId: BigInt(outputAsset.chainId), address: outputAsset.tokenAddress }];
 
     return new MultichainToken(this.multichainClient, addresses);
   }

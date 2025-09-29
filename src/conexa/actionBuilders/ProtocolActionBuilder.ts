@@ -16,6 +16,7 @@ import {
   MultichainEigen,
   MultichainLido,
   MultichainMorpho,
+  MultichainOriginEther,
   MultichainPendle,
   MultichainTenderize,
   MultichainYearn,
@@ -139,7 +140,7 @@ export class ProtocolActionBuilder {
       throw new Error('Origin Ether vault address not provided in protocolAddress');
     }
 
-    const vaultContract = this.createMultichainContract(MultichainMorpho, vaultAddress, outputAsset.chainId);
+    const vaultContract = this.createMultichainContract(MultichainOriginEther, vaultAddress, outputAsset.chainId);
     const minSuplyAmount = outputAsset.amount - outputAsset.amount / 100n;
 
     return new OriginEtherSupplyAction(vaultContract, token, outputAsset.amount, minSuplyAmount);

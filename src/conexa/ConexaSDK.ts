@@ -28,14 +28,24 @@ import { TokenManager } from './tokens/TokenManager';
 import { ExecutionGraphBuilder } from './graph/ExecutionGraphBuilder';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 
-import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainMorpho, MultichainOdos, OdosSwapAction } from '../protocols';
+import {
+  MultichainAavePool,
+  MultichainBeefy,
+  MultichainEigen,
+  MultichainLido,
+  MultichainMorpho,
+  MultichainOdos,
+  MultichainPendle,
+  OdosSwapAction,
+} from '../protocols';
 
 /* Only for local testing */
 import { deployments } from './config/ChainDeployment';
 
 import { ApproveAction } from 'chain-abstraction';
-import { crossChainConfig, multichainClient } from './utils/MultiChainUtils';
 import { SupportedProtocols } from './enums/SupportedProtocols';
+import { crossChainConfig, multichainClient } from './utils/MultiChainUtils';
+import { isNativeToken } from './utils/isNativeToken';
 
 export class ConexaSDK {
   private account!: MultiChainSmartAccount;
@@ -63,10 +73,13 @@ export class ConexaSDK {
     this.executionGraphBuilder = new ExecutionGraphBuilder();
 
     const aavePool = new MultichainAavePool(multichainClient);
+    const beefy = new MultichainBeefy(multichainClient);
     const eigen = new MultichainEigen(multichainClient);
     const lido = new MultichainLido(multichainClient);
     const morpho = new MultichainMorpho(multichainClient);
-    this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, eigen, lido, morpho);
+    const pendle = new MultichainPendle(multichainClient);
+
+    this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, beefy, eigen, lido, morpho, pendle);
   }
 
   // Static factory method to create and initialize ConexaSDK
@@ -86,9 +99,8 @@ export class ConexaSDK {
       this.crossChainSdk = new CrossChainSdk(this.account, crossChainConfig);
 
       this.executionEngine = new ExecutionEngine(this.crossChainSdk, this.protocolActionBuilder);
-      this.tokenManager = new TokenManager(multichainClient, this.crossChainSdk);
-
       this.swapManager = new SwapManager(this.crossChainSdk);
+      this.tokenManager = new TokenManager(multichainClient, this.crossChainSdk);
     } catch (error) {
       throw new Error(`Failed to initialize SDK: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
@@ -330,17 +342,28 @@ export class ConexaSDK {
           throw new Error(`Swap failed: token not found, chainId: ${swapResult.fromChainId}`);
         }
 
+        const isNative = isNativeToken(swapResult.fromTokenAddress!);
         const chainId = BigInt(swapResult.fromChainId);
         const key = `${chainId.toString()}:${inputToken.addressOn(chainId)}`;
 
-        const swapActions = [
-          new ApproveAction({
-            token: inputToken,
-            spender: odosSwap.addressOn(chainId),
-            value: swapResult.inputAmount! + swapResult.inputAmount! / 100n,
-          }),
-          new OdosSwapAction(odosSwap, swapResult.transactionData, 0n),
+        const swapActions: Array<ApproveAction | OdosSwapAction> = [
+          new OdosSwapAction(odosSwap, swapResult.transactionData, isNative ? swapResult.inputAmount! : 0n),
         ];
+
+        if (!isNative) {
+          swapActions.unshift(
+            new ApproveAction({
+              token: inputToken,
+              spender: odosSwap.addressOn(chainId),
+              value: 0n,
+            }),
+            new ApproveAction({
+              token: inputToken,
+              spender: odosSwap.addressOn(chainId),
+              value: swapResult.inputAmount! + swapResult.inputAmount! / 100n,
+            }),
+          );
+        }
 
         if (!actions.has(key)) {
           actions.set(key, []);

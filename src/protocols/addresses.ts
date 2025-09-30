@@ -42,7 +42,31 @@ export const MORPHO_ADDRESSES: AddressPerChain = [
   { chainId: BigInt(base.id), address: '0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb' },
 ];
 
+export const BEEFY_ADDRESSES: AddressPerChain = [
+  { chainId: BigInt(mainnet.id), address: '0xc9C61194682a3A5f56BF9Cd5B59EE63028aB6041' },
+  { chainId: BigInt(arbitrum.id), address: '0x3f5eddad52C665A4AA011cd11A21E1d5107d7862' },
+  { chainId: BigInt(base.id), address: '0x1A07DceEfeEbBA3D1873e2B92BeF190d2f11C3cB' },
+  { chainId: BigInt(optimism.id), address: '0x4ABa01FB8E1f6BFE80c56Deb367f19F35Df0f4aE' },
+];
+
+export const YEARN_ADDRESSES: AddressPerChain = [
+  { chainId: BigInt(mainnet.id), address: '0x0bc529c00c6401aef6d220be8c6ea1667f6ad93e' },
+  { chainId: BigInt(arbitrum.id), address: '0x29b0Da86e484E1C0029B56e817912d778ac0EC69' },
+  { chainId: BigInt(base.id), address: '0x9EaF8C1E34F05a589EDa6BAfdF391Cf6Ad3CB239' },
+  { chainId: BigInt(optimism.id), address: '0x9046D36440290FfDE54FE0DD84Db8b1CfEE9107D' },
+];
+
+export const PENDLE_ADDRESSES: AddressPerChain = [
+  { chainId: BigInt(mainnet.id), address: '0x888888888889758F76e7103c6CbF23ABbF58F946' },
+  { chainId: BigInt(arbitrum.id), address: '0x888888888889758F76e7103c6CbF23ABbF58F946' },
+  { chainId: BigInt(base.id), address: '0x888888888889758F76e7103c6CbF23ABbF58F946' },
+  { chainId: BigInt(optimism.id), address: '0x888888888889758F76e7103c6CbF23ABbF58F946' },
+];
+
 export const EIGEN_LAYER_ADDRESSES: AddressPerChain = [{ chainId: BigInt(mainnet.id), address: '0x858646372CC42E1A627fcE94aa7A7033e7CF075A' }];
+
+export const TENDERIZE_ADDRESSES: AddressPerChain = [{ chainId: BigInt(mainnet.id), address: '0x3A7432E481f4cDFfb129dEdA6C4F148d0d53c92F' }];
+export const ORIGIN_ETHER_ADDRESSES: AddressPerChain = [{ chainId: BigInt(mainnet.id), address: '0x39254033945AA2E4809Cc2977E7087BEE48bd7Ab' }];
 
 export const SWAP_ADDRESSES: AddressPerChain = [
   { chainId: BigInt(mainnet.id), address: '0xCf5540fFFCdC3d510B18bFcA6d2b9987b0772559' },

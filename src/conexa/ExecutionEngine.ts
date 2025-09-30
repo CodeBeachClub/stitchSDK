@@ -1,8 +1,9 @@
-import { Address, ethAddress, zeroAddress } from 'viem';
+import { Address } from 'viem';
 import { CrossChainSdk, ApproveAction, MultichainToken, CrossChainBuilder } from 'chain-abstraction';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 import { OdosSwapAction } from '../protocols';
 import { Logger } from './common/logger';
+import { isNativeToken } from './utils/isNativeToken';
 
 import {
   SupplyAction,
@@ -19,7 +20,6 @@ import {
 export class ExecutionEngine {
   private isExecuting: boolean = false;
   private logger: Logger = new Logger();
-  private nativeAddresses: Set<string> = new Set<string>([zeroAddress, ethAddress]);
 
   constructor(
     private readonly crossChainSdk: CrossChainSdk,
@@ -105,9 +105,10 @@ export class ExecutionEngine {
       if (swapActions && swapActions.size > 0) {
         const { updatedInputAssets, updatedOutputAsset } = await this.executeSwapActions(inputAssets, outputAsset, swapActions, executionGraph, callback);
 
-        // Apply the updated data
         Object.assign(inputAssets, updatedInputAssets);
         Object.assign(outputAsset, updatedOutputAsset);
+
+        this.logger.debug('Updated single-chain operation...', { inputAssets: inputAssets, outputAsset: outputAsset });
       }
 
       // Create protocol action
@@ -178,6 +179,8 @@ export class ExecutionEngine {
 
         Object.assign(inputAssets, updatedInputAssets);
         Object.assign(outputAsset, updatedOutputAsset);
+
+        this.logger.debug('Updated cross-chain operation...', { inputAssets: inputAssets, outputAsset: outputAsset });
       }
 
       const builder = this.crossChainSdk.createBuilder();
@@ -428,7 +431,7 @@ export class ExecutionEngine {
     }
 
     // Get spender address from output asset (protocol address)
-    const spenderAddress = outputAsset.protocolAddress as Address;
+    const spenderAddress = this.protocolActionBuilder.approveReceivers[outputAsset.protocol](outputAsset, chainId);
     if (!spenderAddress) {
       throw new Error('No spender address found in output asset');
     }
@@ -450,6 +453,8 @@ export class ExecutionEngine {
     if ('vault' in action) return true; // Morpho
     if ('pool' in action) return true; // Aave
     if ('strategyManager' in action) return true; // Eigen
+    if ('router' in action) return true;
+    if ('market' in action) return true;
     if ('contract' in action) return false; // Lido uses native ETH
 
     return true; // Default to true for safety
@@ -483,7 +488,7 @@ export class ExecutionEngine {
     const accountAddress = this.crossChainSdk.account.addressOn(chainId);
     const tokenAddress = token.addressOn(chainId).toLowerCase();
 
-    if (this.nativeAddresses.has(tokenAddress)) {
+    if (isNativeToken(tokenAddress)) {
       const client = this.crossChainSdk.config.chains.clients.get(chainId);
       if (!client) {
         throw new Error(`No client found for chainId ${chainId}`);
@@ -492,8 +497,7 @@ export class ExecutionEngine {
       return client.getBalance({ address: accountAddress });
     }
 
-    const { totalBalance } = await token.totalBalanceOf(accountAddress);
-    return totalBalance;
+    return token.balanceOf(chainId, accountAddress);
   }
 
   private executionCallback(

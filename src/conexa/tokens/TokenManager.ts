@@ -18,20 +18,6 @@ interface TokenInfo {
   addresses: Record<string, string>;
 }
 
-// Local function to find token by address and chain ID
-function findTokenByAddress(chainId: number, address: string): TokenInfo | null {
-  const normalizedAddress = address.toLowerCase();
-
-  for (const token of tokensData as TokenInfo[]) {
-    const chainIdStr = chainId.toString();
-    if (token.addresses[chainIdStr]?.toLowerCase() === normalizedAddress) {
-      return token;
-    }
-  }
-
-  return null;
-}
-
 export class TokenManager {
   constructor(
     private multichainClient: MultichainClient,
@@ -45,14 +31,16 @@ export class TokenManager {
     }
 
     // Find token info using local tokens.json
-    const tokenInfo = findTokenByAddress(asset.chainId, asset.address);
+    const tokenInfo = this.findTokenByAddress(asset.chainId, asset.address);
+    if (!tokenInfo) {
+      throw new Error(`Token not found in tokens.json for address ${asset.address} on chain ${asset.chainId}`);
+    }
 
-    const addresses = tokenInfo
-      ? Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
-          chainId: BigInt(chainId),
-          address,
-        }))
-      : [{ chainId: BigInt(asset.chainId), address: asset.address }];
+    // Create addresses array from all available chains in tokenInfo
+    const addresses: Array<{ chainId: bigint; address: string }> = Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
+      chainId: BigInt(chainId),
+      address,
+    }));
 
     return new MultichainToken(this.multichainClient, addresses);
   }
@@ -64,16 +52,31 @@ export class TokenManager {
     }
 
     // Find token info using local tokens.json
-    const tokenInfo = findTokenByAddress(outputAsset.chainId, outputAsset.tokenAddress);
+    const tokenInfo = this.findTokenByAddress(outputAsset.chainId, outputAsset.tokenAddress);
+    if (!tokenInfo) {
+      throw new Error(`Token not found in tokens.json for address ${outputAsset.tokenAddress} on chain ${outputAsset.chainId}`);
+    }
 
-    const addresses = tokenInfo
-      ? Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
-          chainId: BigInt(chainId),
-          address,
-        }))
-      : [{ chainId: BigInt(outputAsset.chainId), address: outputAsset.tokenAddress }];
+    // Create addresses array from all available chains in tokenInfo
+    const addresses: Array<{ chainId: bigint; address: string }> = Object.entries(tokenInfo.addresses).map(([chainId, address]) => ({
+      chainId: BigInt(chainId),
+      address,
+    }));
 
     return new MultichainToken(this.multichainClient, addresses);
+  }
+
+  public findTokenByAddress(chainId: number, address: string): TokenInfo | null {
+    const normalizedAddress = address.toLowerCase();
+
+    for (const token of tokensData as TokenInfo[]) {
+      const chainIdStr = chainId.toString();
+      if (token.addresses[chainIdStr]?.toLowerCase() === normalizedAddress) {
+        return token;
+      }
+    }
+
+    return null;
   }
 
   // Only for local testing
@@ -83,7 +86,8 @@ export class TokenManager {
     const BASE = BigInt(base.id);
     const OPT = BigInt(optimism.id);
 
-    const tokens = tokensData
+    // USDC & USDT tokens
+    const stableTokens = tokensData
       .filter((token) => ['usdc', 'usdt'].includes(token.symbol.toLowerCase())) // Error with other tokens
       .map((token) =>
         Object.entries(token.addresses).map(([chainId, address]) => ({
@@ -95,7 +99,7 @@ export class TokenManager {
 
     //ETH tokens
     const ethTokens = tokensData
-      .filter((token) => ['steth', 'matic', 'wsteth', 'weth'].includes(token.symbol.toLowerCase())) // Error with other tokens
+      .filter((token) => ['matic', 'wsteth'].includes(token.symbol.toLowerCase()))
       .map((token) =>
         Object.entries(token.addresses).map(([chainId, address]) => ({
           chainId: BigInt(chainId),
@@ -130,7 +134,7 @@ export class TokenManager {
       fund(optClientWrapper, deployments[ChainIds.OPTIMISM].paymaster, 1000000000n),
     ]);
 
-    for (const token of tokens) {
+    for (const token of stableTokens) {
       await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 1_000_000_000n);
       await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, token, 1_000_000_000n);
       await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, token, 1_000_000_000n);
@@ -150,11 +154,10 @@ export class TokenManager {
         const tokenAddress = token.addressOn(chainId);
         if (!tokenAddress) continue;
 
-        const client = this.multichainClient.on(chainId);
         const clientWrapper = this.crossChainSdk.config.chains.on(chainId);
         const paymasterAddress = this.crossChainSdk.config.paymasters.addressOn(chainId);
 
-        await debugMintAndDeposit(client, paymasterAddress, providerEOA, token, 10000000000000000000n);
+        await debugSetTokenAmount(clientWrapper, token, paymasterAddress, 10000000000000000000n);
         await debugSetTokenAmount(clientWrapper, token, this.crossChainSdk.account, 10000000000000000000n);
       }
     }

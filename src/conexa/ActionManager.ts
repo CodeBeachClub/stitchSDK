@@ -45,6 +45,14 @@ export class ActionManager {
       version: '2.0',
       chains: ['ethereum'],
     },
+    limitless: {
+      type: SupportedProtocols.LIMITLESS,
+      name: 'Limitless',
+      description: 'Limitless trading protocol',
+      supported: true,
+      version: '1.0',
+      chains: ['base'],
+    },
     morpho: {
       type: SupportedProtocols.MORPHO,
       name: 'Morpho',

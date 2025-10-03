@@ -1,6 +1,6 @@
 import { Address } from 'viem';
 import { MultichainContract, MultichainToken } from 'chain-abstraction';
-import { OutputAsset, SupplyAction, MultichainContractFactory } from '../../types';
+import { OutputAsset, SupplyAction, MultichainContractFactory, OutcomeIndex } from '../../types';
 import {
   AaveSupplyAction,
   BeefySupplyAction,
@@ -32,6 +32,11 @@ type ApproveReceiverFn = (outputAsset: OutputAsset, chainId: bigint) => Address;
 export class ProtocolActionBuilder {
   public readonly protocolBuilders: Record<SupportedProtocols, CreateActionFunction>;
   public readonly approveReceivers: Record<SupportedProtocols, ApproveReceiverFn>;
+
+  public readonly outcomeIndex: Record<OutcomeIndex, number> = {
+    [OutcomeIndex.yes]: 0,
+    [OutcomeIndex.no]: 1,
+  };
 
   constructor(
     private readonly aavePool: MultichainAavePool,
@@ -131,9 +136,8 @@ export class ProtocolActionBuilder {
     }
 
     const marketContract = this.createMultichainContract(MultichainLimitless, marketAddress, outputAsset.chainId);
-    const outcomeIndex = BigInt(outputAsset.outcomeIndex);
 
-    return new LimitlessSupplyAction(marketContract, outputAsset.amount, outcomeIndex, 0n);
+    return new LimitlessSupplyAction(marketContract, outputAsset.amount, BigInt(this.outcomeIndex[outputAsset.outcomeIndex]), 0n);
   }
 
   createMorphoAction(outputAsset: OutputAsset, token?: MultichainToken | null, getAccountAddress?: (chainId: number) => Address): MorphoSupplyAction {

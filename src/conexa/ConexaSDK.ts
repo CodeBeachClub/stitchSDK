@@ -193,6 +193,11 @@ export class ConexaSDK {
     }
   }
 
+  // Check supported token
+  public isTokenSupported(chainId: number, tokenAddress: string): boolean {
+    return !!this.tokenManager.findTokenByAddress(chainId, tokenAddress);
+  }
+
   // Get current stats of sdk
   public getStats() {
     return {

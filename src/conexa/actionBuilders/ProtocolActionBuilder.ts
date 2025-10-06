@@ -1,11 +1,12 @@
 import { Address } from 'viem';
 import { MultichainContract, MultichainToken } from 'chain-abstraction';
-import { OutputAsset, SupplyAction, MultichainContractFactory } from '../../types';
+import { OutputAsset, SupplyAction, MultichainContractFactory, OutcomeIndex } from '../../types';
 import {
   AaveSupplyAction,
   BeefySupplyAction,
   EigenSupplyAction,
   LidoSupplyAction,
+  LimitlessSupplyAction,
   MorphoSupplyAction,
   OriginEtherSupplyAction,
   PendleSupplyAction,
@@ -15,6 +16,7 @@ import {
   MultichainBeefy,
   MultichainEigen,
   MultichainLido,
+  MultichainLimitless,
   MultichainMorpho,
   MultichainOriginEther,
   MultichainPendle,
@@ -45,6 +47,7 @@ export class ProtocolActionBuilder {
       [SupportedProtocols.BEEFY]: this.createBeefyAction.bind(this),
       [SupportedProtocols.EIGEN]: this.createEigenAction.bind(this),
       [SupportedProtocols.LIDO]: this.createLidoAction.bind(this),
+      [SupportedProtocols.LIMITLESS]: this.createLimitlessAction.bind(this),
       [SupportedProtocols.MORPHO]: this.createMorphoAction.bind(this),
       [SupportedProtocols.OETH]: this.createOriginEtherAction.bind(this),
       [SupportedProtocols.PENDLE]: this.createPendleAction.bind(this),
@@ -59,6 +62,7 @@ export class ProtocolActionBuilder {
       [SupportedProtocols.AAVE_PERMIT]: (asset) => asset.protocolAddress as Address,
       [SupportedProtocols.BEEFY]: (asset) => asset.protocolAddress as Address,
       [SupportedProtocols.LIDO]: (asset) => asset.protocolAddress as Address,
+      [SupportedProtocols.LIMITLESS]: (asset) => asset.protocolAddress as Address,
       [SupportedProtocols.MORPHO]: (asset) => asset.protocolAddress as Address,
       [SupportedProtocols.OETH]: (asset) => asset.protocolAddress as Address,
       [SupportedProtocols.TENDERIZE]: (asset) => asset.protocolAddress as Address,
@@ -112,6 +116,23 @@ export class ProtocolActionBuilder {
     console.log('Creating LidoSupplyAction with outputAsset:', outputAsset);
 
     return new LidoSupplyAction(this.lido, outputAsset.amount);
+  }
+
+  createLimitlessAction(outputAsset: OutputAsset, token?: MultichainToken | null): LimitlessSupplyAction {
+    console.log('Creating LimitlessSupplyAction with outputAsset:', outputAsset);
+
+    if (!outputAsset.outcomeIndex) {
+      throw new Error('Outcome index is required for Limitless action');
+    }
+
+    const marketAddress = outputAsset.protocolAddress;
+    if (!marketAddress) {
+      throw new Error('Morpho vault address not provided in protocolAddress');
+    }
+
+    const marketContract = this.createMultichainContract(MultichainLimitless, marketAddress, outputAsset.chainId);
+
+    return new LimitlessSupplyAction(marketContract, outputAsset.amount, outputAsset.outcomeIndex, 0n);
   }
 
   createMorphoAction(outputAsset: OutputAsset, token?: MultichainToken | null, getAccountAddress?: (chainId: number) => Address): MorphoSupplyAction {

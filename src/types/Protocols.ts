@@ -13,7 +13,13 @@ export interface ProtocolInfo {
 export const SUPPORTED_PROTOCOLS: SupportedProtocols[] = [
   SupportedProtocols.AAVE,
   SupportedProtocols.AAVE_PERMIT,
-  SupportedProtocols.LIDO,
-  SupportedProtocols.MORPHO,
+  SupportedProtocols.BEEFY,
   SupportedProtocols.EIGEN,
+  SupportedProtocols.LIDO,
+  SupportedProtocols.LIMITLESS,
+  SupportedProtocols.MORPHO,
+  SupportedProtocols.OETH,
+  SupportedProtocols.PENDLE,
+  SupportedProtocols.TENDERIZE,
+  SupportedProtocols.YEARN,
 ];

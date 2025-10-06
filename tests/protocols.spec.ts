@@ -23,6 +23,7 @@ import {
   MultichainBeefy,
   MultichainEigen,
   MultichainLido,
+  MultichainLimitless,
   MultichainMorpho,
   MultichainOdos,
   MultichainOriginEther,
@@ -33,12 +34,14 @@ import {
   BeefySupplyAction,
   EigenSupplyAction,
   LidoSupplyAction,
+  LimitlessSupplyAction,
   MorphoSupplyAction,
   OriginEtherSupplyAction,
   PendleSupplyAction,
   TenderizeSupplyAction,
   YearnSupplyAction,
   OdosSwapAction,
+  OutcomeIndex,
 } from '../src';
 import { PENDLE_ROUTER_ABI } from '../src/protocols/pendle/abi';
 
@@ -85,6 +88,13 @@ const WST_ETH_ADDRESSES = [
   { chainId: BigInt(optimism.id), address: asAddr('0x1F32b1c2345538c0c6f582fCB022739c4A194Ebb') },
 ];
 
+const WETH_ADDRESSES = [
+  { chainId: BigInt(mainnet.id), address: asAddr('0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2') },
+  { chainId: BigInt(arbitrum.id), address: asAddr('0x82aF49447D8a07e3bd95BD0d56f35241523fBab1') },
+  { chainId: BigInt(base.id), address: asAddr('0x4200000000000000000000000000000000000006') },
+  { chainId: BigInt(optimism.id), address: asAddr('0x4200000000000000000000000000000000000006') },
+];
+
 const MATIC_ADDRESSES = [{ chainId: BigInt(mainnet.id), address: asAddr('0x7D1AfA7B718fb893dB30A3aBc0Cfc608AaCfeBB0') }];
 
 const entryPoint = {
@@ -106,6 +116,7 @@ describe('DeFi Supply Actions', () => {
   let USDT: MultichainToken;
   let WST_ETH: MultichainToken;
   let MATIC: MultichainToken;
+  let WETH: MultichainToken;
 
   let aavePool: MultichainAavePool;
   let beefy: MultichainBeefy;
@@ -144,6 +155,7 @@ describe('DeFi Supply Actions', () => {
     USDC = new MultichainToken(multichain, USDC_ADDRESSES);
     USDT = new MultichainToken(multichain, USDT_ADDRESSES);
     WST_ETH = new MultichainToken(multichain, WST_ETH_ADDRESSES);
+    WETH = new MultichainToken(multichain, WETH_ADDRESSES);
     MATIC = new MultichainToken(multichain, MATIC_ADDRESSES);
 
     aavePool = new MultichainAavePool(multichain);
@@ -191,21 +203,21 @@ describe('DeFi Supply Actions', () => {
     ]);
 
     for (const token of [USDC, USDT]) {
-      await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, token, 100000000n);
-      await debugMintAndDeposit(clientArb, paymasterArb, providerEOA, token, 100000000n);
-      await debugMintAndDeposit(clientBase, paymasterBase, providerEOA, token, 100000000n);
-      await debugMintAndDeposit(clientOpt, paymasterOpt, providerEOA, token, 100000000n);
+      await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, token, 1000000000000n);
+      await debugMintAndDeposit(clientArb, paymasterArb, providerEOA, token, 1000000000000n);
+      await debugMintAndDeposit(clientBase, paymasterBase, providerEOA, token, 1000000000000n);
+      await debugMintAndDeposit(clientOpt, paymasterOpt, providerEOA, token, 1000000000000n);
 
       // Give the account some USDC notionally
       await Promise.all([
-        debugSetTokenAmount(ethClientWrapper, token, account, 100000000n),
-        debugSetTokenAmount(arbClientWrapper, token, account, 100000000n),
-        debugSetTokenAmount(baseClientWrapper, token, account, 100000000n),
-        debugSetTokenAmount(optClientWrapper, token, account, 100000000n),
+        debugSetTokenAmount(ethClientWrapper, token, account, 1000000000000n),
+        debugSetTokenAmount(arbClientWrapper, token, account, 1000000000000n),
+        debugSetTokenAmount(baseClientWrapper, token, account, 1000000000000n),
+        debugSetTokenAmount(optClientWrapper, token, account, 1000000000000n),
       ]);
     }
 
-    for (const token of [MATIC, WST_ETH]) {
+    for (const token of [MATIC, WETH, WST_ETH]) {
       for (const chainId of [ETH, ARB, BASE, OPT]) {
         const tokenAddress = token.addressOn(chainId);
         if (!tokenAddress) continue;
@@ -965,9 +977,12 @@ describe('DeFi Supply Actions', () => {
   });
 
   describe('OriginEtherSupplyAction', () => {
+    const oethVaultEth = '0x39254033945AA2E4809Cc2977E7087BEE48bd7Ab';
     const ousdVaultEth = '0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70';
 
+    const oethVaultEthContract = MultichainOriginEther.createMultichainContract(multichain, [{ chainId: ETH, address: oethVaultEth }]);
     const ousdVaultEthContract = MultichainOriginEther.createMultichainContract(multichain, [{ chainId: ETH, address: ousdVaultEth }]);
+
     const mintEventAbi = parseAbiItem('event Mint(address _addr, uint256 _value)');
 
     it('deposit', async () => {
@@ -981,12 +996,12 @@ describe('DeFi Supply Actions', () => {
         .createBatch(ETH)
         .addAction(
           new ApproveAction({
-            token: USDC,
-            spender: ousdVaultEthContract.addressOn(ETH),
+            token: WETH,
+            spender: oethVaultEthContract.addressOn(ETH),
             value: maxUint256,
           }),
         )
-        .addAction(new OriginEtherSupplyAction(ousdVaultEthContract, USDC, supplyAmount, minSuplyAmount));
+        .addAction(new OriginEtherSupplyAction(oethVaultEthContract, WETH, supplyAmount, minSuplyAmount));
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
@@ -995,7 +1010,7 @@ describe('DeFi Supply Actions', () => {
       });
 
       const logs = await clientEth.getLogs({
-        address: ousdVaultEthContract.addressOn(ETH),
+        address: oethVaultEthContract.addressOn(ETH),
         event: mintEventAbi,
         fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
         toBlock: 'latest',
@@ -1047,6 +1062,53 @@ describe('DeFi Supply Actions', () => {
       const { _addr, _value } = logs[0].args;
       expect(_addr?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
       expect(_value).to.be.gt(0);
+    });
+  });
+
+  describe('LimitlessSupplyAction', () => {
+    const baseMarketAddress = '0x228e3bF074B0Cb2846A23fe85D257E008fb1Df0C';
+
+    const baseMarketContract = MultichainLimitless.createMultichainContract(multichain, [{ chainId: BASE, address: baseMarketAddress }]);
+    const limitlessDepositEventAbi = parseAbiItem(
+      'event FPMMBuy(address indexed buyer, uint256 investmentAmount, uint256 feeAmount, uint256 indexed outcomeIndex, uint256 outcomeTokensBought)',
+    );
+
+    it('deposit', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(BASE);
+
+      const supplyAmount = 100001n;
+      const yesOutcomeIndex = OutcomeIndex.yes;
+
+      builder
+        .createBatch(BASE)
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: baseMarketContract.addressOn(BASE),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new LimitlessSupplyAction(baseMarketContract, supplyAmount, yesOutcomeIndex, 0n));
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientBase.getLogs({
+        address: baseMarketContract.addressOn(BASE),
+        event: limitlessDepositEventAbi,
+        fromBlock: BigInt(await clientBase.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { buyer, investmentAmount, outcomeIndex } = logs[0].args;
+
+      expect(buyer?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(investmentAmount).to.be.equal(supplyAmount);
+      expect(outcomeIndex).to.be.equal(BigInt(yesOutcomeIndex));
     });
   });
 });

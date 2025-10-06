@@ -3,6 +3,7 @@ import {
   BeefySupplyAction,
   EigenSupplyAction,
   LidoSupplyAction,
+  LimitlessSupplyAction,
   MorphoSupplyAction,
   OriginEtherSupplyAction,
   PendleSupplyAction,
@@ -39,6 +40,7 @@ export interface OutputAsset {
   price: number;
   apy: number;
   tvl: number;
+  outcomeIndex?: OutcomeIndex;
   multichainToken?: MultichainToken; // Added for swap support
 }
 
@@ -91,6 +93,11 @@ export enum ExecutionType {
   supply = 'supply',
 }
 
+export enum OutcomeIndex {
+  yes = 0,
+  no = 1,
+}
+
 export interface ProtocolAction {
   // Base interface for protocol actions
   encodeCall(batch: any): Promise<any[]>;
@@ -102,6 +109,7 @@ export type SupplyAction =
   | BeefySupplyAction
   | EigenSupplyAction
   | LidoSupplyAction
+  | LimitlessSupplyAction
   | MorphoSupplyAction
   | OriginEtherSupplyAction
   | PendleSupplyAction

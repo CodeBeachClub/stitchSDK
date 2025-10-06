@@ -4,6 +4,7 @@ export enum SupportedProtocols {
   BEEFY = 'beefy',
   EIGEN = 'eigen',
   LIDO = 'lido',
+  LIMITLESS = 'limitless',
   MORPHO = 'morpho',
   OETH = 'oeth',
   PENDLE = 'pendle',

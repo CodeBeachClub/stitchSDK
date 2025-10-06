@@ -33,11 +33,6 @@ export class ProtocolActionBuilder {
   public readonly protocolBuilders: Record<SupportedProtocols, CreateActionFunction>;
   public readonly approveReceivers: Record<SupportedProtocols, ApproveReceiverFn>;
 
-  public readonly outcomeIndex: Record<OutcomeIndex, number> = {
-    [OutcomeIndex.yes]: 0,
-    [OutcomeIndex.no]: 1,
-  };
-
   constructor(
     private readonly aavePool: MultichainAavePool,
     private readonly beefy: MultichainBeefy,
@@ -137,7 +132,7 @@ export class ProtocolActionBuilder {
 
     const marketContract = this.createMultichainContract(MultichainLimitless, marketAddress, outputAsset.chainId);
 
-    return new LimitlessSupplyAction(marketContract, outputAsset.amount, BigInt(this.outcomeIndex[outputAsset.outcomeIndex]), 0n);
+    return new LimitlessSupplyAction(marketContract, outputAsset.amount, outputAsset.outcomeIndex, 0n);
   }
 
   createMorphoAction(outputAsset: OutputAsset, token?: MultichainToken | null, getAccountAddress?: (chainId: number) => Address): MorphoSupplyAction {

@@ -94,8 +94,8 @@ export enum ExecutionType {
 }
 
 export enum OutcomeIndex {
-  yes = 'yes',
-  no = 'no',
+  yes = 0,
+  no = 1,
 }
 
 export interface ProtocolAction {

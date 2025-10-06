@@ -1,14 +1,15 @@
-import { type Address } from 'viem';
 import { BaseAction, BatchBuilder, MultichainContract } from 'chain-abstraction';
+import { OutcomeIndex } from '../../types';
 
 export class LimitlessSupplyAction implements BaseAction {
   constructor(
     private readonly market: MultichainContract,
     private readonly assets: bigint,
-    private readonly outcomeIndex: bigint, // 0 = YES, 1 = NO
+    private readonly outcomeIndex: OutcomeIndex,
     private readonly minOutcomeTokensToBuy: bigint,
   ) {
     if (assets <= 0n) throw new Error('assets must be > 0');
+    if (!Object.values(OutcomeIndex).includes(outcomeIndex)) throw new Error('Invalid outcome index');
   }
 
   async encodeCall(batch: BatchBuilder) {
@@ -22,7 +23,7 @@ export class LimitlessSupplyAction implements BaseAction {
     return [
       {
         to: marketAddress,
-        data: this.market.encodeFunctionData('buy', [this.assets, this.outcomeIndex, this.minOutcomeTokensToBuy]),
+        data: this.market.encodeFunctionData('buy', [this.assets, BigInt(this.outcomeIndex), this.minOutcomeTokensToBuy]),
         value: 0n,
       },
     ];

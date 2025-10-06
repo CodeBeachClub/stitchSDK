@@ -41,6 +41,7 @@ import {
   TenderizeSupplyAction,
   YearnSupplyAction,
   OdosSwapAction,
+  OutcomeIndex,
 } from '../src';
 import { PENDLE_ROUTER_ABI } from '../src/protocols/pendle/abi';
 
@@ -1077,7 +1078,7 @@ describe('DeFi Supply Actions', () => {
       const onBehalf = sdk.account.addressOn(BASE);
 
       const supplyAmount = 100001n;
-      const yesOutcomeIndex = 0n; // 0 = YES, 1 = NO
+      const yesOutcomeIndex = OutcomeIndex.yes;
 
       builder
         .createBatch(BASE)
@@ -1107,7 +1108,7 @@ describe('DeFi Supply Actions', () => {
 
       expect(buyer?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
       expect(investmentAmount).to.be.equal(supplyAmount);
-      expect(outcomeIndex).to.be.equal(yesOutcomeIndex);
+      expect(outcomeIndex).to.be.equal(BigInt(yesOutcomeIndex));
     });
   });
 });

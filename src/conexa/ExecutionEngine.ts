@@ -1,5 +1,5 @@
 import { Address } from 'viem';
-import { CrossChainSdk, ApproveAction, MultichainToken, CrossChainBuilder } from 'chain-abstraction';
+import { CrossChainSdk, ApproveAction, MultichainToken, CrossChainBuilder, BatchBuilder } from 'chain-abstraction';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 import { OdosSwapAction } from '../protocols';
 import { Logger } from './common/logger';
@@ -15,7 +15,10 @@ import {
   ExecutionType,
   ExecutionCallback,
   NodeType,
+  VoucherToken,
 } from '../types';
+import { SupportedProtocols } from './enums/SupportedProtocols';
+import { TokenManager } from './tokens/TokenManager';
 
 export class ExecutionEngine {
   private isExecuting: boolean = false;
@@ -24,6 +27,7 @@ export class ExecutionEngine {
   constructor(
     private readonly crossChainSdk: CrossChainSdk,
     private readonly protocolActionBuilder: ProtocolActionBuilder,
+    private readonly tokenManager: TokenManager,
   ) {}
 
   /**
@@ -190,7 +194,7 @@ export class ExecutionEngine {
       const voucherNodes = new Map<number, ExecutionGraphNode[]>();
 
       // Step 2: Create voucher requests for each source chain
-      await this.createVoucherRequests(builder, assetsByChain, outputAsset, executionGraph, voucherNodes, inputAssets);
+      const unwrapActions = await this.createVoucherRequests(builder, assetsByChain, outputAsset, executionGraph, voucherNodes, inputAssets);
 
       // Step 3: Create actions on destination chain
       const destChainId = BigInt(outputAsset.chainId);
@@ -198,6 +202,10 @@ export class ExecutionEngine {
 
       // Use vouchers from all source chains
       destBatch.useAllVouchers();
+
+      unwrapActions.forEach((action) => {
+        destBatch.addAction(action);
+      });
 
       // Create protocol action
       const action = this.protocolActionBuilder.protocolBuilders[outputAsset.protocol](outputAsset, outputAsset.multichainToken, (chainId: number) =>
@@ -343,39 +351,46 @@ export class ExecutionEngine {
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
     voucherNodes: Map<number, ExecutionGraphNode[]>,
     inputAssets: ExecutionInput[],
-  ): Promise<void> {
-    let index = 0;
+  ): Promise<SupplyAction[]> {
+    const unwrapActions: SupplyAction[] = [];
+    let batchIndex = 0;
 
     for (const [sourceChain, assets] of assetsByChain) {
-      this.logger.debug(`Creating voucher request for chain ${sourceChain} with ${assets.length} assets`);
-
-      const sourceChainId = BigInt(sourceChain);
-      const tokens = this.aggregateTokens(assets, sourceChainId);
-
-      const tokenAddresses = tokens.map((t) => t.token.addressOn(sourceChainId).toLowerCase());
-      const inputs = inputAssets
-        .filter((asset) => !!asset.voucherToken && tokenAddresses.includes(asset.voucherToken.addressOn(sourceChainId).toLowerCase()))
-        .map((asset) => asset.multichainToken?.addressOn(sourceChainId)?.toLowerCase());
-
-      if (!voucherNodes.has(index)) {
-        voucherNodes.set(index, []);
+      if (!assets.length) {
+        this.logger.debug(`No assets for chain ${sourceChain}, skipping`);
+        continue;
       }
 
-      const executionNodes = executionGraph.filter((n) => n.type === NodeType.input && !!n.address && inputs.includes(n.address.toLowerCase()));
-      voucherNodes.get(index)!.push(...executionNodes);
-      index++;
+      this.logger.debug(`Processing chain ${sourceChain} with ${assets.length} assets`);
+
+      const sourceChainId = BigInt(sourceChain);
+      const [nativeTokens, nonNativeTokens] = this.prepareTokensForVouchers(assets, sourceChainId);
+
+      // Attach voucher nodes for tracking
+      this.attachVoucherNodes(voucherNodes, batchIndex, executionGraph, inputAssets, [...nativeTokens, ...nonNativeTokens], sourceChainId);
 
       const sourceBatch = builder.createBatch(sourceChainId);
-      sourceBatch.addVoucherRequest({
-        tokens,
-        destinationChainId: BigInt(outputAsset.chainId),
-      });
 
-      this.logger.debug('Added vouchers:', {
-        tokens: tokens.map((x) => ({ address: x.token.addressOn(sourceChainId), amount: x.amount })),
-        chainId: outputAsset.chainId,
-      });
+      // Handle non-native tokens
+      if (nonNativeTokens.length > 0) {
+        sourceBatch.addVoucherRequest({
+          tokens: nonNativeTokens,
+          destinationChainId: BigInt(outputAsset.chainId),
+        });
+        this.logger.debug(`Added voucher request for ${nonNativeTokens.length} non-native tokens`);
+      }
+
+      // Handle native tokens
+      if (nativeTokens.length > 0) {
+        this.addWrapAndVoucherToBatch(sourceBatch, nativeTokens, outputAsset, sourceChainId);
+        const unwrapAction = this.createUnwrapAction(outputAsset, nativeTokens);
+        unwrapActions.push(unwrapAction);
+      }
+
+      batchIndex++;
     }
+
+    return unwrapActions;
   }
 
   // Aggregate tokens for vouchers
@@ -498,6 +513,99 @@ export class ExecutionEngine {
     }
 
     return token.balanceOf(chainId, accountAddress);
+  }
+
+  private attachVoucherNodes(
+    voucherNodes: Map<number, ExecutionGraphNode[]>,
+    index: number,
+    executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
+    inputAssets: ExecutionInput[],
+    tokens: Array<VoucherToken>,
+    chainId: bigint,
+  ) {
+    const tokenAddresses = tokens.map((t) => t.token.addressOn(chainId).toLowerCase());
+    const inputs = inputAssets
+      .filter((asset) => !!asset.voucherToken && tokenAddresses.includes(asset.voucherToken.addressOn(chainId).toLowerCase()))
+      .map((asset) => asset.multichainToken?.addressOn(chainId)?.toLowerCase());
+
+    if (!voucherNodes.has(index)) {
+      voucherNodes.set(index, []);
+    }
+
+    const executionNodes = executionGraph.filter((n) => n.type === NodeType.input && !!n.address && inputs.includes(n.address.toLowerCase()));
+
+    voucherNodes.get(index)!.push(...executionNodes);
+  }
+
+  private splitNativeAndNonNative(
+    tokens: Array<{ amount: bigint; token: MultichainToken }>,
+    chainId: bigint,
+  ): readonly [nativeTokens: Array<VoucherToken>, nonNativeTokens: Array<VoucherToken>] {
+    const nativeTokens = tokens.filter(({ token }) => isNativeToken(token.addressOn(chainId)));
+    const nonNativeTokens = tokens.filter(({ token }) => !isNativeToken(token.addressOn(chainId)));
+    return [nativeTokens, nonNativeTokens] as const;
+  }
+
+  // Adds wrap action and voucher request to the source batch for native tokens
+  // This method mutates the sourceBatch but returns nothing
+  private addWrapAndVoucherToBatch(
+    sourceBatch: BatchBuilder,
+    nativeTokens: Array<{ amount: bigint; token: MultichainToken }>,
+    outputAsset: ExecutionOutput,
+    chainId: bigint,
+  ): void {
+    if (!nativeTokens.length) {
+      throw new Error('No native tokens provided for wrapping');
+    }
+
+    const totalAmount = nativeTokens.reduce((sum, curr) => sum + curr.amount, 0n);
+    if (totalAmount <= 0n) {
+      throw new Error('Total amount for native tokens must be positive');
+    }
+
+    const wrappedTokens = nativeTokens.map((item) => {
+      const wrappedToken = this.tokenManager.getWrappedMultichainToken(Number(chainId), item.token.addressOn(chainId));
+      if (!wrappedToken) {
+        throw new Error(`Failed to get wrapped token for ${item.token.addressOn(chainId)} on chain ${chainId}`);
+      }
+      return { amount: item.amount, token: wrappedToken };
+    });
+
+    const wrapAction = this.protocolActionBuilder.protocolBuilders[SupportedProtocols.WRAP]({
+      ...outputAsset,
+      amount: totalAmount,
+    });
+
+    sourceBatch.addAction(wrapAction);
+    sourceBatch.addVoucherRequest({
+      tokens: wrappedTokens,
+      destinationChainId: BigInt(outputAsset.chainId),
+    });
+
+    this.logger.debug(`Added wrap action and wrapped voucher for ${nativeTokens.length} tokens (total amount: ${totalAmount})`);
+  }
+
+  // Creates and returns an unwrap action for native tokens on the destination chain
+  // Pure function: no side effects, just computes and returns the action
+  private createUnwrapAction(outputAsset: ExecutionOutput, nativeTokens: Array<{ amount: bigint; token: MultichainToken }>): SupplyAction {
+    const totalAmount = nativeTokens.reduce((sum, curr) => sum + curr.amount, 0n);
+    if (totalAmount <= 0n) {
+      throw new Error('Total amount for unwrap must be positive');
+    }
+
+    return this.protocolActionBuilder.protocolBuilders[SupportedProtocols.UNWRAP]({
+      ...outputAsset,
+      amount: totalAmount,
+    });
+  }
+
+  // Prepares tokens for voucher creation
+  private prepareTokensForVouchers(
+    assets: ExecutionInput[],
+    chainId: bigint,
+  ): readonly [nativeTokens: Array<VoucherToken>, nonNativeTokens: Array<VoucherToken>] {
+    const tokens = this.aggregateTokens(assets, chainId);
+    return this.splitNativeAndNonNative(tokens, chainId);
   }
 
   private executionCallback(

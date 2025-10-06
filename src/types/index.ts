@@ -8,6 +8,8 @@ import {
   OriginEtherSupplyAction,
   PendleSupplyAction,
   TenderizeSupplyAction,
+  UnwrapAction,
+  WrapAction,
   YearnSupplyAction,
 } from '../protocols';
 
@@ -114,7 +116,9 @@ export type SupplyAction =
   | OriginEtherSupplyAction
   | PendleSupplyAction
   | TenderizeSupplyAction
-  | YearnSupplyAction;
+  | YearnSupplyAction
+  | UnwrapAction
+  | WrapAction;
 
 export type ExecutionCallback = (
   result: { status: ExecutionStatus; id?: number; parentId?: number; type?: ExecutionType; error?: string; chainId?: string },
@@ -171,6 +175,11 @@ export interface ExecutionState {
   id: number;
   parentId: number;
   type: ExecutionType;
+}
+
+export interface VoucherToken {
+  amount: bigint;
+  token: MultichainToken;
 }
 
 export interface MultichainContractFactory {

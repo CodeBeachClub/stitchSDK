@@ -10,4 +10,6 @@ export enum SupportedProtocols {
   PENDLE = 'pendle',
   TENDERIZE = 'tenderize',
   YEARN = 'yearn',
+  WRAP = 'wrap',
+  UNWRAP = 'unwrap',
 }

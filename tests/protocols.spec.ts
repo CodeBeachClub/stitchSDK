@@ -1,5 +1,5 @@
 import { describe, beforeAll, it, expect } from 'vitest';
-import { Address, createPublicClient, defineChain, http, maxUint256, parseAbiItem, PublicClient, zeroAddress } from 'viem';
+import { Address, createPublicClient, defineChain, formatUnits, http, maxUint256, parseAbiItem, PublicClient, zeroAddress } from 'viem';
 import {
   ApproveAction,
   CrossChainConfig,
@@ -29,6 +29,7 @@ import {
   MultichainOriginEther,
   MultichainPendle,
   MultichainTenderize,
+  MultichainWeth,
   MultichainYearn,
   AaveSupplyAction,
   BeefySupplyAction,
@@ -41,9 +42,10 @@ import {
   TenderizeSupplyAction,
   YearnSupplyAction,
   OdosSwapAction,
+  WrapAction,
+  UnwrapAction,
   OutcomeIndex,
 } from '../src';
-import { PENDLE_ROUTER_ABI } from '../src/protocols/pendle/abi';
 
 const asAddr = (s: string) => s as Address;
 
@@ -124,6 +126,7 @@ describe('DeFi Supply Actions', () => {
   let lido: MultichainLido;
   let pendle: MultichainPendle;
   let odosSwap: MultichainOdos;
+  let weth: MultichainWeth;
 
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
@@ -164,6 +167,7 @@ describe('DeFi Supply Actions', () => {
     lido = new MultichainLido(multichain);
     pendle = new MultichainPendle(multichain);
     odosSwap = new MultichainOdos(multichain);
+    weth = new MultichainWeth(multichain);
 
     const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
 
@@ -1109,6 +1113,84 @@ describe('DeFi Supply Actions', () => {
       expect(buyer?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
       expect(investmentAmount).to.be.equal(supplyAmount);
       expect(outcomeIndex).to.be.equal(BigInt(yesOutcomeIndex));
+    });
+  });
+
+  describe('WrapAndUnwrapAction', () => {
+    it('wrap action', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      const depositAmount = 1000000000000004n;
+
+      const beforeBalance = await WETH.balanceOf(ETH, onBehalf);
+
+      builder.createBatch(ETH).addAction(new WrapAction(weth, depositAmount));
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const afterBalance = await WETH.balanceOf(ETH, onBehalf);
+
+      expect(Number(formatUnits(afterBalance, 18))).to.be.gt(Number(formatUnits(beforeBalance, 18)));
+    });
+
+    it('unwrap action', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      const depositAmount = 1000000000000022n;
+
+      const beforeBalance = await clientEth.getBalance({ address: onBehalf });
+
+      builder.createBatch(ETH).addAction(new UnwrapAction(weth, depositAmount));
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const afterBalance = await clientEth.getBalance({ address: onBehalf });
+
+      expect(Number(formatUnits(afterBalance, 18))).to.be.gt(Number(formatUnits(beforeBalance, 18)));
+    });
+
+    it('wrap action + cross-chain + deposit', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      const depositAmount = 1000000000000004n;
+
+      const beforeBalance = await WETH.balanceOf(ETH, onBehalf);
+
+      builder.createBatch(ARB).addAction(new WrapAction(weth, depositAmount));
+
+      const wrapExec = await builder.build();
+      await sdk.account.signUserOps(wrapExec.getUserOpsToSign());
+      await wrapExec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      builder.createBatch(ARB).addVoucherRequest({
+        tokens: [{ token: WETH, amount: depositAmount }],
+        destinationChainId: ETH,
+      });
+
+      builder.createBatch(ETH).useAllVouchers().addAction(new UnwrapAction(weth, depositAmount)).addAction(new LidoSupplyAction(lido, depositAmount));
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const afterBalance = await WETH.balanceOf(ETH, onBehalf);
+
+      expect(Number(formatUnits(afterBalance, 18))).to.be.gt(Number(formatUnits(beforeBalance, 18)));
     });
   });
 });

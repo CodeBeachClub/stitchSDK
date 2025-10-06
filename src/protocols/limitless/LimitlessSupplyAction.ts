@@ -4,11 +4,11 @@ import { OutcomeIndex } from '../../types';
 export class LimitlessSupplyAction implements BaseAction {
   constructor(
     private readonly market: MultichainContract,
-    private readonly assets: bigint,
+    private readonly amount: bigint,
     private readonly outcomeIndex: OutcomeIndex,
     private readonly minOutcomeTokensToBuy: bigint,
   ) {
-    if (assets <= 0n) throw new Error('assets must be > 0');
+    if (amount <= 0n) throw new Error('assets must be > 0');
     if (!Object.values(OutcomeIndex).includes(outcomeIndex)) throw new Error('Invalid outcome index');
   }
 
@@ -23,7 +23,7 @@ export class LimitlessSupplyAction implements BaseAction {
     return [
       {
         to: marketAddress,
-        data: this.market.encodeFunctionData('buy', [this.assets, BigInt(this.outcomeIndex), this.minOutcomeTokensToBuy]),
+        data: this.market.encodeFunctionData('buy', [this.amount, BigInt(this.outcomeIndex), this.minOutcomeTokensToBuy]),
         value: 0n,
       },
     ];

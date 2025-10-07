@@ -177,6 +177,11 @@ export interface ExecutionState {
   type: ExecutionType;
 }
 
+export interface VoucherRequest {
+  chainId: bigint;
+  tokens: VoucherToken[];
+}
+
 export interface VoucherToken {
   amount: bigint;
   token: MultichainToken;

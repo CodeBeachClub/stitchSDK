@@ -1,4 +1,4 @@
-import { Address } from 'viem';
+import { Address, zeroAddress } from 'viem';
 import { CrossChainSdk, ApproveAction, MultichainToken, CrossChainBuilder, BatchBuilder } from 'chain-abstraction';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 import { OdosSwapAction } from '../protocols';
@@ -16,6 +16,7 @@ import {
   ExecutionCallback,
   NodeType,
   VoucherToken,
+  VoucherRequest,
 } from '../types';
 import { SupportedProtocols } from './enums/SupportedProtocols';
 import { TokenManager } from './tokens/TokenManager';
@@ -193,16 +194,16 @@ export class ExecutionEngine {
       const assetsByChain = this.groupAssetsAndNodes(inputAssets, outputAsset);
       const voucherNodes = new Map<number, ExecutionGraphNode[]>();
 
-      // Step 2: Create voucher requests for each source chain
-      const unwrapActions = await this.createVoucherRequests(builder, assetsByChain, outputAsset, executionGraph, voucherNodes, inputAssets);
+      // Step 2: Process voucher requests for each source chain
+      const [nativeRequests, nonNativeRequests] = this.prepareVoucherRequests(assetsByChain, executionGraph, voucherNodes, inputAssets);
+      const unwrapActions = this.prepareUnwrapActions(outputAsset, nativeRequests);
+
+      await this.executeWrapActions(outputAsset, nativeRequests, executionGraph, callback);
 
       // Step 3: Create actions on destination chain
-      const destChainId = BigInt(outputAsset.chainId);
-      const destBatch = builder.createBatch(destChainId);
+      const destBatch = this.executeVouchers(builder, outputAsset, nonNativeRequests);
 
-      // Use vouchers from all source chains
-      destBatch.useAllVouchers();
-
+      // Add unwrap actions
       unwrapActions.forEach((action) => {
         destBatch.addAction(action);
       });
@@ -219,7 +220,7 @@ export class ExecutionEngine {
       // Add actions on destination chain
       // Add approve action if needed
       if (this.needsApproval(action)) {
-        const approveAction = this.createApproveAction(destChainId, inputAssets, outputAsset);
+        const approveAction = this.createApproveAction(BigInt(outputAsset.chainId), inputAssets, outputAsset);
 
         destBatch.addAction(approveAction);
       }
@@ -343,16 +344,73 @@ export class ExecutionEngine {
     }
   }
 
-  // Create voucher requests
-  private async createVoucherRequests(
-    builder: CrossChainBuilder,
-    assetsByChain: Map<number, ExecutionInput[]>,
+  // Execute wrap actions
+  private async executeWrapActions(
     outputAsset: ExecutionOutput,
+    nativeRequests: VoucherRequest[],
+    executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
+    callback?: ExecutionCallback,
+  ): Promise<void> {
+    if (!nativeRequests.length) {
+      return;
+    }
+
+    this.logger.debug('Executing wrap operation...', { swapActionsCount: nativeRequests.length });
+
+    const inputNodes = executionGraph.filter((node) => node.type === NodeType.input);
+
+    for (const { chainId, tokens } of nativeRequests) {
+      if (!tokens.length) continue;
+
+      const wrapBuilder = this.crossChainSdk.createBuilder();
+      const wrapBatch = wrapBuilder.createBatch(chainId);
+      const wrapNodes = inputNodes.filter((node) => (node as ExecutionGraphNode).address?.toLowerCase() === zeroAddress);
+      const totalAmount = tokens.reduce((sum, curr) => sum + curr.amount, 0n);
+
+      if (totalAmount <= 0n) {
+        throw new Error('Total amount for native tokens must be positive');
+      }
+
+      const wrapAction = this.protocolActionBuilder.protocolBuilders[SupportedProtocols.WRAP]({
+        ...outputAsset,
+        amount: totalAmount,
+      });
+
+      wrapBatch.addAction(wrapAction);
+
+      this.logger.debug(`Added wrap action and wrapped voucher for ${tokens.length} tokens (total amount: ${totalAmount})`);
+
+      const wrapExec = await wrapBuilder.build();
+      await this.crossChainSdk.account.signUserOps(wrapExec.getUserOpsToSign());
+
+      await wrapExec.execute((type, action, index, revertReason) => {
+        this.handleExecutionResult(type, action, index, revertReason, 'swap', wrapNodes, callback);
+      });
+    }
+  }
+
+  private executeVouchers(builder: CrossChainBuilder, outputAsset: ExecutionOutput, nonNativeRequests: VoucherRequest[]): BatchBuilder {
+    const hasTokens = nonNativeRequests.some((req) => req.tokens && req.tokens.length > 0);
+
+    if (!hasTokens) {
+      return builder.createBatch(BigInt(outputAsset.chainId));
+    }
+
+    this.addVoucherRequests(builder, outputAsset, nonNativeRequests);
+
+    return builder.createBatch(BigInt(outputAsset.chainId)).useAllVouchers();
+  }
+
+  // Prepare requests for voucher
+  private prepareVoucherRequests(
+    assetsByChain: Map<number, ExecutionInput[]>,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
     voucherNodes: Map<number, ExecutionGraphNode[]>,
     inputAssets: ExecutionInput[],
-  ): Promise<SupplyAction[]> {
-    const unwrapActions: SupplyAction[] = [];
+  ): readonly [nativeRequests: VoucherRequest[], nonNativeRequests: VoucherRequest[]] {
+    let nativeRequests: VoucherRequest[] = [];
+    let nonNativeRequests: VoucherRequest[] = [];
+
     let batchIndex = 0;
 
     for (const [sourceChain, assets] of assetsByChain) {
@@ -369,28 +427,57 @@ export class ExecutionEngine {
       // Attach voucher nodes for tracking
       this.attachVoucherNodes(voucherNodes, batchIndex, executionGraph, inputAssets, [...nativeTokens, ...nonNativeTokens], sourceChainId);
 
-      const sourceBatch = builder.createBatch(sourceChainId);
+      // Wrapped tokens for voucher
+      const wrappedTokens = nativeTokens.map((item) => {
+        const wrappedToken = this.tokenManager.getWrappedMultichainToken(Number(sourceChainId), item.token.addressOn(sourceChainId));
+        if (!wrappedToken) {
+          throw new Error(`Failed to get wrapped token for ${item.token.addressOn(sourceChainId)} on chain ${sourceChainId}`);
+        }
+        return { amount: item.amount, token: wrappedToken };
+      });
 
-      // Handle non-native tokens
-      if (nonNativeTokens.length > 0) {
-        sourceBatch.addVoucherRequest({
-          tokens: nonNativeTokens,
-          destinationChainId: BigInt(outputAsset.chainId),
-        });
-        this.logger.debug(`Added voucher request for ${nonNativeTokens.length} non-native tokens`);
-      }
+      nonNativeRequests.push({
+        chainId: sourceChainId,
+        tokens: [...nonNativeTokens, ...wrappedTokens],
+      });
 
-      // Handle native tokens
-      if (nativeTokens.length > 0) {
-        this.addWrapAndVoucherToBatch(sourceBatch, nativeTokens, outputAsset, sourceChainId);
-        const unwrapAction = this.createUnwrapAction(outputAsset, nativeTokens);
-        unwrapActions.push(unwrapAction);
-      }
+      nativeRequests.push({
+        chainId: sourceChainId,
+        tokens: nativeTokens,
+      });
 
       batchIndex++;
     }
 
-    return unwrapActions;
+    return [nativeRequests, nonNativeRequests] as const;
+  }
+
+  // Prepare unwrap actions
+  private prepareUnwrapActions(outputAsset: ExecutionOutput, nativeRequests: VoucherRequest[]): SupplyAction[] {
+    return nativeRequests.map((request) => this.createUnwrapAction(outputAsset, request.tokens));
+  }
+
+  // Create voucher requests
+  private addVoucherRequests(builder: CrossChainBuilder, outputAsset: ExecutionOutput, nonNativeRequests: VoucherRequest[]): void {
+    if (!nonNativeRequests.length) {
+      return;
+    }
+
+    for (const { chainId, tokens } of nonNativeRequests) {
+      if (!tokens.length) continue;
+
+      const sourceBatch = builder.createBatch(chainId);
+
+      sourceBatch.addVoucherRequest({
+        tokens,
+        destinationChainId: BigInt(outputAsset.chainId),
+      });
+
+      this.logger.debug('Added vouchers:', {
+        tokens: tokens,
+        chainId: outputAsset.chainId,
+      });
+    }
   }
 
   // Aggregate tokens for vouchers
@@ -520,7 +607,7 @@ export class ExecutionEngine {
     index: number,
     executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
     inputAssets: ExecutionInput[],
-    tokens: Array<VoucherToken>,
+    tokens: VoucherToken[],
     chainId: bigint,
   ) {
     const tokenAddresses = tokens.map((t) => t.token.addressOn(chainId).toLowerCase());
@@ -540,7 +627,7 @@ export class ExecutionEngine {
   private splitNativeAndNonNative(
     tokens: Array<{ amount: bigint; token: MultichainToken }>,
     chainId: bigint,
-  ): readonly [nativeTokens: Array<VoucherToken>, nonNativeTokens: Array<VoucherToken>] {
+  ): readonly [nativeTokens: VoucherToken[], nonNativeTokens: VoucherToken[]] {
     const nativeTokens = tokens.filter(({ token }) => isNativeToken(token.addressOn(chainId)));
     const nonNativeTokens = tokens.filter(({ token }) => !isNativeToken(token.addressOn(chainId)));
     return [nativeTokens, nonNativeTokens] as const;
@@ -600,10 +687,7 @@ export class ExecutionEngine {
   }
 
   // Prepares tokens for voucher creation
-  private prepareTokensForVouchers(
-    assets: ExecutionInput[],
-    chainId: bigint,
-  ): readonly [nativeTokens: Array<VoucherToken>, nonNativeTokens: Array<VoucherToken>] {
+  private prepareTokensForVouchers(assets: ExecutionInput[], chainId: bigint): readonly [nativeTokens: VoucherToken[], nonNativeTokens: VoucherToken[]] {
     const tokens = this.aggregateTokens(assets, chainId);
     return this.splitNativeAndNonNative(tokens, chainId);
   }

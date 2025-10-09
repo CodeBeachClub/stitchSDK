@@ -436,15 +436,20 @@ export class ExecutionEngine {
         return { amount: item.amount, token: wrappedToken };
       });
 
-      nonNativeRequests.push({
-        chainId: sourceChainId,
-        tokens: [...nonNativeTokens, ...wrappedTokens],
-      });
+      if (nativeTokens.length) {
+        nativeRequests.push({
+          chainId: sourceChainId,
+          tokens: nativeTokens,
+        });
+      }
 
-      nativeRequests.push({
-        chainId: sourceChainId,
-        tokens: nativeTokens,
-      });
+      const combinedNonNative = [...nonNativeTokens, ...wrappedTokens];
+      if (combinedNonNative.length) {
+        nonNativeRequests.push({
+          chainId: sourceChainId,
+          tokens: combinedNonNative,
+        });
+      }
 
       batchIndex++;
     }

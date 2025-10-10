@@ -69,14 +69,11 @@ export interface SwapResult {
 
 export interface SwapExecution {
   chainId: bigint;
-  inputAssetIndex: number;
   nodes: Array<ExecutionGraph | ExecutionGraphNode>;
   batch: BatchBuilder;
-  amount?: bigint;
 }
 
 export type ExecutionInput = InputAsset & {
-  swapResultAmount?: bigint;
   multichainToken: MultichainToken | null;
   voucherToken?: MultichainToken | null;
 };

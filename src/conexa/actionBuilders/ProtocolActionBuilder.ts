@@ -127,8 +127,8 @@ export class ProtocolActionBuilder {
   createLimitlessAction(outputAsset: OutputAsset, token?: MultichainToken | null): LimitlessSupplyAction {
     console.log('Creating LimitlessSupplyAction with outputAsset:', outputAsset);
 
-    if (!outputAsset.outcomeIndex) {
-      throw new Error('Outcome index is required for Limitless action');
+    if (outputAsset.outcomeIndex === undefined || outputAsset.outcomeIndex === null || !Object.values(OutcomeIndex).includes(outputAsset.outcomeIndex)) {
+      throw new Error('Outcome index is required and must be a valid OutcomeIndex value');
     }
 
     const marketAddress = outputAsset.protocolAddress;

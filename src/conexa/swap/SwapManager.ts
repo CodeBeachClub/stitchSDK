@@ -5,7 +5,7 @@ import { SwapRequest, SwapResult } from '../../types';
 import { QuoteRequest, QuoteResponse, AssembleRequest, AssembleResponse } from './SwapTypes';
 
 const ODOS_API_URL = 'https://api.odos.xyz';
-const SLIPPAGE_LIMIT_PERCENT = 5;
+const SLIPPAGE_LIMIT_PERCENT = 0.5;
 
 export class SwapManager {
   constructor(private sdk: CrossChainSdk) {}

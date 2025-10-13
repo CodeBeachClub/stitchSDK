@@ -8,10 +8,12 @@ import {
   OriginEtherSupplyAction,
   PendleSupplyAction,
   TenderizeSupplyAction,
+  UnwrapAction,
+  WrapAction,
   YearnSupplyAction,
 } from '../protocols';
 
-import { MultichainToken, MultichainContract } from 'chain-abstraction';
+import { MultichainToken, MultichainContract, BatchBuilder } from 'chain-abstraction';
 import { SupportedProtocols } from '../conexa/enums/SupportedProtocols';
 
 export * from './Protocols';
@@ -65,6 +67,12 @@ export interface SwapResult {
   error?: string;
 }
 
+export interface SwapExecution {
+  chainId: bigint;
+  nodes: Array<ExecutionGraph | ExecutionGraphNode>;
+  batch: BatchBuilder;
+}
+
 export type ExecutionInput = InputAsset & {
   multichainToken: MultichainToken | null;
   voucherToken?: MultichainToken | null;
@@ -114,7 +122,9 @@ export type SupplyAction =
   | OriginEtherSupplyAction
   | PendleSupplyAction
   | TenderizeSupplyAction
-  | YearnSupplyAction;
+  | YearnSupplyAction
+  | UnwrapAction
+  | WrapAction;
 
 export type ExecutionCallback = (
   result: { status: ExecutionStatus; id?: number; parentId?: number; type?: ExecutionType; error?: string; chainId?: string },
@@ -171,6 +181,16 @@ export interface ExecutionState {
   id: number;
   parentId: number;
   type: ExecutionType;
+}
+
+export interface VoucherRequest {
+  chainId: bigint;
+  tokens: VoucherToken[];
+}
+
+export interface VoucherToken {
+  amount: bigint;
+  token: MultichainToken;
 }
 
 export interface MultichainContractFactory {

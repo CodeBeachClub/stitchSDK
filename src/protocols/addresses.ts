@@ -76,3 +76,10 @@ export const SWAP_ADDRESSES: AddressPerChain = [
   { chainId: BigInt(base.id), address: '0x19cEeAd7105607Cd444F5ad10dd51356436095a1' },
   { chainId: BigInt(optimism.id), address: '0xCa423977156BB05b13A2BA3b76Bc5419E2fE9680' },
 ];
+
+export const WETH_ADDRESSES: AddressPerChain = [
+  { chainId: BigInt(mainnet.id), address: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' },
+  { chainId: BigInt(arbitrum.id), address: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1' },
+  { chainId: BigInt(base.id), address: '0x4200000000000000000000000000000000000006' },
+  { chainId: BigInt(optimism.id), address: '0x4200000000000000000000000000000000000006' },
+];

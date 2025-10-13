@@ -36,6 +36,7 @@ import {
   MultichainMorpho,
   MultichainOdos,
   MultichainPendle,
+  MultichainWeth,
   OdosSwapAction,
 } from '../protocols';
 
@@ -73,13 +74,12 @@ export class ConexaSDK {
     this.executionGraphBuilder = new ExecutionGraphBuilder();
 
     const aavePool = new MultichainAavePool(multichainClient);
-    const beefy = new MultichainBeefy(multichainClient);
     const eigen = new MultichainEigen(multichainClient);
     const lido = new MultichainLido(multichainClient);
-    const morpho = new MultichainMorpho(multichainClient);
     const pendle = new MultichainPendle(multichainClient);
+    const weth = new MultichainWeth(multichainClient);
 
-    this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, beefy, eigen, lido, morpho, pendle);
+    this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, eigen, lido, pendle, weth);
   }
 
   // Static factory method to create and initialize ConexaSDK
@@ -98,9 +98,9 @@ export class ConexaSDK {
 
       this.crossChainSdk = new CrossChainSdk(this.account, crossChainConfig);
 
-      this.executionEngine = new ExecutionEngine(this.crossChainSdk, this.protocolActionBuilder);
       this.swapManager = new SwapManager(this.crossChainSdk);
       this.tokenManager = new TokenManager(multichainClient, this.crossChainSdk);
+      this.executionEngine = new ExecutionEngine(this.crossChainSdk, this.protocolActionBuilder, this.tokenManager);
     } catch (error) {
       throw new Error(`Failed to initialize SDK: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }

@@ -11,6 +11,8 @@ import {
   OriginEtherSupplyAction,
   PendleSupplyAction,
   TenderizeSupplyAction,
+  UnwrapAction,
+  WrapAction,
   YearnSupplyAction,
   MultichainAavePool,
   MultichainBeefy,
@@ -22,6 +24,7 @@ import {
   MultichainPendle,
   MultichainTenderize,
   MultichainYearn,
+  MultichainWeth,
 } from '../../protocols';
 
 import { SupportedProtocols } from '../enums/SupportedProtocols';
@@ -35,11 +38,10 @@ export class ProtocolActionBuilder {
 
   constructor(
     private readonly aavePool: MultichainAavePool,
-    private readonly beefy: MultichainBeefy,
     private readonly eigen: MultichainEigen,
     private readonly lido: MultichainLido,
-    private readonly morpho: MultichainMorpho,
     private readonly pendle: MultichainPendle,
+    private readonly weth: MultichainWeth,
   ) {
     this.protocolBuilders = {
       [SupportedProtocols.AAVE]: this.createAaveAction.bind(this),
@@ -53,6 +55,8 @@ export class ProtocolActionBuilder {
       [SupportedProtocols.PENDLE]: this.createPendleAction.bind(this),
       [SupportedProtocols.TENDERIZE]: this.createTenderizeAction.bind(this),
       [SupportedProtocols.YEARN]: this.createYearnAction.bind(this),
+      [SupportedProtocols.WRAP]: this.createWrapAction.bind(this),
+      [SupportedProtocols.UNWRAP]: this.createUnwrapAction.bind(this),
     };
 
     this.approveReceivers = {
@@ -67,6 +71,8 @@ export class ProtocolActionBuilder {
       [SupportedProtocols.OETH]: (asset) => asset.protocolAddress as Address,
       [SupportedProtocols.TENDERIZE]: (asset) => asset.protocolAddress as Address,
       [SupportedProtocols.YEARN]: (asset) => asset.protocolAddress as Address,
+      [SupportedProtocols.WRAP]: (_, chainId) => this.weth.addressOn(chainId),
+      [SupportedProtocols.UNWRAP]: (_, chainId) => this.weth.addressOn(chainId),
     };
   }
 
@@ -121,8 +127,8 @@ export class ProtocolActionBuilder {
   createLimitlessAction(outputAsset: OutputAsset, token?: MultichainToken | null): LimitlessSupplyAction {
     console.log('Creating LimitlessSupplyAction with outputAsset:', outputAsset);
 
-    if (!outputAsset.outcomeIndex) {
-      throw new Error('Outcome index is required for Limitless action');
+    if (outputAsset.outcomeIndex === undefined || outputAsset.outcomeIndex === null || !Object.values(OutcomeIndex).includes(outputAsset.outcomeIndex)) {
+      throw new Error('Outcome index is required and must be a valid OutcomeIndex value');
     }
 
     const marketAddress = outputAsset.protocolAddress;
@@ -212,6 +218,14 @@ export class ProtocolActionBuilder {
     const yearnVaultContract = this.createMultichainContract(MultichainYearn, vaultAddress, outputAsset.chainId);
 
     return new YearnSupplyAction(yearnVaultContract, outputAsset.amount, receiverAddress);
+  }
+
+  createWrapAction(outputAsset: OutputAsset): WrapAction {
+    return new WrapAction(this.weth, outputAsset.amount);
+  }
+
+  createUnwrapAction(outputAsset: OutputAsset): UnwrapAction {
+    return new UnwrapAction(this.weth, outputAsset.amount);
   }
 
   private createMultichainContract(factory: MultichainContractFactory, vaultAddress: string, chainId: number): MultichainContract {

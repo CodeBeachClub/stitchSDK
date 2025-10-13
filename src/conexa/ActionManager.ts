@@ -93,6 +93,18 @@ export class ActionManager {
       version: '3.0',
       chains: ['ethereum', 'arbitrum', 'base', 'optimism'],
     },
+    wrap: {
+      type: SupportedProtocols.WRAP,
+      name: 'Wrap',
+      description: 'Wrap native tokens',
+      supported: true,
+    },
+    unwrap: {
+      type: SupportedProtocols.UNWRAP,
+      name: 'Unwrap',
+      description: 'Unwrap wraped tokens',
+      supported: true,
+    },
   };
 
   constructor() {}

@@ -19,6 +19,9 @@ interface TokenInfo {
 }
 
 export class TokenManager {
+  private nativeToWrapped: Record<string, string> = { ETH: 'WETH' };
+  private wrappedToNative: Record<string, string> = Object.fromEntries(Object.entries(this.nativeToWrapped).map(([native, wrapped]) => [wrapped, native]));
+
   constructor(
     private multichainClient: MultichainClient,
     private crossChainSdk: CrossChainSdk,
@@ -66,6 +69,21 @@ export class TokenManager {
     return new MultichainToken(this.multichainClient, addresses);
   }
 
+  getWrappedMultichainToken(chainId: number, tokenAddress: string): MultichainToken | null {
+    const tokenInfo = this.findTokenByAddress(chainId, tokenAddress);
+    if (!tokenInfo) return null;
+
+    const wrappedTokenInfo = this.getWrappedToken(tokenInfo.symbol);
+    if (!wrappedTokenInfo) return null;
+
+    const addresses = Object.entries(wrappedTokenInfo.addresses).map(([chainId, address]) => ({
+      chainId: BigInt(chainId),
+      address,
+    }));
+
+    return new MultichainToken(this.multichainClient, addresses);
+  }
+
   public findTokenByAddress(chainId: number, address: string): TokenInfo | null {
     const normalizedAddress = address.toLowerCase();
 
@@ -77,6 +95,17 @@ export class TokenManager {
     }
 
     return null;
+  }
+
+  getWrappedToken(nativeSymbol: string): TokenInfo | null {
+    const wrappedSymbol = this.nativeToWrapped[nativeSymbol.toUpperCase()];
+    if (!wrappedSymbol) return null;
+    return this.findTokenBySymbol(wrappedSymbol);
+  }
+
+  findTokenBySymbol(symbol: string): TokenInfo | null {
+    const token = (tokensData as TokenInfo[]).find((t) => t.symbol.toLowerCase() === symbol.toLowerCase());
+    return token ?? null;
   }
 
   // Only for local testing

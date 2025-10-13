@@ -677,7 +677,6 @@ export class ExecutionEngine {
     return inputAssets.filter((asset) => {
       if (!asset.originAddress) return true;
 
-      // Берём токены конкретного chainId
       const tokens = tokensByChain.get(BigInt(asset.chainId));
       if (!tokens) return true;
 
@@ -691,7 +690,7 @@ export class ExecutionEngine {
     for (const asset of mergedAssets) {
       if (!asset.originAddress) continue;
 
-      const key = asset.originAddress.toLowerCase();
+      const key = `${asset.chainId}-${asset.originAddress.toLowerCase()}`;
 
       if (!mergedAssetsMap.has(key)) {
         mergedAssetsMap.set(key, { ...asset });

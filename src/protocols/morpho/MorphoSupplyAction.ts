@@ -1,13 +1,13 @@
 import { type Address } from 'viem';
-import { BaseAction, BatchBuilder, MultichainContract } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
 
 export class MorphoSupplyAction implements BaseAction {
   constructor(
     private readonly vault: MultichainContract,
-    private readonly assets: bigint,
+    private readonly assets: bigint | RuntimeVar,
     private readonly receiver: Address,
   ) {
-    if (assets <= 0n) throw new Error('assets must be > 0');
+    if (typeof assets === 'bigint' && assets <= 0n) throw new Error('assets must be > 0');
   }
 
   async encodeCall(batch: BatchBuilder) {
@@ -18,12 +18,13 @@ export class MorphoSupplyAction implements BaseAction {
       throw new Error(`Morpho Vault contract address not found on chain ${chainId}`);
     }
 
-    return [
-      {
-        to: vaultAddress,
-        data: this.vault.encodeFunctionData('deposit', [this.assets, this.receiver]),
-        value: 0n,
-      },
-    ];
+    const call = {
+      target: vaultAddress,
+      abi: this.vault.abi,
+      functionName: 'deposit',
+      args: [this.assets, this.receiver],
+    };
+
+    return [prepareCallWithRuntimeVars(call, batch)];
   }
 }

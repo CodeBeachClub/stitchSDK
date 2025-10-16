@@ -1,14 +1,14 @@
 import { type Address } from 'viem';
-import { BaseAction, BatchBuilder, MultichainContract, MultichainToken } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
 
 export class EigenSupplyAction implements BaseAction {
   constructor(
     private readonly strategyManager: MultichainContract,
     private readonly strategyAddress: Address,
     private readonly token: MultichainToken,
-    private readonly amount: bigint,
+    private readonly amount: bigint | RuntimeVar,
   ) {
-    if (amount <= 0n) throw new Error('assets must be > 0');
+    if (typeof amount === 'bigint' && amount <= 0n) throw new Error('assets must be > 0');
   }
 
   async encodeCall(batch: BatchBuilder) {
@@ -24,12 +24,13 @@ export class EigenSupplyAction implements BaseAction {
       throw new Error(`Asset address not found on chain ${chainId} for AaveSupply`);
     }
 
-    return [
-      {
-        to: strategyManagerAddress,
-        data: this.strategyManager.encodeFunctionData('depositIntoStrategy', [this.strategyAddress, assetAddress, this.amount]),
-        value: 0n,
-      },
-    ];
+    const call = {
+      target: strategyManagerAddress,
+      abi: this.strategyManager.abi,
+      functionName: 'depositIntoStrategy',
+      args: [[this.strategyAddress, assetAddress, this.amount]],
+    };
+
+    return [prepareCallWithRuntimeVars(call, batch)];
   }
 }

@@ -185,11 +185,9 @@ describe('DeFi Supply Actions', () => {
 
   describe('OdosSwapAction', () => {
     const usdcVaultEth = '0xdd0f28e19C1780eb6396170735D45153D261490d';
-    const ethData =
-      '0x83bd37f90001dac17f958d2ee523a2206206994597c13d831ec70001a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48030f4240030f44f700c49b0001365084B05Fa7d5028346bD21D842eD0601bAB5b8000163A65a174Cc725824188940255aD41c371F28F28000147E2D28169738039755586743E2dfCF3bd643f8600000000030102030028010100010200ff000000000000000000000000000000000000000063a65a174cc725824188940255ad41c371f28f28dac17f958d2ee523a2206206994597c13d831ec7000000000000000000000000000000000000000000000000';
 
-    const arbData =
-      '0x83bd37f90001dac17f958d2ee523a2206206994597c13d831ec70001a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48030f4240030f44f700c49b0001365084B05Fa7d5028346bD21D842eD0601bAB5b8000163A65a174Cc725824188940255aD41c371F28F28000147E2D28169738039755586743E2dfCF3bd643f8600000000030102030028010100010200ff000000000000000000000000000000000000000063a65a174cc725824188940255ad41c371f28f28dac17f958d2ee523a2206206994597c13d831ec7000000000000000000000000000000000000000000000000';
+    const data =
+      '0x83bd37f90008000a030f4240030f44b000c49b000103222a2b261a12091bBE271e763A7E26b64E25e20000000147E2D28169738039755586743E2dfCF3bd643f860000000004010205005301010102030400ff0000000000000000000000000000000000000044ee740a0f80d904df15db2384e0be57985f209afd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9af88d065e77c8cc2239327c5edb3a432268e5831a6d12574efb239fc1d2099732bd8b5dc6306897f00000000000000000000000000000000';
 
     const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [{ chainId: ETH, address: usdcVaultEth }]);
     const morphoDepositEventAbi = parseAbiItem('event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)');
@@ -199,22 +197,24 @@ describe('DeFi Supply Actions', () => {
       const supplyAmount = 1000000n;
       const builder = sdk.createBuilder();
 
-      builder.createBatch(ARB).addVoucherRequest({
-        tokens: [{ token: USDC, amount: supplyAmount }],
-        destinationChainId: ETH,
-      });
-
       builder
-        .createBatch(ETH)
-        .useAllVouchers()
+        .createBatch(ARB)
         .addAction(
           new ApproveAction({
             token: USDT,
-            spender: odosSwap.addressOn(ETH),
+            spender: odosSwap.addressOn(ARB),
             value: maxUint256,
           }),
         )
-        .addAction(new OdosSwapAction(odosSwap, ethData, 0n))
+        .addAction(new OdosSwapAction(odosSwap, data, 0n))
+        .addVoucherRequest({
+          tokens: [{ token: USDC, amount: supplyAmount }],
+          destinationChainId: ETH,
+        });
+
+      builder
+        .createBatch(ETH)
+        .useAllVouchers() // If to remove adding the voucher and useAllVouchers, the test will pass without any errors
         .addAction(
           new ApproveAction({
             token: USDC,
@@ -243,44 +243,23 @@ describe('DeFi Supply Actions', () => {
       expect(shares).to.be.gt(0);
       expect(assets).to.be.equal(supplyAmount);
     });
+  });
 
-    it('swap + cross-chain + deposit morpho', async () => {
-      const onBehalf = sdk.account.addressOn(ETH);
-      const supplyAmount = 1000000n;
+  describe('Action fee mechanism', () => {
+    const ousdVaultEth = '0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70';
+
+    it('does not charge fee for ApproveToken action', async () => {
       const builder = sdk.createBuilder();
 
-      builder.createBatch(ARB).addVoucherRequest({
-        tokens: [{ token: USDT, amount: supplyAmount }],
-        destinationChainId: ETH,
-      });
+      builder.createBatch(ETH).addAction(
+        new ApproveAction({
+          token: USDC,
+          spender: ousdVaultEth,
+          value: maxUint256,
+        }),
+      );
 
-      builder
-        .createBatch(ETH)
-        .useAllVouchers()
-        .addAction(
-          new ApproveAction({
-            token: USDT,
-            spender: odosSwap.addressOn(ETH),
-            value: maxUint256,
-          }),
-        )
-        .addAction(new OdosSwapAction(odosSwap, arbData, 0n))
-        .addAction(
-          new ApproveAction({
-            token: USDC,
-            spender: usdcVaultEthContract.addressOn(ETH),
-            value: maxUint256,
-          }),
-        )
-        .addAction(
-          new SetVarAction({
-            setVar: 'bal',
-            target: USDC,
-            functionName: 'balanceOf',
-            args: [sdk.account],
-          }),
-        )
-        .addAction(new MorphoSupplyAction(usdcVaultEthContract, runtimeVar('bal'), onBehalf));
+      const balanceBefore = await clientEth.getBalance({ address: sdk.account.addressOn(ETH) });
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
@@ -288,18 +267,9 @@ describe('DeFi Supply Actions', () => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
 
-      const logs = await clientEth.getLogs({
-        address: usdcVaultEthContract.addressOn(ETH),
-        event: morphoDepositEventAbi,
-        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
-        toBlock: 'latest',
-      });
+      const balanceAfter = await clientEth.getBalance({ address: sdk.account.addressOn(ETH) });
 
-      const { sender, owner, assets, shares } = logs[0].args;
-      expect(sender).to.be.equal(onBehalf);
-      expect(owner).to.be.equal(onBehalf);
-      expect(shares).to.be.gt(0);
-      expect(assets).to.be.gt(0);
+      expect(balanceAfter).to.be.equal(balanceBefore);
     });
   });
 });

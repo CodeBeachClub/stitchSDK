@@ -28,7 +28,7 @@
     "url": "git+https://github.com/OfirOrg/sdk.git"
   },
   "dependencies": {
-    "chain-abstraction": "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251008.210732.tar.gz#fa3198c68e1059246ba34e755ca9259d423d8e79",
+    "chain-abstraction": "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251017.152733.tar.gz",
     "dotenv": "^17.2.1",
     "permissionless": "^0.2.54",
     "viem": "^2.30.3"

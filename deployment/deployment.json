@@ -1,34 +1,48 @@
 [
   {
     "chainId": 10,
-    "nodeUrl": "http://eabbd1afbb15:8503",
-    "bundlerUrl": "http://eabbd1afbb15:3003",
+    "nodeUrl": "http://localhost:8503",
+    "bundlerUrl": "http://localhost:3003/rpc",
+    "l2Bridge": "0xa05AaE4d53b1ED3532eCCDc53104fEC5c27e4904",
     "paymaster": "0x43d341B5aAdd95A975C3B4EB4f2EDA4eA79b19ec",
+    "xlpSelectionHelper": "0x709F3E65C9DdBA30AE5127fecA2cf81a426238a5",
     "accountFactory": "0x595D7dd57B0143314005B27348caD395b11C96Be",
     "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
   },
   {
     "chainId": 42161,
-    "nodeUrl": "http://eabbd1afbb15:8501",
-    "bundlerUrl": "http://eabbd1afbb15:3001",
+    "nodeUrl": "http://localhost:8501",
+    "bundlerUrl": "http://localhost:3001/rpc",
+    "l2Bridge": "0xa05AaE4d53b1ED3532eCCDc53104fEC5c27e4904",
     "paymaster": "0x43d341B5aAdd95A975C3B4EB4f2EDA4eA79b19ec",
-    "accountFactory": "0x595D7dd57B0143314005B27348caD395b11C96Be",
-    "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
-  },
-  {
-    "chainId": 8453,
-    "nodeUrl": "http://eabbd1afbb15:8502",
-    "bundlerUrl": "http://eabbd1afbb15:3002",
-    "paymaster": "0x43d341B5aAdd95A975C3B4EB4f2EDA4eA79b19ec",
+    "xlpSelectionHelper": "0x709F3E65C9DdBA30AE5127fecA2cf81a426238a5",
     "accountFactory": "0x595D7dd57B0143314005B27348caD395b11C96Be",
     "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
   },
   {
     "chainId": 1,
-    "nodeUrl": "http://eabbd1afbb15:8500",
-    "bundlerUrl": "http://eabbd1afbb15:3000",
+    "nodeUrl": "http://localhost:8500",
+    "bundlerUrl": "http://localhost:3000/rpc",
+    "l2Bridge": "0xa05AaE4d53b1ED3532eCCDc53104fEC5c27e4904",
     "paymaster": "0x43d341B5aAdd95A975C3B4EB4f2EDA4eA79b19ec",
-    "stakeManager": "0x7C65B2B6ada28c50Eaed58774CC7F9d7b9555C9A",
+    "xlpSelectionHelper": "0x709F3E65C9DdBA30AE5127fecA2cf81a426238a5",
+    "stakeManager": "0xCaA7e17671480C9e4BCF636b57192bBd3353d6d2",
+    "accountFactory": "0x595D7dd57B0143314005B27348caD395b11C96Be",
+    "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108",
+    "bridges": {
+      "1": "0x3B0409005e4dF56f073C1942f30650Fc979124b0",
+      "10": "0xF3637843825ef50d40c4E7C70D1e67865D4B94D7",
+      "8453": "0xA5b18abEf6a55e48f0B9401026e2CBb4fcBbb302",
+      "42161": "0x0E57aF879145B3F8D5c3093773b0153D83AE5CD5"
+    }
+  },
+  {
+    "chainId": 8453,
+    "nodeUrl": "http://localhost:8502",
+    "bundlerUrl": "http://localhost:3002/rpc",
+    "l2Bridge": "0xa05AaE4d53b1ED3532eCCDc53104fEC5c27e4904",
+    "paymaster": "0x43d341B5aAdd95A975C3B4EB4f2EDA4eA79b19ec",
+    "xlpSelectionHelper": "0x709F3E65C9DdBA30AE5127fecA2cf81a426238a5",
     "accountFactory": "0x595D7dd57B0143314005B27348caD395b11C96Be",
     "entryPoint": "0x4337084D9E255Ff0702461CF8895CE9E3b5Ff108"
   }

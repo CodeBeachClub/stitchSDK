@@ -192,7 +192,7 @@ describe('DeFi Supply Actions', () => {
     const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [{ chainId: ETH, address: usdcVaultEth }]);
     const morphoDepositEventAbi = parseAbiItem('event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)');
 
-    it('cross-chain + swap + deposit morpho', async () => {
+    it('swap => cross-chain => deposit morpho', async () => {
       const onBehalf = sdk.account.addressOn(ETH);
       const supplyAmount = 1000000n;
       const builder = sdk.createBuilder();

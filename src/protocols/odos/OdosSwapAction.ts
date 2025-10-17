@@ -20,17 +20,12 @@ export class OdosSwapAction implements BaseAction {
       throw new Error(`Router contract address not found on chain ${chainId}`);
     }
 
-    const decoded = decodeFunctionData({
-      abi: this.router.abi,
-      data: this.data as Address,
-    });
-
-    const call = {
-      target: routerAddress,
-      abi: this.router.abi,
-      ...decoded,
-    } as FunctionCall;
-
-    return [prepareCallWithRuntimeVars(call, batch)];
+    return [
+      {
+        to: routerAddress,
+        data: this.data as Address,
+        value: this.value ?? 0n,
+      },
+    ];
   }
 }

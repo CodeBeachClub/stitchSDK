@@ -1,5 +1,5 @@
-import { type Address } from 'viem';
-import { BaseAction, BatchBuilder, MultichainContract } from 'chain-abstraction';
+import { type Address, decodeFunctionData } from 'viem';
+import { BaseAction, BatchBuilder, FunctionCall, MultichainContract, prepareCallWithRuntimeVars } from 'chain-abstraction';
 
 export class OdosSwapAction implements BaseAction {
   constructor(
@@ -20,12 +20,17 @@ export class OdosSwapAction implements BaseAction {
       throw new Error(`Router contract address not found on chain ${chainId}`);
     }
 
-    return [
-      {
-        to: routerAddress,
-        data: this.data as Address,
-        value: this.value ?? 0n,
-      },
-    ];
+    const decoded = decodeFunctionData({
+      abi: this.router.abi,
+      data: this.data as Address,
+    });
+
+    const call = {
+      target: routerAddress,
+      abi: this.router.abi,
+      ...decoded,
+    } as FunctionCall;
+
+    return [prepareCallWithRuntimeVars(call, batch)];
   }
 }

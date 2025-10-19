@@ -14,6 +14,7 @@ import {
   SwapRequest,
   SwapResult,
   ExecutionCallback,
+  ChainActions,
 } from '../types';
 
 import { MultiChainSmartAccount } from 'chain-abstraction';
@@ -320,8 +321,9 @@ export class ConexaSDK {
     swapResults: SwapResult[],
     inputsWithTokens: Array<InputAsset & { multichainToken: MultichainToken | null }>,
     callback?: Function,
-  ): Map<string, Array<ApproveAction | OdosSwapAction>> {
-    const actions = new Map<string, any[]>();
+  ): Map<bigint, ChainActions> {
+    // Initialize the Map with bigint as key and ChainActions as value
+    const actions = new Map<bigint, ChainActions>();
 
     if (swapResults.length === 0) {
       return actions;
@@ -332,7 +334,7 @@ export class ConexaSDK {
 
     for (const swapResult of swapResults) {
       if (swapResult.success && swapResult.transactionData && swapResult.fromChainId) {
-        // Add approve action for swap
+        // Find the input token for the swap
         const inputToken = inputsWithTokens.find((input) => input.originAddress?.toLowerCase() === swapResult.fromTokenAddress?.toLowerCase())?.multichainToken;
 
         if (!inputToken) {
@@ -349,12 +351,13 @@ export class ConexaSDK {
 
         const isNative = isNativeToken(swapResult.fromTokenAddress!);
         const chainId = BigInt(swapResult.fromChainId);
-        const key = `${chainId.toString()}:${inputToken.addressOn(chainId)}`;
 
+        // Create swap actions array
         const swapActions: Array<ApproveAction | OdosSwapAction> = [
           new OdosSwapAction(odosSwap, swapResult.transactionData, isNative ? swapResult.inputAmount! : 0n),
         ];
 
+        // Add approve actions for non-native tokens
         if (!isNative) {
           swapActions.unshift(
             new ApproveAction({
@@ -370,10 +373,16 @@ export class ConexaSDK {
           );
         }
 
-        if (!actions.has(key)) {
-          actions.set(key, []);
+        // Check if chainId already exists in the Map
+        if (!actions.has(chainId)) {
+          // Initialize ChainActions for the new chainId
+          actions.set(chainId, {
+            actions: [],
+          });
         }
-        actions.get(key)!.push(...swapActions);
+
+        // Add the swap actions to the chainId's actions list
+        actions.get(chainId)!.actions.push({ actions: swapActions });
       }
     }
 

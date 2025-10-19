@@ -1,5 +1,5 @@
 import { zeroAddress, type Address } from 'viem';
-import { BaseAction, BatchBuilder, MultichainContract, MultichainToken } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
 
 import { DEFAULT_APPROX, EMPTY_LIMIT_ORDER, EMPTY_SWAP } from './constants';
 
@@ -8,13 +8,13 @@ export class PendleSupplyAction implements BaseAction {
     private readonly router: MultichainContract,
     private readonly market: Address,
     private readonly token: MultichainToken,
-    private readonly amount: bigint,
+    private readonly amount: bigint | RuntimeVar,
     private readonly receiver: Address,
     private readonly minLpOut: bigint,
   ) {
     if (amount === undefined) throw new Error('amount must be defined');
     if (minLpOut === undefined) throw new Error('minLpOut must be defined');
-    if (amount <= 0n) throw new Error('amount must be > 0');
+    if (typeof amount === 'bigint' && amount <= 0n) throw new Error('amount must be > 0');
     if (!market) throw new Error('market address is required');
     if (!receiver) throw new Error('receiver address is required');
     if (!router) throw new Error('router must be defined');
@@ -42,19 +42,13 @@ export class PendleSupplyAction implements BaseAction {
       swapData: EMPTY_SWAP,
     };
 
-    return [
-      {
-        to: routerAddress,
-        data: this.router.encodeFunctionData('addLiquiditySingleToken', [
-          this.receiver,
-          this.market,
-          this.minLpOut,
-          DEFAULT_APPROX,
-          tokenInput,
-          EMPTY_LIMIT_ORDER,
-        ]),
-        value: 0n,
-      },
-    ];
+    const call = {
+      target: routerAddress,
+      abi: this.router.abi,
+      functionName: 'addLiquiditySingleToken',
+      args: [this.receiver, this.market, this.minLpOut, DEFAULT_APPROX, tokenInput, EMPTY_LIMIT_ORDER],
+    };
+
+    return [prepareCallWithRuntimeVars(call, batch)];
   }
 }

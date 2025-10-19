@@ -1,11 +1,11 @@
-import { BaseAction, BatchBuilder, MultichainContract } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
 
 export class UnwrapAction implements BaseAction {
   constructor(
     private readonly contract: MultichainContract,
-    private readonly amount: bigint,
+    private readonly amount: bigint | RuntimeVar,
   ) {
-    if (amount <= 0n) throw new Error('amount must be > 0');
+    if (typeof amount === 'bigint' && amount <= 0n) throw new Error('amount must be > 0');
   }
 
   async encodeCall(batch: BatchBuilder) {
@@ -16,12 +16,13 @@ export class UnwrapAction implements BaseAction {
       throw new Error(`Native contract address not found on chain ${chainId}`);
     }
 
-    return [
-      {
-        to: contractAddress,
-        data: this.contract.encodeFunctionData('withdraw', [this.amount]),
-        value: 0n,
-      },
-    ];
+    const call = {
+      target: contractAddress,
+      abi: this.contract.abi,
+      functionName: 'withdraw',
+      args: [this.amount],
+    };
+
+    return [prepareCallWithRuntimeVars(call, batch)];
   }
 }

@@ -9,6 +9,7 @@ export class ExecutionGraphBuilder {
     }
 
     const executionGraph: Array<ExecutionGraph | ExecutionGraphNode> = [];
+    const outputAmount = typeof output.amount === 'bigint' ? output.amount : 0n;
 
     const outputNode: ExecutionGraph = {
       id: 1,
@@ -17,7 +18,7 @@ export class ExecutionGraphBuilder {
       protocolAddress: output.protocolAddress || '',
       tokenAddress: output.tokenAddress || '',
       chainId: output.chainId,
-      amount: output.amount,
+      amount: outputAmount,
       symbol: output.symbol,
       decimals: output.decimals,
       apy: output.apy,
@@ -40,7 +41,7 @@ export class ExecutionGraphBuilder {
         fromChainId: inputs[0].chainId, // Use first input's chain as source
         toChainId: output.chainId,
         address: output.tokenAddress || '',
-        amount: output.amount, // Bridge amount from outputAsset
+        amount: outputAmount, // Bridge amount from outputAsset
         decimals: output.decimals,
         symbol: output.symbol,
         price: output.price,

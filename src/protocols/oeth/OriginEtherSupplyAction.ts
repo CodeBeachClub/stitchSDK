@@ -1,15 +1,14 @@
-import { type Address } from 'viem';
-import { BaseAction, BatchBuilder, MultichainContract, MultichainToken } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
 
 export class OriginEtherSupplyAction implements BaseAction {
   constructor(
     private readonly vault: MultichainContract,
     private readonly token: MultichainToken,
-    private readonly amount: bigint,
+    private readonly amount: bigint | RuntimeVar,
     private readonly minOusdAmount: bigint,
   ) {
     if (!token) throw new Error('asset must be defined');
-    if (amount <= 0n) throw new Error('amount must be > 0');
+    if (typeof amount === 'bigint' && amount <= 0n) throw new Error('amount must be > 0');
   }
 
   async encodeCall(batch: BatchBuilder) {
@@ -25,12 +24,13 @@ export class OriginEtherSupplyAction implements BaseAction {
       throw new Error(`Token address not found on chain ${chainId}`);
     }
 
-    return [
-      {
-        to: vaultAddress,
-        data: this.vault.encodeFunctionData('mint', [tokenAddress, this.amount, this.minOusdAmount]),
-        value: 0n,
-      },
-    ];
+    const call = {
+      target: vaultAddress,
+      abi: this.vault.abi,
+      functionName: 'mint',
+      args: [tokenAddress, this.amount, this.minOusdAmount],
+    };
+
+    return [prepareCallWithRuntimeVars(call, batch)];
   }
 }

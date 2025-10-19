@@ -5,6 +5,7 @@ import {
   LidoSupplyAction,
   LimitlessSupplyAction,
   MorphoSupplyAction,
+  OdosSwapAction,
   OriginEtherSupplyAction,
   PendleSupplyAction,
   TenderizeSupplyAction,
@@ -13,7 +14,7 @@ import {
   YearnSupplyAction,
 } from '../protocols';
 
-import { MultichainToken, MultichainContract, BatchBuilder } from 'chain-abstraction';
+import { MultichainToken, MultichainContract, BatchBuilder, ApproveAction, RuntimeVar } from 'chain-abstraction';
 import { SupportedProtocols } from '../conexa/enums/SupportedProtocols';
 
 export * from './Protocols';
@@ -36,7 +37,7 @@ export interface OutputAsset {
   protocolAddress: string | null;
   tokenAddress: string | null; // null for native asset
   chainId: number;
-  amount: bigint;
+  amount: bigint | RuntimeVar;
   decimals: number; // default 18
   symbol: string;
   price: number;
@@ -181,6 +182,10 @@ export interface ExecutionState {
   id: number;
   parentId: number;
   type: ExecutionType;
+}
+
+export interface ChainActions {
+  actions: Array<{ actions: Array<ApproveAction | OdosSwapAction> }>;
 }
 
 export interface VoucherRequest {

@@ -1,11 +1,11 @@
-import { BaseAction, BatchBuilder, MultichainContract } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, RuntimeVar } from 'chain-abstraction';
 
 export class WrapAction implements BaseAction {
   constructor(
     private readonly contract: MultichainContract,
-    private readonly amount: bigint,
+    private readonly amount: bigint | RuntimeVar,
   ) {
-    if (amount <= 0n) throw new Error('amount must be > 0');
+    if (typeof amount === 'bigint' && amount <= 0n) throw new Error('amount must be > 0');
   }
 
   async encodeCall(batch: BatchBuilder) {
@@ -20,7 +20,7 @@ export class WrapAction implements BaseAction {
       {
         to: contractAddress,
         data: this.contract.encodeFunctionData('deposit', []),
-        value: this.amount,
+        value: typeof this.amount === 'bigint' ? this.amount : 0n,
       },
     ];
   }

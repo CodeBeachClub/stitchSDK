@@ -94,12 +94,13 @@ export class ExecutionEngine {
         // --- Cross-chain handling ---
         if (isCrossChain) {
           const assetsByChain = this.groupAssetsAndNodes(inputAssets, outputAsset);
+          const swapedChainIds = swapBatches.map((b) => b.chainId);
 
           const [nativeRequests, nonNativeRequests] = this.prepareVoucherRequests(assetsByChain);
 
-          batches.push(...this.prepareWrapBatches(builder, batches, outputAsset, nativeRequests, hasSwapActions));
-          unwrapActions.push(...this.prepareUnwrapActions(outputAsset, nativeRequests, hasSwapActions));
-          batches.push(...this.initVoucherBatches(builder, batches, account, outputAsset, isNative, nonNativeRequests, hasSwapActions));
+          batches.push(...this.prepareWrapBatches(builder, batches, swapedChainIds, outputAsset, nativeRequests));
+          unwrapActions.push(...this.prepareUnwrapActions(swapedChainIds, outputAsset, nativeRequests));
+          batches.push(...this.initVoucherBatches(builder, batches, swapedChainIds, account, outputAsset, isNative, nonNativeRequests));
 
           this.prepareExecutionNodes(
             executionNodes,
@@ -145,7 +146,29 @@ export class ExecutionEngine {
         const batchLength = exec.builder.batchBuilders.length;
 
         await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
-        return exec.execute(this.executionCallback(batchLength, executionNodes, callback));
+
+        const executionErrors: Error[] = [];
+        await exec.execute((type, action, index, revertReason) => {
+          try {
+            const isSupply = index === batchLength - 1;
+
+            const step = isSupply ? ExecutionType.supply : ExecutionType.bridge;
+            const nodes = this.getExecutionNodes(executionNodes, index);
+
+            this.handleExecutionResult(type, action, index, revertReason, step, nodes, callback);
+          } catch (error) {
+            executionErrors.push(error instanceof Error ? error : new Error(String(error)));
+          }
+        });
+
+        if (executionErrors.length > 0) {
+          const errorMessage = `Execution failed with ${executionErrors.length} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
+          this.logger.error(errorMessage);
+          throw new Error(errorMessage);
+        }
+
+        this.logger.debug('Execution was successfully done');
+        if (callback) callback({ status: ExecutionStatus.done, type: ExecutionType.process, chainId: String(destChainId) }, ExecutionType.process);
       } catch (error) {
         if (callback) {
           callback(
@@ -227,9 +250,9 @@ export class ExecutionEngine {
   private prepareWrapBatches(
     builder: CrossChainBuilder,
     batches: BatchBuilder[],
+    swapedChainIds: bigint[],
     outputAsset: ExecutionOutput,
     nativeRequests: VoucherRequest[],
-    hasSwapActions: boolean,
   ): BatchBuilder[] {
     const result: BatchBuilder[] = [];
 
@@ -241,7 +264,7 @@ export class ExecutionEngine {
 
       const wrapAction = this.protocolActionBuilder.protocolBuilders[SupportedProtocols.WRAP]({
         ...outputAsset,
-        amount: hasSwapActions ? runtimeVar(`bal${chainId}`) : totalAmount,
+        amount: swapedChainIds.includes(chainId) ? runtimeVar(`bal${chainId}`) : totalAmount,
       });
 
       batch.addAction(wrapAction);
@@ -253,12 +276,12 @@ export class ExecutionEngine {
   }
 
   /** Builds unwrap actions for native requests */
-  private prepareUnwrapActions(outputAsset: ExecutionOutput, nativeRequests: VoucherRequest[], hasSwapActions: boolean): SupplyAction[] {
+  private prepareUnwrapActions(swapedChainIds: bigint[], outputAsset: ExecutionOutput, nativeRequests: VoucherRequest[]): SupplyAction[] {
     return nativeRequests.map(({ chainId, tokens }) => {
       const total = tokens.reduce((sum, t) => sum + t.amount, 0n);
       return this.protocolActionBuilder.protocolBuilders[SupportedProtocols.UNWRAP]({
         ...outputAsset,
-        amount: hasSwapActions ? runtimeVar(`bal${chainId}`) : total,
+        amount: swapedChainIds.includes(chainId) ? runtimeVar(`bal${chainId}`) : total,
       });
     });
   }
@@ -267,11 +290,11 @@ export class ExecutionEngine {
   private initVoucherBatches(
     builder: CrossChainBuilder,
     batches: BatchBuilder[],
+    swapedChainIds: bigint[],
     account: BaseMultichainSmartAccount,
     outputAsset: ExecutionOutput,
     isNative: boolean,
     nonNativeRequests: VoucherRequest[],
-    hasSwapActions: boolean,
   ): BatchBuilder[] {
     const result: BatchBuilder[] = [];
     if (!nonNativeRequests.length) return result;
@@ -287,7 +310,7 @@ export class ExecutionEngine {
       batch.addVoucherRequest({
         tokens: tokens.map((x) => ({
           token: x.token,
-          amount: hasSwapActions ? runtimeVar(`bal${chainId}`) : x.amount,
+          amount: swapedChainIds.includes(chainId) ? runtimeVar(`bal${chainId}`) : x.amount,
         })),
         destinationChainId: destChainId,
       });
@@ -297,7 +320,7 @@ export class ExecutionEngine {
     }
 
     // Add balance variable for dest chain if swap affects non-native assets
-    if (nonNativeRequests.length && hasSwapActions) {
+    if (nonNativeRequests.length && swapedChainIds.length) {
       const destBatch = this.findOrCreateBatch(builder, batches, destChainId);
       destBatch.addAction(
         new SetVarAction({

@@ -50,6 +50,10 @@ export class AaveSupplyAction implements BaseAction {
       functionName = 'supplyWithPermit';
     }
 
+    if (typeof this.amount === 'bigint') {
+      return [{ to: poolAddress, data: this.pool.encodeFunctionData(functionName, dataArgs), value: 0n }];
+    }
+
     const call = {
       target: poolAddress,
       abi: this.pool.abi,

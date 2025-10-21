@@ -100,6 +100,7 @@ export enum ExecutionType {
   swap = 'swap',
   bridge = 'bridge',
   supply = 'supply',
+  process = 'process',
 }
 
 export enum OutcomeIndex {

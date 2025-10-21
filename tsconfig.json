@@ -18,8 +18,8 @@
     "useDefineForClassFields": true,
     "declaration": true,
     "declarationDir": "./dist/types",
-    "emitDeclarationOnly": false
+    "emitDeclarationOnly": true
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "src/**/*.d.ts"],
   "exclude": ["node_modules/ox/**", "node_modules/**/*.spec.ts", "src/**/*.spec.ts"]
 }

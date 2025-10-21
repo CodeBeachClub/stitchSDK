@@ -65,7 +65,7 @@ export class ExecutionEngine {
       throw new Error('Invalid output asset configuration');
     }
 
-    const voucherNodes = new Map<number, ExecutionGraphNode[]>();
+    const executionNodes = new Map<number, ExecutionGraphNode[]>();
 
     return this.withExecutionLock(async () => {
       try {
@@ -83,16 +83,29 @@ export class ExecutionEngine {
         const batches: BatchBuilder[] = [...swapBatches];
         const unwrapActions: SupplyAction[] = [];
 
+        if (hasSwapActions) {
+          this.prepareExecutionNodes(
+            executionNodes,
+            swapBatches.map((_, i) => i),
+            executionGraph.filter((n) => n.type === NodeType.input),
+          );
+        }
+
         // --- Cross-chain handling ---
         if (isCrossChain) {
           const assetsByChain = this.groupAssetsAndNodes(inputAssets, outputAsset);
+
           const [nativeRequests, nonNativeRequests] = this.prepareVoucherRequests(assetsByChain);
 
           batches.push(...this.prepareWrapBatches(builder, batches, outputAsset, nativeRequests, hasSwapActions));
-
           unwrapActions.push(...this.prepareUnwrapActions(outputAsset, nativeRequests, hasSwapActions));
-
           batches.push(...this.initVoucherBatches(builder, batches, account, outputAsset, isNative, nonNativeRequests, hasSwapActions));
+
+          this.prepareExecutionNodes(
+            executionNodes,
+            [builder.batchBuilders.length - 1],
+            executionGraph.filter((n) => n.type === NodeType.bridge),
+          );
         }
 
         // --- Destination batch setup ---
@@ -121,13 +134,18 @@ export class ExecutionEngine {
         if (isCrossChain) destBatch.useAllVouchers();
         destBatch.addAction(action);
 
+        this.prepareExecutionNodes(
+          executionNodes,
+          [builder.batchBuilders.length - 1],
+          executionGraph.filter((n) => n.type === NodeType.output),
+        );
+
         // --- Execute operation ---
         const exec = await builder.build();
         const batchLength = exec.builder.batchBuilders.length;
-        const bridgeNodes = executionGraph.filter((node) => node.type === NodeType.bridge);
 
         await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
-        return exec.execute(this.executionCallback(batchLength, bridgeNodes, voucherNodes, callback));
+        return exec.execute(this.executionCallback(batchLength, executionNodes, callback));
       } catch (error) {
         if (callback) {
           callback(
@@ -259,6 +277,7 @@ export class ExecutionEngine {
     if (!nonNativeRequests.length) return result;
 
     const destChainId = BigInt(outputAsset.chainId);
+    const wrapedTargetToken = this.tokenManager.getWrappedMultichainToken(Number(destChainId), outputAsset.multichainToken.addressOn(destChainId));
 
     for (const { chainId, tokens } of nonNativeRequests) {
       if (!tokens.length) continue;
@@ -278,12 +297,12 @@ export class ExecutionEngine {
     }
 
     // Add balance variable for dest chain if swap affects non-native assets
-    if (nonNativeRequests.length && hasSwapActions && !isNative) {
+    if (nonNativeRequests.length && hasSwapActions) {
       const destBatch = this.findOrCreateBatch(builder, batches, destChainId);
       destBatch.addAction(
         new SetVarAction({
           setVar: `bal${destChainId}`,
-          target: outputAsset.multichainToken,
+          target: isNative ? wrapedTargetToken! : outputAsset.multichainToken,
           functionName: 'balanceOf',
           args: [account],
         }),
@@ -459,28 +478,6 @@ export class ExecutionEngine {
     if (invalid) throw new Error(`Invalid action type for chainId ${chainId}`);
   }
 
-  private attachVoucherNodes(
-    voucherNodes: Map<number, ExecutionGraphNode[]>,
-    index: number,
-    executionGraph: Array<ExecutionGraph | ExecutionGraphNode>,
-    inputAssets: ExecutionInput[],
-    tokens: VoucherToken[],
-    chainId: bigint,
-  ) {
-    const tokenAddresses = tokens.map((t) => t.token.addressOn(chainId).toLowerCase());
-    const inputs = inputAssets
-      .filter((asset) => !!asset.voucherToken && tokenAddresses.includes(asset.voucherToken.addressOn(chainId).toLowerCase()))
-      .map((asset) => asset.multichainToken?.addressOn(chainId)?.toLowerCase());
-
-    if (!voucherNodes.has(index)) {
-      voucherNodes.set(index, []);
-    }
-
-    const executionNodes = executionGraph.filter((n) => n.type === NodeType.input && !!n.address && inputs.includes(n.address.toLowerCase()));
-
-    voucherNodes.get(index)!.push(...executionNodes);
-  }
-
   private splitNativeAndNonNative(
     tokens: Array<{ amount: bigint; token: MultichainToken }>,
     chainId: bigint,
@@ -496,20 +493,26 @@ export class ExecutionEngine {
     return this.splitNativeAndNonNative(tokens, chainId);
   }
 
-  private executionCallback(
-    batchLength: number,
-    inputNodes: Array<ExecutionGraph | ExecutionGraphNode>,
-    voucherNodes: Map<number, ExecutionGraphNode[]>,
-    callback?: ExecutionCallback,
-  ) {
+  private executionCallback(batchLength: number, nodes: Map<number, ExecutionGraphNode[]>, callback?: ExecutionCallback) {
     return (type: string, action: any, index: number, revertReason?: string) => {
       const isSupply = index === batchLength - 1;
 
       const step = isSupply ? ExecutionType.supply : ExecutionType.bridge;
-      const executionNodes = isSupply ? inputNodes : (voucherNodes.get(index) ?? []);
+      const executionNodes = this.getExecutionNodes(nodes, index);
 
       this.handleExecutionResult(type, action, index, revertReason, step, executionNodes, callback);
     };
+  }
+
+  private prepareExecutionNodes(index: Map<number, ExecutionGraphNode[]>, keys: number[], nodes: ExecutionGraphNode[]): void {
+    for (const key of keys) {
+      const existing = index.get(key) ?? [];
+      index.set(key, [...existing, ...nodes]);
+    }
+  }
+
+  private getExecutionNodes(index: Map<number, ExecutionGraphNode[]>, key: number): ExecutionGraphNode[] {
+    return index.get(key) ?? [];
   }
 
   private handleExecutionResult(

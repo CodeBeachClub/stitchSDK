@@ -5,22 +5,13 @@ import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testne
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
 import { ChainIds } from '../enums/ChainIds';
-import { InputAsset, OutputAsset } from '../../types';
+import { InputAsset, OutputAsset, TokenInfo } from '../../types';
 import { deployments } from '../config/ChainDeployment';
 
 import tokensData from './tokens.json';
 
-// Define the token structure from tokens.json
-interface TokenInfo {
-  symbol: string;
-  name: string;
-  decimals: number;
-  addresses: Record<string, string>;
-}
-
 export class TokenManager {
   private nativeToWrapped: Record<string, string> = { ETH: 'WETH' };
-  private wrappedToNative: Record<string, string> = Object.fromEntries(Object.entries(this.nativeToWrapped).map(([native, wrapped]) => [wrapped, native]));
 
   constructor(
     private multichainClient: MultichainClient,

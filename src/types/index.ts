@@ -201,3 +201,10 @@ export interface VoucherToken {
 export interface MultichainContractFactory {
   createMultichainContract(config: any, mappings: { chainId: number; address: string }[]): MultichainContract;
 }
+
+export interface TokenInfo {
+  symbol: string;
+  name: string;
+  decimals: number;
+  addresses: Record<string, string>;
+}

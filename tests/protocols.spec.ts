@@ -1134,7 +1134,7 @@ describe('DeFi Supply Actions', () => {
       expect(Number(formatUnits(afterBalance, 18))).to.be.gt(Number(formatUnits(beforeBalance, 18)));
     });
 
-    it('wrap action + cross-chain + deposit', async () => {
+    it('wrap + unwrap + cross-chain + deposit', async () => {
       const builder = sdk.createBuilder();
       const onBehalf = sdk.account.addressOn(ETH);
 
@@ -1160,7 +1160,7 @@ describe('DeFi Supply Actions', () => {
 
       const afterBalance = await WETH.balanceOf(ETH, onBehalf);
 
-      expect(Number(formatUnits(afterBalance, 18))).to.be.gt(Number(formatUnits(beforeBalance, 18)));
+      expect(Number(formatUnits(afterBalance, 18))).to.be.equal(Number(formatUnits(beforeBalance, 18)));
     });
   });
 });

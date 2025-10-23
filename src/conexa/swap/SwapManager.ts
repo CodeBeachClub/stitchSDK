@@ -6,7 +6,7 @@ import { QuoteRequest, QuoteResponse, AssembleRequest, AssembleResponse } from '
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 const ODOS_API_URL = 'https://api.odos.xyz';
-const SLIPPAGE_LIMIT_PERCENT = 0.5;
+const SLIPPAGE_LIMIT_PERCENT = 5;
 const GAS_PRICE = 20;
 
 export class SwapManager {

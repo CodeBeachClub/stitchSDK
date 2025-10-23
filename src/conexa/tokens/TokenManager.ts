@@ -119,7 +119,7 @@ export class TokenManager {
 
     //ETH tokens
     const ethTokens = tokensData
-      .filter((token) => ['matic', 'wsteth'].includes(token.symbol.toLowerCase()))
+      .filter((token) => ['matic', 'wsteth', 'dai'].includes(token.symbol.toLowerCase()))
       .map((token) =>
         Object.entries(token.addresses).map(([chainId, address]) => ({
           chainId: BigInt(chainId),
@@ -155,23 +155,27 @@ export class TokenManager {
     ]);
 
     for (const token of stableTokens) {
-      await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 1_000_000_000_000_000n);
-      await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, token, 1_000_000_000_000_000n);
-      await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, token, 1_000_000_000_000_000n);
-      await debugMintAndDeposit(
-        deployments[ChainIds.OPTIMISM].getPublicClient(),
-        deployments[ChainIds.OPTIMISM].paymaster,
-        providerEOA,
-        token,
-        1_000_000_000_000_000n,
-      );
-
-      // Give the account some USDC notionally
       await Promise.all([
+        await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 1000000000000000n),
+        await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, token, 1000000000000000n),
+        await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, token, 1000000000000000n),
+        await debugMintAndDeposit(
+          deployments[ChainIds.OPTIMISM].getPublicClient(),
+          deployments[ChainIds.OPTIMISM].paymaster,
+          providerEOA,
+          token,
+          1000000000000000n,
+        ),
+
         debugSetTokenAmount(ethClientWrapper, token, this.crossChainSdk.account, 10000000n),
         debugSetTokenAmount(arbClientWrapper, token, this.crossChainSdk.account, 10000000n),
         debugSetTokenAmount(baseClientWrapper, token, this.crossChainSdk.account, 10000000n),
         debugSetTokenAmount(optClientWrapper, token, this.crossChainSdk.account, 10000000n),
+
+        debugSetTokenAmount(ethClientWrapper, token, providerEOA, 100000000000000n),
+        debugSetTokenAmount(arbClientWrapper, token, providerEOA, 100000000000000n),
+        debugSetTokenAmount(baseClientWrapper, token, providerEOA, 100000000000000n),
+        debugSetTokenAmount(optClientWrapper, token, providerEOA, 100000000000000n),
       ]);
     }
 
@@ -180,11 +184,16 @@ export class TokenManager {
         const tokenAddress = token.addressOn(chainId);
         if (!tokenAddress) continue;
 
+        const client = this.multichainClient.on(chainId);
         const clientWrapper = this.crossChainSdk.config.chains.on(chainId);
         const paymasterAddress = this.crossChainSdk.config.paymasters.addressOn(chainId);
 
-        await debugSetTokenAmount(clientWrapper, token, paymasterAddress, 1000000000000000000000000n);
-        await debugSetTokenAmount(clientWrapper, token, this.crossChainSdk.account, 10000000000000000000n);
+        await Promise.all([
+          debugMintAndDeposit(client, paymasterAddress, providerEOA, token, 100000000000000000000n),
+          debugSetTokenAmount(clientWrapper, token, paymasterAddress, 10000000000000000000000000n),
+          debugSetTokenAmount(clientWrapper, token, providerEOA, 10000000000000000000000n),
+          debugSetTokenAmount(clientWrapper, token, this.crossChainSdk.account, 100000000000000000000n),
+        ]);
       }
     }
   }

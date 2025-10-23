@@ -5,7 +5,6 @@ import {
   MultichainToken,
   CrossChainBuilder,
   BatchBuilder,
-  CallbackType,
   SetVarAction,
   BaseMultichainSmartAccount,
   runtimeVar,

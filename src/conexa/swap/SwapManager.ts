@@ -21,7 +21,7 @@ export class SwapManager {
       // 1. Get quote from Odos
       const quoteRequest: QuoteRequest = {
         chainId: swapRequest.fromChainId,
-        gasPrice: 20,
+        gasPrice: GAS_PRICE,
         inputTokens: [
           {
             tokenAddress: fromTokenAddress,

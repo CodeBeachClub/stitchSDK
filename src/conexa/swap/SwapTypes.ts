@@ -10,12 +10,12 @@ export interface TokenOutput {
 
 export interface QuoteRequest {
   chainId: number;
+  gasPrice: number;
   inputTokens: TokenInput[];
   outputTokens: TokenOutput[];
   slippageLimitPercent: number;
   userAddr: string;
   referralCode?: number;
-  disableRFQs?: boolean;
   compact?: boolean;
 }
 

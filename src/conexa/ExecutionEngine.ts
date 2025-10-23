@@ -110,10 +110,9 @@ export class ExecutionEngine {
         }
 
         // --- Destination batch setup ---
-        const destBatch = batches.find((b) => b.chainId === destChainId) ?? builder.createBatch(destChainId);
+        const { batch: destBatch } = this.findOrCreateBatch(builder, batches, destChainId);
 
         unwrapActions.forEach((a) => destBatch.addAction(a));
-
         const destAsset = {
           ...outputAsset,
           amount: hasSwapActions ? runtimeVar(`bal${destChainId}`) : outputAsset.amount,
@@ -132,7 +131,6 @@ export class ExecutionEngine {
           approvals.forEach((a) => destBatch.addAction(a));
         }
 
-        if (isCrossChain) destBatch.useAllVouchers();
         destBatch.addAction(action);
 
         this.prepareExecutionNodes(
@@ -259,7 +257,7 @@ export class ExecutionEngine {
     for (const { chainId, tokens } of nativeRequests) {
       if (!tokens.length) continue;
 
-      const batch = this.findOrCreateBatch(builder, batches, chainId);
+      const { batch, isNew } = this.findOrCreateBatch(builder, batches, chainId);
       const totalAmount = tokens.reduce((sum, t) => sum + t.amount, 0n);
 
       const wrapAction = this.protocolActionBuilder.protocolBuilders[SupportedProtocols.WRAP]({
@@ -269,7 +267,7 @@ export class ExecutionEngine {
 
       batch.addAction(wrapAction);
       this.logger.debug(`Added wrap action for ${tokens.length} tokens`);
-      result.push(batch);
+      if (isNew) result.push(batch);
     }
 
     return result;
@@ -305,7 +303,7 @@ export class ExecutionEngine {
     for (const { chainId, tokens } of nonNativeRequests) {
       if (!tokens.length) continue;
 
-      const batch = this.findOrCreateBatch(builder, batches, chainId);
+      const { batch, isNew } = this.findOrCreateBatch(builder, batches, chainId);
 
       batch.addVoucherRequest({
         tokens: tokens.map((x) => ({
@@ -316,12 +314,14 @@ export class ExecutionEngine {
       });
 
       this.logger.debug('Added vouchers', { tokens, chainId: destChainId });
-      result.push(batch);
+      if (isNew) result.push(batch);
     }
+
+    const { batch: destBatch, isNew } = this.findOrCreateBatch(builder, batches, destChainId);
+    destBatch.useAllVouchers();
 
     // Add balance variable for dest chain if swap affects non-native assets
     if (nonNativeRequests.length && swapedChainIds.length) {
-      const destBatch = this.findOrCreateBatch(builder, batches, destChainId);
       destBatch.addAction(
         new SetVarAction({
           setVar: `bal${destChainId}`,
@@ -330,15 +330,18 @@ export class ExecutionEngine {
           args: [account],
         }),
       );
-      result.push(destBatch);
     }
+
+    if (isNew) result.push(destBatch);
 
     return result;
   }
 
   /** Finds an existing batch by chainId or creates a new one */
-  private findOrCreateBatch(builder: CrossChainBuilder, batches: BatchBuilder[], chainId: bigint): BatchBuilder {
-    return batches.find((b) => b.chainId === chainId) ?? builder.createBatch(chainId);
+  private findOrCreateBatch(builder: CrossChainBuilder, batches: BatchBuilder[], chainId: bigint): { batch: BatchBuilder; isNew: boolean } {
+    const existing = batches.find((b) => b.chainId === chainId);
+    const batch = existing ?? builder.createBatch(chainId);
+    return { batch, isNew: !existing };
   }
 
   // Aggregate tokens for vouchers
@@ -514,17 +517,6 @@ export class ExecutionEngine {
   private prepareTokensForVouchers(assets: ExecutionInput[], chainId: bigint): readonly [nativeTokens: VoucherToken[], nonNativeTokens: VoucherToken[]] {
     const tokens = this.aggregateTokens(assets, chainId);
     return this.splitNativeAndNonNative(tokens, chainId);
-  }
-
-  private executionCallback(batchLength: number, nodes: Map<number, ExecutionGraphNode[]>, callback?: ExecutionCallback) {
-    return (type: string, action: any, index: number, revertReason?: string) => {
-      const isSupply = index === batchLength - 1;
-
-      const step = isSupply ? ExecutionType.supply : ExecutionType.bridge;
-      const executionNodes = this.getExecutionNodes(nodes, index);
-
-      this.handleExecutionResult(type, action, index, revertReason, step, executionNodes, callback);
-    };
   }
 
   private prepareExecutionNodes(index: Map<number, ExecutionGraphNode[]>, keys: number[], nodes: ExecutionGraphNode[]): void {

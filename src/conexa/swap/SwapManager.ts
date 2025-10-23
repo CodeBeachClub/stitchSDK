@@ -3,21 +3,25 @@ import { CrossChainSdk } from 'chain-abstraction';
 import { SwapRequest, SwapResult } from '../../types';
 
 import { QuoteRequest, QuoteResponse, AssembleRequest, AssembleResponse } from './SwapTypes';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 
 const ODOS_API_URL = 'https://api.odos.xyz';
-const SLIPPAGE_LIMIT_PERCENT = 5;
+const SLIPPAGE_LIMIT_PERCENT = 0.5;
+const GAS_PRICE = 20;
 
 export class SwapManager {
   constructor(private sdk: CrossChainSdk) {}
 
-  async performSwap(swapRequest: SwapRequest): Promise<SwapResult> {
+  async performSwap(swapRequest: SwapRequest, isExecuting?: boolean): Promise<SwapResult> {
     const fromTokenAddress = swapRequest.fromToken.addressOn(BigInt(swapRequest.fromChainId)) || zeroAddress;
     const toTokenAddress = swapRequest.toToken.addressOn(BigInt(swapRequest.toChainId)) || zeroAddress;
+    const userAddr = isExecuting ? this.sdk.account.addressOn(BigInt(swapRequest.fromChainId)) : privateKeyToAccount(generatePrivateKey()).address;
 
     try {
       // 1. Get quote from Odos
       const quoteRequest: QuoteRequest = {
         chainId: swapRequest.fromChainId,
+        gasPrice: 20,
         inputTokens: [
           {
             tokenAddress: fromTokenAddress,
@@ -26,22 +30,22 @@ export class SwapManager {
         ],
         outputTokens: [
           {
-            tokenAddress: toTokenAddress,
             proportion: 1,
+            tokenAddress: toTokenAddress,
           },
         ],
+        referralCode: 0,
         slippageLimitPercent: SLIPPAGE_LIMIT_PERCENT,
-        userAddr: this.sdk.account.addressOn(BigInt(swapRequest.fromChainId)),
-        disableRFQs: true,
         compact: true,
+        userAddr,
       };
 
       const quote = await this.getOdosQuote(quoteRequest);
 
       const assembleRequest: AssembleRequest = {
-        userAddr: this.sdk.account.addressOn(BigInt(swapRequest.fromChainId)),
         pathId: quote.pathId,
         simulate: false,
+        userAddr,
       };
 
       const assembleResponse = await this.assembleOdosTransaction(assembleRequest);

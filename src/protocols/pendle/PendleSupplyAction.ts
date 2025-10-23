@@ -42,6 +42,23 @@ export class PendleSupplyAction implements BaseAction {
       swapData: EMPTY_SWAP,
     };
 
+    if (typeof this.amount === 'bigint') {
+      return [
+        {
+          to: routerAddress,
+          data: this.router.encodeFunctionData('addLiquiditySingleToken', [
+            this.receiver,
+            this.market,
+            this.minLpOut,
+            DEFAULT_APPROX,
+            tokenInput,
+            EMPTY_LIMIT_ORDER,
+          ]),
+          value: 0n,
+        },
+      ];
+    }
+
     const call = {
       target: routerAddress,
       abi: this.router.abi,

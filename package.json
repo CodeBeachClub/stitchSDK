@@ -1,6 +1,6 @@
 {
   "name": "conexa-sdk",
-  "version": "1.0.42",
+  "version": "1.0.52",
   "description": "",
   "main": "dist/index.js",
   "types": "dist/types/index.d.ts",

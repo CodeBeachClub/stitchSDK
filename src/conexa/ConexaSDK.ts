@@ -149,7 +149,7 @@ export class ConexaSDK {
   // Execute supply
   public async execute(callback?: ExecutionCallback): Promise<void> {
     // Step 1: Prepare context
-    const { swapResults, updatedInputs, updatedOutput } = await this.prepareExecutionContext();
+    const { swapResults, updatedInputs, updatedOutput } = await this.prepareExecutionContext(true);
 
     // Step 2: Create swap actions separately
     const swapActions = this.createSwapActions(swapResults, updatedInputs, callback);
@@ -210,7 +210,7 @@ export class ConexaSDK {
   }
 
   // Preparation of executing context
-  private async prepareExecutionContext() {
+  private async prepareExecutionContext(isExecuting?: boolean) {
     const inputs = this.getInputs();
     const outputs = this.getOutput();
 
@@ -244,7 +244,7 @@ export class ConexaSDK {
     try {
       updatedInputs = await Promise.all(
         updatedInputs.map(async (input) => {
-          return this.processSwapForInput(input, outputWithToken, swapResults);
+          return this.processSwapForInput(input, outputWithToken, swapResults, isExecuting);
         }),
       );
 
@@ -268,7 +268,7 @@ export class ConexaSDK {
   }
 
   // Preparation of swap context
-  private async processSwapForInput(input: ExecutionInput, output: ExecutionOutput, swapResults: SwapResult[]): Promise<ExecutionInput> {
+  private async processSwapForInput(input: ExecutionInput, output: ExecutionOutput, swapResults: SwapResult[], isExecuting?: boolean): Promise<ExecutionInput> {
     // Skip swap if not required
     if (!this.needsSwap(input.multichainToken!, output.multichainToken!, input.chainId)) {
       return input;
@@ -284,7 +284,7 @@ export class ConexaSDK {
     };
 
     try {
-      const swapResult = await this.swapManager.performSwap(swapRequest);
+      const swapResult = await this.swapManager.performSwap(swapRequest, isExecuting);
       swapResults.push(swapResult);
 
       if (!swapResult.success) {

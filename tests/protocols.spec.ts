@@ -8,6 +8,8 @@ import {
   MultichainClient,
   MultiChainSmartAccount,
   MultichainToken,
+  runtimeVar,
+  SetVarAction,
 } from 'chain-abstraction';
 
 import { getDeployment } from 'chain-abstraction/dist/src/deployments/DeploymentFile';
@@ -200,10 +202,10 @@ describe('DeFi Supply Actions', () => {
     const optClientWrapper = sdk.config.chains.on(OPT);
 
     await Promise.all([
-      fund(ethClientWrapper, account.addressOn(ETH)),
-      fund(arbClientWrapper, account.addressOn(ARB)),
-      fund(baseClientWrapper, account.addressOn(BASE)),
-      fund(optClientWrapper, account.addressOn(OPT)),
+      fund(ethClientWrapper, account.addressOn(ETH), 10000000000000000000n),
+      fund(arbClientWrapper, account.addressOn(ARB), 10000000000000000000n),
+      fund(baseClientWrapper, account.addressOn(BASE), 10000000000000000000n),
+      fund(optClientWrapper, account.addressOn(OPT), 10000000000000000000n),
     ]);
 
     for (const token of [USDC, USDT]) {
@@ -231,6 +233,8 @@ describe('DeFi Supply Actions', () => {
         const paymasterAddress = sdk.config.paymasters.addressOn(chainId);
 
         await debugMintAndDeposit(client, paymasterAddress, providerEOA, token, 10000000000000000000n);
+        await debugSetTokenAmount(clientWrapper, token, paymasterAddress, 10000000000000000000n);
+        await debugSetTokenAmount(clientWrapper, token, providerEOA, 10000000000000000000n);
         await debugSetTokenAmount(clientWrapper, token, account, 10000000000000000000n);
       }
     }
@@ -1134,7 +1138,7 @@ describe('DeFi Supply Actions', () => {
       expect(Number(formatUnits(afterBalance, 18))).to.be.gt(Number(formatUnits(beforeBalance, 18)));
     });
 
-    it('wrap action + cross-chain + deposit', async () => {
+    it('wrap + unwrap + cross-chain + deposit', async () => {
       const builder = sdk.createBuilder();
       const onBehalf = sdk.account.addressOn(ETH);
 
@@ -1160,7 +1164,172 @@ describe('DeFi Supply Actions', () => {
 
       const afterBalance = await WETH.balanceOf(ETH, onBehalf);
 
-      expect(Number(formatUnits(afterBalance, 18))).to.be.gt(Number(formatUnits(beforeBalance, 18)));
+      expect(Number(formatUnits(afterBalance, 18))).to.be.equal(Number(formatUnits(beforeBalance, 18)));
+    });
+  });
+
+  describe('Big amounts', () => {
+    const usdcVaultEth = '0xdd0f28e19C1780eb6396170735D45153D261490d';
+    const arbMarketAddress = '0xf78452e0f5c0b95fc5dc8353b8cd1e06e53fa25b';
+
+    const swapDataArb =
+      '0x83bd37f90008000a039896800398ab6d00c49b000103222a2b261a12091bBE271e763A7E26b64E25e200014396723133fF5E977DEb7e8014399dcD3A5730400001e2090b10833c946798cC74CBB7665320Ef7610080000000003010203004e0101000102007ffffff0ff000000000000000000000000000000004396723133ff5e977deb7e8014399dcd3a573040fd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9000000000000000000000000000000000000000000000000';
+    const swapDataOpt =
+      '0x83bd37f9000000010b2c639c533813f4aa9d7837caf62653d097ff85087ce66c50e28400000507f8c60fd90147ae0001B8fc6Bf89E16e66b5FA9aA44b8393a588Cf1e77c00000001e2090b10833c946798cC74CBB7665320Ef761008000000000301020300060101021100010102ff00000000000000000000000000000000000042000000000000000000000000000000000000060b2c639c533813f4aa9d7837caf62653d097ff85000000000000000000000000000000000000000000000000';
+
+    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [{ chainId: ETH, address: usdcVaultEth }]);
+
+    const morphoDepositEventAbi = parseAbiItem('event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)');
+    const pendleDepositEventAbi = parseAbiItem(
+      'event AddLiquiditySingleToken(address indexed caller, address indexed market, address indexed token, address receiver, uint256 netTokenIn, uint256 netLpOut, uint256 netSyInterm)',
+    );
+
+    it('cross-chain + deposit morpho', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      const ethAmount = 9_000_000_000_000_000_000n;
+
+      builder
+        .createBatch(OPT)
+        .overrideUserOp({ callGasLimit: 4000000n })
+        .addAction(new OdosSwapAction(odosSwap, swapDataOpt, ethAmount))
+        .addAction(
+          new SetVarAction({
+            setVar: `bal${OPT}`,
+            target: USDC,
+            functionName: 'balanceOf',
+            args: [account],
+          }),
+        )
+        .addVoucherRequest({
+          tokens: [{ token: USDC, amount: runtimeVar(`bal${OPT}`) }],
+          destinationChainId: ETH,
+        });
+
+      builder
+        .createBatch(ARB)
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(ARB),
+            value: 0n,
+          }),
+        )
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(ARB),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new OdosSwapAction(odosSwap, swapDataArb, 0n))
+        .addAction(
+          new SetVarAction({
+            setVar: `bal${ARB}`,
+            target: USDC,
+            functionName: 'balanceOf',
+            args: [account],
+          }),
+        )
+        .addVoucherRequest({
+          tokens: [{ token: USDC, amount: runtimeVar(`bal${ARB}`) }],
+          destinationChainId: ETH,
+        });
+
+      builder
+        .createBatch(ETH)
+        .useAllVouchers()
+        .addAction(
+          new SetVarAction({
+            setVar: `bal${ETH}`,
+            target: USDC,
+            functionName: 'balanceOf',
+            args: [account],
+          }),
+        )
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: usdcVaultEthContract.addressOn(ETH),
+            value: 0n,
+          }),
+        )
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: usdcVaultEthContract.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new MorphoSupplyAction(usdcVaultEthContract, runtimeVar(`bal${ETH}`), onBehalf));
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: usdcVaultEthContract.addressOn(ETH),
+        event: morphoDepositEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { sender, owner, assets, shares } = logs[0].args;
+      expect(sender).to.be.equal(onBehalf);
+      expect(owner).to.be.equal(onBehalf);
+      expect(shares).to.be.gt(0);
+      expect(assets).to.be.gt(0);
+    });
+
+    it('cross-chain + deposit pendle', async () => {
+      const builder = sdk.createBuilder();
+
+      const supplyAmount = 100000000000000001n;
+
+      builder.createBatch(ETH).addVoucherRequest({
+        tokens: [{ token: WST_ETH, amount: supplyAmount }],
+        destinationChainId: ARB,
+      });
+
+      const onBehalf = sdk.account.addressOn(ARB);
+
+      builder
+        .createBatch(ARB)
+        .useAllVouchers()
+        .addAction(
+          new ApproveAction({
+            token: WST_ETH,
+            spender: pendle.addressOn(ARB),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new PendleSupplyAction(pendle, arbMarketAddress, WST_ETH, supplyAmount, onBehalf, 0n));
+
+      const exec = await builder.build();
+      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      });
+
+      const logs = await clientArb.getLogs({
+        address: pendle.addressOn(ARB),
+        event: pendleDepositEventAbi,
+        fromBlock: BigInt(await clientArb.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { caller, market, netLpOut, netSyInterm, netTokenIn, receiver, token } = logs[0].args;
+
+      expect(caller?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(receiver?.toLowerCase()).to.be.equal(onBehalf.toLowerCase());
+      expect(market?.toLowerCase()).to.be.equal(arbMarketAddress.toLowerCase());
+      expect(token?.toLowerCase()).to.be.equal(WST_ETH.addressOn(ARB).toLowerCase());
+      expect(netTokenIn).to.be.equal(supplyAmount);
+      expect(netSyInterm).to.be.equal(supplyAmount);
+      expect(netLpOut).to.be.gt(0);
     });
   });
 });

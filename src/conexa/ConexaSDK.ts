@@ -14,6 +14,7 @@ import {
   SwapRequest,
   SwapResult,
   ExecutionCallback,
+  ChainActions,
 } from '../types';
 
 import { MultiChainSmartAccount } from 'chain-abstraction';
@@ -148,7 +149,7 @@ export class ConexaSDK {
   // Execute supply
   public async execute(callback?: ExecutionCallback): Promise<void> {
     // Step 1: Prepare context
-    const { swapResults, updatedInputs, updatedOutput } = await this.prepareExecutionContext();
+    const { swapResults, updatedInputs, updatedOutput } = await this.prepareExecutionContext(true);
 
     // Step 2: Create swap actions separately
     const swapActions = this.createSwapActions(swapResults, updatedInputs, callback);
@@ -209,7 +210,7 @@ export class ConexaSDK {
   }
 
   // Preparation of executing context
-  private async prepareExecutionContext() {
+  private async prepareExecutionContext(isExecuting?: boolean) {
     const inputs = this.getInputs();
     const outputs = this.getOutput();
 
@@ -243,7 +244,7 @@ export class ConexaSDK {
     try {
       updatedInputs = await Promise.all(
         updatedInputs.map(async (input) => {
-          return this.processSwapForInput(input, outputWithToken, swapResults);
+          return this.processSwapForInput(input, outputWithToken, swapResults, isExecuting);
         }),
       );
 
@@ -267,7 +268,7 @@ export class ConexaSDK {
   }
 
   // Preparation of swap context
-  private async processSwapForInput(input: ExecutionInput, output: ExecutionOutput, swapResults: SwapResult[]): Promise<ExecutionInput> {
+  private async processSwapForInput(input: ExecutionInput, output: ExecutionOutput, swapResults: SwapResult[], isExecuting?: boolean): Promise<ExecutionInput> {
     // Skip swap if not required
     if (!this.needsSwap(input.multichainToken!, output.multichainToken!, input.chainId)) {
       return input;
@@ -283,7 +284,7 @@ export class ConexaSDK {
     };
 
     try {
-      const swapResult = await this.swapManager.performSwap(swapRequest);
+      const swapResult = await this.swapManager.performSwap(swapRequest, isExecuting);
       swapResults.push(swapResult);
 
       if (!swapResult.success) {
@@ -320,8 +321,9 @@ export class ConexaSDK {
     swapResults: SwapResult[],
     inputsWithTokens: Array<InputAsset & { multichainToken: MultichainToken | null }>,
     callback?: Function,
-  ): Map<string, Array<ApproveAction | OdosSwapAction>> {
-    const actions = new Map<string, any[]>();
+  ): Map<bigint, ChainActions> {
+    // Initialize the Map with bigint as key and ChainActions as value
+    const actions = new Map<bigint, ChainActions>();
 
     if (swapResults.length === 0) {
       return actions;
@@ -332,7 +334,7 @@ export class ConexaSDK {
 
     for (const swapResult of swapResults) {
       if (swapResult.success && swapResult.transactionData && swapResult.fromChainId) {
-        // Add approve action for swap
+        // Find the input token for the swap
         const inputToken = inputsWithTokens.find((input) => input.originAddress?.toLowerCase() === swapResult.fromTokenAddress?.toLowerCase())?.multichainToken;
 
         if (!inputToken) {
@@ -349,12 +351,13 @@ export class ConexaSDK {
 
         const isNative = isNativeToken(swapResult.fromTokenAddress!);
         const chainId = BigInt(swapResult.fromChainId);
-        const key = `${chainId.toString()}:${inputToken.addressOn(chainId)}`;
 
+        // Create swap actions array
         const swapActions: Array<ApproveAction | OdosSwapAction> = [
           new OdosSwapAction(odosSwap, swapResult.transactionData, isNative ? swapResult.inputAmount! : 0n),
         ];
 
+        // Add approve actions for non-native tokens
         if (!isNative) {
           swapActions.unshift(
             new ApproveAction({
@@ -370,10 +373,16 @@ export class ConexaSDK {
           );
         }
 
-        if (!actions.has(key)) {
-          actions.set(key, []);
+        // Check if chainId already exists in the Map
+        if (!actions.has(chainId)) {
+          // Initialize ChainActions for the new chainId
+          actions.set(chainId, {
+            actions: [],
+          });
         }
-        actions.get(key)!.push(...swapActions);
+
+        // Add the swap actions to the chainId's actions list
+        actions.get(chainId)!.actions.push({ actions: swapActions });
       }
     }
 

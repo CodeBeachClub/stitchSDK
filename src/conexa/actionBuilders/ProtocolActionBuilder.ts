@@ -168,9 +168,8 @@ export class ProtocolActionBuilder {
     }
 
     const vaultContract = this.createMultichainContract(MultichainOriginEther, vaultAddress, outputAsset.chainId);
-    const minSuplyAmount = outputAsset.amount - outputAsset.amount / 100n;
 
-    return new OriginEtherSupplyAction(vaultContract, token, outputAsset.amount, minSuplyAmount);
+    return new OriginEtherSupplyAction(vaultContract, token, outputAsset.amount, 0n);
   }
 
   createPendleAction(outputAsset: OutputAsset, token?: MultichainToken | null, getAccountAddress?: (chainId: number) => Address): PendleSupplyAction {

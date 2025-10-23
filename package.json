@@ -1,6 +1,6 @@
 {
   "name": "conexa-sdk",
-  "version": "1.0.0",
+  "version": "1.0.52",
   "description": "",
   "main": "dist/index.js",
   "types": "dist/types/index.d.ts",
@@ -28,10 +28,10 @@
     "url": "git+https://github.com/OfirOrg/sdk.git"
   },
   "dependencies": {
-    "chain-abstraction": "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251017.152733.tar.gz",
+    "chain-abstraction": "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251019.170106.tar.gz",
     "dotenv": "^17.2.1",
     "permissionless": "^0.2.54",
-    "viem": "^2.30.3"
+    "viem": "2.38.3"
   },
   "devDependencies": {
     "@types/node": "^24.2.1",
@@ -55,6 +55,9 @@
     "./ConexaSDK": {
       "types": "./dist/types/conexa/ConexaSDK.d.ts",
       "default": "./dist/ConexaSDK.js"
+    },
+    "./tokens": {
+      "default": "./dist/conexa/tokens/tokens.json"
     }
   },
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"

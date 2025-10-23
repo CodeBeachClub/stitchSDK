@@ -5,22 +5,13 @@ import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testne
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
 import { ChainIds } from '../enums/ChainIds';
-import { InputAsset, OutputAsset } from '../../types';
+import { InputAsset, OutputAsset, TokenInfo } from '../../types';
 import { deployments } from '../config/ChainDeployment';
 
 import tokensData from './tokens.json';
 
-// Define the token structure from tokens.json
-interface TokenInfo {
-  symbol: string;
-  name: string;
-  decimals: number;
-  addresses: Record<string, string>;
-}
-
 export class TokenManager {
   private nativeToWrapped: Record<string, string> = { ETH: 'WETH' };
-  private wrappedToNative: Record<string, string> = Object.fromEntries(Object.entries(this.nativeToWrapped).map(([native, wrapped]) => [wrapped, native]));
 
   constructor(
     private multichainClient: MultichainClient,
@@ -145,29 +136,35 @@ export class TokenManager {
     const providerEOA: Address = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
 
     await Promise.all([
-      fund(ethClientWrapper, this.crossChainSdk.account.addressOn(ETH)),
-      fund(arbClientWrapper, this.crossChainSdk.account.addressOn(ARB)),
-      fund(baseClientWrapper, this.crossChainSdk.account.addressOn(BASE)),
-      fund(optClientWrapper, this.crossChainSdk.account.addressOn(OPT)),
+      fund(ethClientWrapper, this.crossChainSdk.account.addressOn(ETH), 10000000000000000000n),
+      fund(arbClientWrapper, this.crossChainSdk.account.addressOn(ARB), 10000000000000000000n),
+      fund(baseClientWrapper, this.crossChainSdk.account.addressOn(BASE), 10000000000000000000n),
+      fund(optClientWrapper, this.crossChainSdk.account.addressOn(OPT), 10000000000000000000n),
 
       // Fund provider
-      fund(ethClientWrapper, providerEOA, 1000000000n),
-      fund(arbClientWrapper, providerEOA, 1000000000n),
-      fund(baseClientWrapper, providerEOA, 1000000000n),
-      fund(optClientWrapper, providerEOA, 1000000000n),
+      fund(ethClientWrapper, providerEOA, 10000000000000000000n),
+      fund(arbClientWrapper, providerEOA, 10000000000000000000n),
+      fund(baseClientWrapper, providerEOA, 10000000000000000000n),
+      fund(optClientWrapper, providerEOA, 10000000000000000000n),
 
       // Fund paymaster
-      fund(ethClientWrapper, deployments[ChainIds.ETH].paymaster, 1000000000n),
-      fund(arbClientWrapper, deployments[ChainIds.ARB].paymaster, 1000000000n),
-      fund(baseClientWrapper, deployments[ChainIds.BASE].paymaster, 1000000000n),
-      fund(optClientWrapper, deployments[ChainIds.OPTIMISM].paymaster, 1000000000n),
+      fund(ethClientWrapper, deployments[ChainIds.ETH].paymaster, 10000000000000000000n),
+      fund(arbClientWrapper, deployments[ChainIds.ARB].paymaster, 10000000000000000000n),
+      fund(baseClientWrapper, deployments[ChainIds.BASE].paymaster, 10000000000000000000n),
+      fund(optClientWrapper, deployments[ChainIds.OPTIMISM].paymaster, 10000000000000000000n),
     ]);
 
     for (const token of stableTokens) {
-      await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 1_000_000_000n);
-      await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, token, 1_000_000_000n);
-      await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, token, 1_000_000_000n);
-      await debugMintAndDeposit(deployments[ChainIds.OPTIMISM].getPublicClient(), deployments[ChainIds.OPTIMISM].paymaster, providerEOA, token, 1_000_000_000n);
+      await debugMintAndDeposit(deployments[ChainIds.ETH].getPublicClient(), deployments[ChainIds.ETH].paymaster, providerEOA, token, 1_000_000_000_000_000n);
+      await debugMintAndDeposit(deployments[ChainIds.ARB].getPublicClient(), deployments[ChainIds.ARB].paymaster, providerEOA, token, 1_000_000_000_000_000n);
+      await debugMintAndDeposit(deployments[ChainIds.BASE].getPublicClient(), deployments[ChainIds.BASE].paymaster, providerEOA, token, 1_000_000_000_000_000n);
+      await debugMintAndDeposit(
+        deployments[ChainIds.OPTIMISM].getPublicClient(),
+        deployments[ChainIds.OPTIMISM].paymaster,
+        providerEOA,
+        token,
+        1_000_000_000_000_000n,
+      );
 
       // Give the account some USDC notionally
       await Promise.all([
@@ -186,7 +183,7 @@ export class TokenManager {
         const clientWrapper = this.crossChainSdk.config.chains.on(chainId);
         const paymasterAddress = this.crossChainSdk.config.paymasters.addressOn(chainId);
 
-        await debugSetTokenAmount(clientWrapper, token, paymasterAddress, 10000000000000000000n);
+        await debugSetTokenAmount(clientWrapper, token, paymasterAddress, 1000000000000000000000000n);
         await debugSetTokenAmount(clientWrapper, token, this.crossChainSdk.account, 10000000000000000000n);
       }
     }

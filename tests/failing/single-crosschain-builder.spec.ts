@@ -206,7 +206,7 @@ describe('DeFi Supply Actions', () => {
       'event AddLiquiditySingleToken(address indexed caller, address indexed market, address indexed token, address receiver, uint256 netTokenIn, uint256 netLpOut, uint256 netSyInterm)',
     );
 
-    it('cross-chain + deposit morpho', async () => {
+    it('swap + cross-chain + deposit morpho', async () => {
       const builder = sdk.createBuilder();
       const onBehalf = sdk.account.addressOn(ETH);
 

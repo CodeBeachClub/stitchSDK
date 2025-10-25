@@ -11,6 +11,8 @@
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
+    "test:unit": "vitest run tests/unit/protocols.spec.ts",
+    "test:failing": "vitest run single-crosschain-builder.spec.ts",
     "runall": "yarn dockers-run ; yarn main; yarn dockers-down",
     "dockers": "ca-dockers",
     "dockers-run": "ca-dockers run --rm wait-for-all",

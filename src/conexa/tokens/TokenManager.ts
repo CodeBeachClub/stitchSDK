@@ -6,9 +6,9 @@ import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
 import { ChainIds } from '../enums/ChainIds';
 import { InputAsset, OutputAsset, TokenInfo } from '../../types';
-import { deployments } from '../config/ChainDeployment';
 
 import tokensData from './tokens.json';
+import { ChainDeployment } from 'conexa/config/ChainDeployment';
 
 export class TokenManager {
   private nativeToWrapped: Record<string, string> = { ETH: 'WETH' };
@@ -100,7 +100,7 @@ export class TokenManager {
   }
 
   // Only for local testing
-  async localMint() {
+  async localMint(deployments: Record<ChainIds, ChainDeployment>) {
     const ETH = BigInt(mainnet.id);
     const ARB = BigInt(arbitrum.id);
     const BASE = BigInt(base.id);

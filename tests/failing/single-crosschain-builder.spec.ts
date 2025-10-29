@@ -29,7 +29,6 @@ const deploymentFile = './deployment/deployment.json';
 
 const ETH = BigInt(mainnet.id);
 const ARB = BigInt(arbitrum.id);
-const BASE = BigInt(base.id);
 const OPT = BigInt(optimism.id);
 
 const paymasterEth: Address = getDeployment(deploymentFile, mainnet.id).paymaster;
@@ -41,7 +40,6 @@ const accountFactoryAddress: Address = getDeployment(deploymentFile, arbitrum.id
 // Local bundler RPCs
 const urlEth = 'http://localhost:3000';
 const urlArb = 'http://localhost:3001';
-const urlBase = 'http://localhost:3002';
 const urlOpt = 'http://localhost:3003';
 
 const USDC_ADDRESSES = [
@@ -98,10 +96,6 @@ describe('DeFi Supply Actions', () => {
       ...arbitrum,
       rpcUrls: { public: { http: [urlArb] }, default: { http: [urlArb] } },
     });
-    const baseLocal = defineChain({
-      ...base,
-      rpcUrls: { public: { http: [urlBase] }, default: { http: [urlBase] } },
-    });
     const optLocal = defineChain({
       ...optimism,
       rpcUrls: { public: { http: [urlOpt] }, default: { http: [urlOpt] } },
@@ -109,10 +103,9 @@ describe('DeFi Supply Actions', () => {
 
     clientEth = createPublicClient({ chain: ethLocal, transport: http(urlEth) }) as any;
     clientArb = createPublicClient({ chain: arbLocal, transport: http(urlArb) }) as any;
-    clientBase = createPublicClient({ chain: baseLocal, transport: http(urlBase) }) as any;
     clientOpt = createPublicClient({ chain: optLocal, transport: http(urlOpt) }) as any;
 
-    multichain = new MultichainClient([clientEth, clientArb, clientBase, clientOpt]);
+    multichain = new MultichainClient([clientEth, clientArb, clientOpt]);
 
     USDC = new MultichainToken(multichain, USDC_ADDRESSES);
     USDT = new MultichainToken(multichain, USDT_ADDRESSES);
@@ -121,13 +114,10 @@ describe('DeFi Supply Actions', () => {
     odosSwap = new MultichainOdos(multichain);
     pendle = new MultichainPendle(multichain);
 
-    const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
-
     const config: CrossChainConfig = {
       chains: [
         { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth },
         { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb },
-        { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase },
         { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt },
       ],
       preferredProviders: [],
@@ -137,57 +127,12 @@ describe('DeFi Supply Actions', () => {
     const accounts = await Promise.all([
       toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
       toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
       toSimpleSmartAccount({ owner, client: clientOpt, entryPoint, factoryAddress: accountFactoryAddress }),
     ]);
 
     account = new MultiChainSmartAccount(owner, accounts);
 
     sdk = new CrossChainSdk(account, config);
-
-    // TEMP: fund the source chain account with a bit of ETH for the first op
-    const ethClientWrapper = sdk.config.chains.on(ETH);
-    const arbClientWrapper = sdk.config.chains.on(ARB);
-    const baseClientWrapper = sdk.config.chains.on(BASE);
-    const optClientWrapper = sdk.config.chains.on(OPT);
-
-    await Promise.all([
-      fund(ethClientWrapper, account.addressOn(ETH), 900000000000000000000n),
-      fund(arbClientWrapper, account.addressOn(ARB), 900000000000000000000n),
-      fund(baseClientWrapper, account.addressOn(BASE), 900000000000000000000n),
-      fund(optClientWrapper, account.addressOn(OPT), 900000000000000000000n),
-    ]);
-
-    for (const token of [USDC]) {
-      await debugMintAndDeposit(clientEth, paymasterEth, providerEOA, token, 1000000000000n);
-      await debugMintAndDeposit(clientArb, paymasterArb, providerEOA, token, 1000000000000n);
-      await debugMintAndDeposit(clientBase, paymasterBase, providerEOA, token, 1000000000000n);
-      await debugMintAndDeposit(clientOpt, paymasterOpt, providerEOA, token, 1000000000000n);
-
-      // Give the account some USDC notionally
-      await Promise.all([
-        debugSetTokenAmount(ethClientWrapper, token, account, 1000000000000n),
-        debugSetTokenAmount(arbClientWrapper, token, account, 1000000000000n),
-        debugSetTokenAmount(baseClientWrapper, token, account, 1000000000000n),
-        debugSetTokenAmount(optClientWrapper, token, account, 1000000000000n),
-      ]);
-    }
-
-    for (const token of [WST_ETH, USDT]) {
-      for (const chainId of [ETH, ARB, BASE, OPT]) {
-        const tokenAddress = token.addressOn(chainId);
-        if (!tokenAddress) continue;
-
-        const client = multichain.on(chainId);
-        const clientWrapper = sdk.config.chains.on(chainId);
-        const paymasterAddress = sdk.config.paymasters.addressOn(chainId);
-
-        await debugMintAndDeposit(client, paymasterAddress, providerEOA, token, 10000000000000000000n);
-        await debugSetTokenAmount(clientWrapper, token, paymasterAddress, 10000000000000000000n);
-        await debugSetTokenAmount(clientWrapper, token, providerEOA, 10000000000000000000n);
-        await debugSetTokenAmount(clientWrapper, token, account, 10000000000000000000n);
-      }
-    }
   });
 
   describe('Big amounts', () => {
@@ -208,9 +153,14 @@ describe('DeFi Supply Actions', () => {
 
     it('swap + cross-chain + deposit morpho', async () => {
       const builder = sdk.createBuilder();
-      const onBehalf = sdk.account.addressOn(ETH);
+      const onBehalf = sdk.account.addressOn(ARB);
+      const swapWallet = '0xe2090b10833c946798cC74CBB7665320Ef761008'; //wallet in swap data
 
       const ethAmount = 9000000000000000000n;
+
+      await Promise.all([fund(clientEth, onBehalf), fund(clientArb, onBehalf), fund(clientOpt, onBehalf, ethAmount), fund(clientOpt, swapWallet, ethAmount)]);
+
+      await debugSetTokenAmount(clientArb, USDT, onBehalf, 100000000n);
 
       builder
         .createBatch(OPT)
@@ -230,13 +180,6 @@ describe('DeFi Supply Actions', () => {
 
       builder
         .createBatch(ARB)
-        .addAction(
-          new ApproveAction({
-            token: USDT,
-            spender: odosSwap.addressOn(ARB),
-            value: 0n,
-          }),
-        )
         .addAction(
           new ApproveAction({
             token: USDT,
@@ -310,6 +253,11 @@ describe('DeFi Supply Actions', () => {
 
       const voucherAmount = 7000000000000000000n;
       const supplyAmount = 14000000000000000000n;
+
+      await Promise.all([
+        debugSetTokenAmount(clientEth, WST_ETH, account.addressOn(ETH), 10000000000000000000n),
+        debugSetTokenAmount(clientOpt, WST_ETH, account.addressOn(OPT), 10000000000000000000n),
+      ]);
 
       const balanceBeforeArbPms = await WST_ETH.balanceOf(ARB, paymasterArb);
 

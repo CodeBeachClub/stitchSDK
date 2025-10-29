@@ -14,10 +14,20 @@ import {
   YearnSupplyAction,
 } from '../protocols';
 
+import { Address, Chain } from 'viem';
 import { MultichainToken, MultichainContract, BatchBuilder, ApproveAction, RuntimeVar } from 'chain-abstraction';
 import { SupportedProtocols } from '../conexa/enums/SupportedProtocols';
 
 export * from './Protocols';
+
+export interface ChainDeploymentConfig {
+  chain: Chain;
+  nodeUrl: string;
+  bundlerUrl: string;
+  paymaster: Address;
+  accountFactory: Address;
+  entryPoint: Address;
+}
 
 export interface InputAsset {
   chainId: number;

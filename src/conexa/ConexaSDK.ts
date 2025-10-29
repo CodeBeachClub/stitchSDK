@@ -15,6 +15,7 @@ import {
   SwapResult,
   ExecutionCallback,
   ChainActions,
+  ChainDeploymentConfig,
 } from '../types';
 
 import { MultiChainSmartAccount } from 'chain-abstraction';
@@ -72,16 +73,17 @@ export class ConexaSDK {
   deployments: Record<ChainIds, ChainDeployment>;
 
   // Private constructor - use createConexaSDK instead
-  private constructor(owner: LocalAccount, deployments: Record<ChainIds, ChainDeployment>, chains: Chain[]) {
+  private constructor(owner: LocalAccount, configs: Record<ChainIds, ChainDeploymentConfig>, chains: Chain[]) {
     this.chains = chains;
-    this.deployments = deployments;
 
     this.inputManager = new AssetManager();
     this.outputManager = new AssetManager();
     this.actionManager = new ActionManager();
     this.executionGraphBuilder = new ExecutionGraphBuilder();
 
-    const { crossChainConfig, multichainClient } = createCrossChainConfig(deployments);
+    this.deployments = this.getDeploymentsConfig(configs);
+
+    const { crossChainConfig, multichainClient } = createCrossChainConfig(this.deployments);
 
     const aavePool = new MultichainAavePool(multichainClient);
     const eigen = new MultichainEigen(multichainClient);
@@ -416,6 +418,15 @@ export class ConexaSDK {
       ...outputAsset,
       amount: totalAmount,
     };
+  }
+
+  private getDeploymentsConfig(configs: Record<ChainIds, ChainDeploymentConfig>): Record<ChainIds, ChainDeployment> {
+    return Object.fromEntries(
+      Object.entries(configs).map(([id, cfg]) => [
+        id,
+        new ChainDeployment(cfg.chain, cfg.nodeUrl, cfg.bundlerUrl, cfg.paymaster, cfg.accountFactory, cfg.entryPoint),
+      ]),
+    ) as Record<ChainIds, ChainDeployment>;
   }
 
   // Only for local testing

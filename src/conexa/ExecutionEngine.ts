@@ -27,6 +27,7 @@ import {
   VoucherToken,
   VoucherRequest,
   ChainActions,
+  ExecutionLog,
 } from '../types';
 import { SupportedProtocols } from './enums/SupportedProtocols';
 import { TokenManager } from './tokens/TokenManager';
@@ -64,7 +65,7 @@ export class ExecutionEngine {
       throw new Error('Invalid output asset configuration');
     }
 
-    const executionNodes = new Map<number, ExecutionGraphNode[]>();
+    const executionNodes = new Map<number, ExecutionLog>();
 
     return this.withExecutionLock(async () => {
       try {
@@ -83,7 +84,7 @@ export class ExecutionEngine {
         const unwrapActions: SupplyAction[] = [];
 
         if (hasSwapActions) {
-          this.prepareExecutionNodes(
+          this.prepareExecutionLogs(
             executionNodes,
             swapBatches.map((_, i) => i),
             executionGraph.filter((n) => n.type === NodeType.input),
@@ -101,7 +102,7 @@ export class ExecutionEngine {
           unwrapActions.push(...this.prepareUnwrapActions(swapedChainIds, outputAsset, nativeRequests));
           batches.push(...this.initVoucherBatches(builder, batches, swapedChainIds, account, outputAsset, isNative, nonNativeRequests));
 
-          this.prepareExecutionNodes(
+          this.prepareExecutionLogs(
             executionNodes,
             [builder.batchBuilders.length - 1],
             executionGraph.filter((n) => n.type === NodeType.bridge),
@@ -132,7 +133,7 @@ export class ExecutionEngine {
 
         destBatch.addAction(action);
 
-        this.prepareExecutionNodes(
+        this.prepareExecutionLogs(
           executionNodes,
           [builder.batchBuilders.length - 1],
           executionGraph.filter((n) => n.type === NodeType.output),
@@ -518,7 +519,7 @@ export class ExecutionEngine {
     return this.splitNativeAndNonNative(tokens, chainId);
   }
 
-  private prepareExecutionNodes(index: Map<number, ExecutionGraphNode[]>, keys: number[], nodes: ExecutionGraphNode[]): void {
+  private prepareExecutionLogs(index: Map<number, ExecutionLog>, swapBatches:  nodes: ExecutionGraphNode[]): void {
     for (const key of keys) {
       const existing = index.get(key) ?? [];
       index.set(key, [...existing, ...nodes]);

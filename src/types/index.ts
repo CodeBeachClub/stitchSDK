@@ -187,12 +187,17 @@ export interface ExecutionGraphData {
   output: OutputAsset;
 }
 
-// New state type for execution callbacks
 export interface ExecutionState {
   status: ExecutionStatus;
   id: number;
   parentId: number;
   type: ExecutionType;
+}
+
+export interface ExecutionLog {
+  chainId: bigint;
+  nodes: ExecutionGraphNode[];
+  actions: ExecutionType[];
 }
 
 export interface ChainActions {

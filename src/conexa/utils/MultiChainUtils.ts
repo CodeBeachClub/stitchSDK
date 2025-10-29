@@ -1,9 +1,9 @@
 import { CrossChainConfig, MultichainClient } from 'chain-abstraction';
-import { deployments } from '../config/ChainDeployment';
 import { ChainIds } from '../enums/ChainIds';
+import { ChainDeployment } from 'conexa/config/ChainDeployment';
 
-export const crossChainConfig: CrossChainConfig = {
-  chains: [
+export function createCrossChainConfig(deployments: Record<ChainIds, ChainDeployment>) {
+  const chains = [
     {
       chainId: BigInt(ChainIds.ETH),
       publicClient: deployments[ChainIds.ETH].getPublicClient(),
@@ -24,9 +24,15 @@ export const crossChainConfig: CrossChainConfig = {
       publicClient: deployments[ChainIds.OPTIMISM].getPublicClient(),
       paymasterAddress: deployments[ChainIds.OPTIMISM].paymaster,
     },
-  ],
-  preferredProviders: [],
-  expireTimeSeconds: 3600,
-};
+  ];
 
-export const multichainClient = new MultichainClient(crossChainConfig.chains.map((chain) => chain.publicClient));
+  const crossChainConfig: CrossChainConfig = {
+    chains,
+    preferredProviders: [],
+    expireTimeSeconds: 3600,
+  };
+
+  const multichainClient = new MultichainClient(chains.map((c) => c.publicClient));
+
+  return { crossChainConfig, multichainClient };
+}

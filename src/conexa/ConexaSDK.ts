@@ -1,5 +1,5 @@
 import { Chain, LocalAccount } from 'viem';
-import { CrossChainSdk, MultichainToken } from 'chain-abstraction';
+import { CrossChainConfig, CrossChainSdk, MultichainClient, MultichainToken } from 'chain-abstraction';
 
 import {
   InputAsset,
@@ -15,6 +15,7 @@ import {
   SwapResult,
   ExecutionCallback,
   ChainActions,
+  ChainDeploymentConfig,
 } from '../types';
 
 import { MultiChainSmartAccount } from 'chain-abstraction';
@@ -42,12 +43,13 @@ import {
 } from '../protocols';
 
 /* Only for local testing */
-import { deployments } from './config/ChainDeployment';
+import { ChainDeployment } from './config/ChainDeployment';
 
 import { ApproveAction } from 'chain-abstraction';
 import { SupportedProtocols } from './enums/SupportedProtocols';
-import { crossChainConfig, multichainClient } from './utils/MultiChainUtils';
+import { createCrossChainConfig } from './utils/MultiChainUtils';
 import { isNativeToken } from './utils/isNativeToken';
+import { ChainIds } from './enums/ChainIds';
 
 export class ConexaSDK {
   private account!: MultiChainSmartAccount;
@@ -57,6 +59,8 @@ export class ConexaSDK {
   private actionManager: ActionManager;
   private executionEngine!: ExecutionEngine;
   private crossChainSdk!: CrossChainSdk;
+  private crossChainConfig: CrossChainConfig;
+  private multichainClient: MultichainClient;
 
   private swapManager!: SwapManager;
   private tokenManager!: TokenManager;
@@ -66,13 +70,20 @@ export class ConexaSDK {
   private graphData!: ExecutionGraphData;
   private executionGraph!: Array<ExecutionGraph | ExecutionGraphNode>;
 
+  deployments: Record<ChainIds, ChainDeployment>;
+
   // Private constructor - use createConexaSDK instead
-  private constructor(owner: LocalAccount, chains: Chain[]) {
+  private constructor(owner: LocalAccount, configs: Record<ChainIds, ChainDeploymentConfig>, chains: Chain[]) {
     this.chains = chains;
+
     this.inputManager = new AssetManager();
     this.outputManager = new AssetManager();
     this.actionManager = new ActionManager();
     this.executionGraphBuilder = new ExecutionGraphBuilder();
+
+    this.deployments = this.getDeploymentsConfig(configs);
+
+    const { crossChainConfig, multichainClient } = createCrossChainConfig(this.deployments);
 
     const aavePool = new MultichainAavePool(multichainClient);
     const eigen = new MultichainEigen(multichainClient);
@@ -80,12 +91,15 @@ export class ConexaSDK {
     const pendle = new MultichainPendle(multichainClient);
     const weth = new MultichainWeth(multichainClient);
 
+    this.crossChainConfig = crossChainConfig;
+    this.multichainClient = multichainClient;
+
     this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, eigen, lido, pendle, weth);
   }
 
   // Static factory method to create and initialize ConexaSDK
-  public static async createConexaSDK(owner: LocalAccount, chains: Chain[]): Promise<ConexaSDK> {
-    const sdk = new ConexaSDK(owner, chains);
+  public static async createConexaSDK(owner: LocalAccount, deployments: Record<ChainIds, ChainDeployment>, chains: Chain[]): Promise<ConexaSDK> {
+    const sdk = new ConexaSDK(owner, deployments, chains);
     await sdk.initialize(owner);
 
     return sdk;
@@ -94,13 +108,13 @@ export class ConexaSDK {
   private async initialize(owner: LocalAccount): Promise<void> {
     // Create account
     try {
-      const chainAccounts = await Promise.all(Object.values(deployments).map((deployment) => deployment.getSimpleSmartAccount(owner)));
+      const chainAccounts = await Promise.all(Object.values(this.deployments).map((deployment) => deployment.getSimpleSmartAccount(owner)));
       this.account = new MultiChainSmartAccount(owner, chainAccounts);
 
-      this.crossChainSdk = new CrossChainSdk(this.account, crossChainConfig);
+      this.crossChainSdk = new CrossChainSdk(this.account, this.crossChainConfig);
 
       this.swapManager = new SwapManager(this.crossChainSdk);
-      this.tokenManager = new TokenManager(multichainClient, this.crossChainSdk);
+      this.tokenManager = new TokenManager(this.multichainClient, this.crossChainSdk);
       this.executionEngine = new ExecutionEngine(this.crossChainSdk, this.protocolActionBuilder, this.tokenManager);
     } catch (error) {
       throw new Error(`Failed to initialize SDK: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -330,7 +344,7 @@ export class ConexaSDK {
     }
 
     // Create OdosSwap instance for the chain
-    const odosSwap = new MultichainOdos(multichainClient);
+    const odosSwap = new MultichainOdos(this.multichainClient);
 
     for (const swapResult of swapResults) {
       if (swapResult.success && swapResult.transactionData && swapResult.fromChainId) {
@@ -406,8 +420,17 @@ export class ConexaSDK {
     };
   }
 
+  private getDeploymentsConfig(configs: Record<ChainIds, ChainDeploymentConfig>): Record<ChainIds, ChainDeployment> {
+    return Object.fromEntries(
+      Object.entries(configs).map(([id, cfg]) => [
+        id,
+        new ChainDeployment(cfg.chain, cfg.nodeUrl, cfg.bundlerUrl, cfg.paymaster, cfg.accountFactory, cfg.entryPoint),
+      ]),
+    ) as Record<ChainIds, ChainDeployment>;
+  }
+
   // Only for local testing
   public async localMint(): Promise<void> {
-    await this.tokenManager.localMint();
+    await this.tokenManager.localMint(this.deployments);
   }
 }

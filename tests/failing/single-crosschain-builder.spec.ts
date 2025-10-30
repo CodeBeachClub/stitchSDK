@@ -232,8 +232,20 @@ describe('DeFi Supply Actions', () => {
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await new Promise<void>((resolve, reject) => {
+        exec
+          .execute(async (type, action, index, revertReason) => {
+            console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+
+            if (type === 'failed') {
+              const msg = `UserOp failed at index ${index} (chain ${action.chainId}): ${revertReason || 'Unknown'}`;
+              console.error(msg);
+              reject(new Error(msg));
+              return;
+            }
+          })
+          .then(() => resolve())
+          .catch(reject);
       });
 
       const logs = await clientEth.getLogs({
@@ -294,8 +306,20 @@ describe('DeFi Supply Actions', () => {
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await new Promise<void>((resolve, reject) => {
+        exec
+          .execute(async (type, action, index, revertReason) => {
+            console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+
+            if (type === 'failed') {
+              const msg = `UserOp failed at index ${index} (chain ${action.chainId}): ${revertReason || 'Unknown'}`;
+              console.error(msg);
+              reject(new Error(msg));
+              return;
+            }
+          })
+          .then(() => resolve())
+          .catch(reject);
       });
 
       const balanceAfterArbPms = await WST_ETH.balanceOf(ARB, paymasterEth);

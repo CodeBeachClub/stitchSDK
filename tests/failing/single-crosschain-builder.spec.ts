@@ -153,7 +153,7 @@ describe('DeFi Supply Actions', () => {
       'event AddLiquiditySingleToken(address indexed caller, address indexed market, address indexed token, address receiver, uint256 netTokenIn, uint256 netLpOut, uint256 netSyInterm)',
     );
 
-    it('swap + cross-chain + deposit morpho', async () => {
+    it('swap with large amount -> cross-chain -> deposit Morpho', async () => {
       const builder = sdk.createBuilder();
       const onBehalf = sdk.account.addressOn(ARB);
       const swapWallet = '0xe2090b10833c946798cC74CBB7665320Ef761008'; //wallet in swap data
@@ -250,7 +250,7 @@ describe('DeFi Supply Actions', () => {
       expect(assets).to.be.gt(0);
     });
 
-    it('cross-chain + deposit pendle', async () => {
+    it('destination chain: has insufficient input -> resolved by voucher -> deposit Pendle', async () => {
       const builder = sdk.createBuilder();
 
       const voucherAmount = 7000000000000000000n;

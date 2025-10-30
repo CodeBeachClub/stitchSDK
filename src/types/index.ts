@@ -108,6 +108,8 @@ export enum ExecutionStatus {
 
 export enum ExecutionType {
   swap = 'swap',
+  wrap = 'wrap',
+  unwrap = 'unwrap',
   bridge = 'bridge',
   supply = 'supply',
   process = 'process',

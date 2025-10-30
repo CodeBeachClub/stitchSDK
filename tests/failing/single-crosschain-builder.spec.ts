@@ -2,6 +2,7 @@ import { describe, beforeAll, it, expect } from 'vitest';
 import { Address, createPublicClient, defineChain, http, maxUint256, parseAbiItem, PublicClient } from 'viem';
 import {
   ApproveAction,
+  CallbackType,
   CrossChainConfig,
   CrossChainSdk,
   debugSetTokenAmount,
@@ -153,7 +154,7 @@ describe('DeFi Supply Actions', () => {
       'event AddLiquiditySingleToken(address indexed caller, address indexed market, address indexed token, address receiver, uint256 netTokenIn, uint256 netLpOut, uint256 netSyInterm)',
     );
 
-    it('swap + cross-chain + deposit morpho', async () => {
+    it('swap with large amount -> cross-chain -> deposit Morpho', async () => {
       const builder = sdk.createBuilder();
       const onBehalf = sdk.account.addressOn(ARB);
       const swapWallet = '0xe2090b10833c946798cC74CBB7665320Ef761008'; //wallet in swap data
@@ -232,8 +233,20 @@ describe('DeFi Supply Actions', () => {
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await new Promise<void>((resolve, reject) => {
+        exec
+          .execute(async (type, action, index, revertReason) => {
+            console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+
+            if (type === CallbackType.Failed) {
+              const msg = `UserOp failed at index ${index} (chain ${action.chainId}): ${revertReason || 'Unknown'}`;
+              console.error(msg);
+              reject(new Error(msg));
+              return;
+            }
+          })
+          .then(() => resolve())
+          .catch(reject);
       });
 
       const logs = await clientEth.getLogs({
@@ -250,7 +263,7 @@ describe('DeFi Supply Actions', () => {
       expect(assets).to.be.gt(0);
     });
 
-    it('cross-chain + deposit pendle', async () => {
+    it('destination chain: has insufficient input -> resolved by voucher -> deposit Pendle', async () => {
       const builder = sdk.createBuilder();
 
       const voucherAmount = 7000000000000000000n;
@@ -294,8 +307,20 @@ describe('DeFi Supply Actions', () => {
 
       const exec = await builder.build();
       await sdk.account.signUserOps(exec.getUserOpsToSign());
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await new Promise<void>((resolve, reject) => {
+        exec
+          .execute(async (type, action, index, revertReason) => {
+            console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+
+            if (type === CallbackType.Failed) {
+              const msg = `UserOp failed at index ${index} (chain ${action.chainId}): ${revertReason || 'Unknown'}`;
+              console.error(msg);
+              reject(new Error(msg));
+              return;
+            }
+          })
+          .then(() => resolve())
+          .catch(reject);
       });
 
       const balanceAfterArbPms = await WST_ETH.balanceOf(ARB, paymasterEth);

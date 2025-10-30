@@ -2,6 +2,7 @@ import { describe, beforeAll, it, expect } from 'vitest';
 import { Address, createPublicClient, defineChain, http, maxUint256, parseAbiItem, PublicClient } from 'viem';
 import {
   ApproveAction,
+  CallbackType,
   CrossChainConfig,
   CrossChainSdk,
   debugSetTokenAmount,
@@ -237,7 +238,7 @@ describe('DeFi Supply Actions', () => {
           .execute(async (type, action, index, revertReason) => {
             console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
 
-            if (type === 'failed') {
+            if (type === CallbackType.Failed) {
               const msg = `UserOp failed at index ${index} (chain ${action.chainId}): ${revertReason || 'Unknown'}`;
               console.error(msg);
               reject(new Error(msg));
@@ -311,7 +312,7 @@ describe('DeFi Supply Actions', () => {
           .execute(async (type, action, index, revertReason) => {
             console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
 
-            if (type === 'failed') {
+            if (type === CallbackType.Failed) {
               const msg = `UserOp failed at index ${index} (chain ${action.chainId}): ${revertReason || 'Unknown'}`;
               console.error(msg);
               reject(new Error(msg));

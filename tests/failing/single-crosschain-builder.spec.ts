@@ -136,6 +136,8 @@ describe('DeFi Supply Actions', () => {
   });
 
   describe('Big amounts', () => {
+    const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
+
     const usdcVaultEth = '0xdd0f28e19C1780eb6396170735D45153D261490d';
     const arbMarketAddress = '0xf78452e0f5c0b95fc5dc8353b8cd1e06e53fa25b';
 
@@ -253,7 +255,6 @@ describe('DeFi Supply Actions', () => {
 
       const voucherAmount = 7000000000000000000n;
       const supplyAmount = 14000000000000000000n;
-      const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
 
       await Promise.all([
         debugSetTokenAmount(clientEth, WST_ETH, account.addressOn(ETH), 10000000000000000000n),

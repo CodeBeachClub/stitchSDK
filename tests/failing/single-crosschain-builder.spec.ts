@@ -253,10 +253,14 @@ describe('DeFi Supply Actions', () => {
 
       const voucherAmount = 7000000000000000000n;
       const supplyAmount = 14000000000000000000n;
+      const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
 
       await Promise.all([
         debugSetTokenAmount(clientEth, WST_ETH, account.addressOn(ETH), 10000000000000000000n),
         debugSetTokenAmount(clientOpt, WST_ETH, account.addressOn(OPT), 10000000000000000000n),
+
+        debugSetTokenAmount(clientArb, WST_ETH, paymasterArb, 100000000000000000000n),
+        debugSetTokenAmount(clientArb, WST_ETH, providerEOA, 100000000000000000000n),
       ]);
 
       const balanceBeforeArbPms = await WST_ETH.balanceOf(ARB, paymasterArb);

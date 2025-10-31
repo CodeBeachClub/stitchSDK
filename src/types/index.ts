@@ -110,6 +110,7 @@ export enum ExecutionType {
   swap = 'swap',
   wrap = 'wrap',
   unwrap = 'unwrap',
+  voucher = 'voucher',
   bridge = 'bridge',
   supply = 'supply',
   process = 'process',

@@ -98,15 +98,16 @@ export class ExecutionEngine {
           unwrapActions.push(...this.prepareUnwrapActions(swapedChainIds, outputAsset, nativeRequests));
           batches.push(...this.initVoucherBatches(builder, batches, swapedChainIds, account, outputAsset, isNative, nonNativeRequests));
 
-          this.prepareWrapLogs(executionlogs, batches, unwrapActions, executionGraph);
-          this.prepareVoucherLogs(executionlogs, batches, nonNativeRequests, executionGraph);
+          this.prepareCrossChainLogs(executionlogs, batches, nativeRequests, executionGraph, ExecutionType.wrap);
+          this.prepareCrossChainLogs(executionlogs, batches, nonNativeRequests, executionGraph, ExecutionType.voucher);
         }
 
         // --- Destination batch setup ---
-        const { batch: destBatch } = this.findOrCreateBatch(builder, batches, destChainId);
+        const { batch: destBatch, isNew } = this.findOrCreateBatch(builder, batches, destChainId);
 
         unwrapActions.forEach((a) => destBatch.addAction(a));
-        this.prepareUnwrapLogs(executionlogs, [destBatch], unwrapActions, executionGraph);
+
+        this.prepareUnwrapLogs(executionlogs, isNew ? [...batches, destBatch] : batches, unwrapActions, destChainId, executionGraph);
         const destAsset = {
           ...outputAsset,
           amount: hasSwapActions ? runtimeVar(`bal${destChainId}`) : outputAsset.amount,
@@ -525,10 +526,19 @@ export class ExecutionEngine {
   }
 
   // Add wrap logs
-  private prepareWrapLogs(logs: Map<number, ExecutionLog>, batches: BatchBuilder[], actions: SupplyAction[], nodes: ExecutionGraphNode[]): void {
-    if (!actions.length) return;
+  private prepareCrossChainLogs(
+    logs: Map<number, ExecutionLog>,
+    batches: BatchBuilder[],
+    voucherRequests: VoucherRequest[],
+    nodes: ExecutionGraphNode[],
+    executionType: ExecutionType,
+  ): void {
+    if (!voucherRequests.length) return;
 
-    for (const { batch, i } of batches.map((batch: BatchBuilder, i: number) => ({ batch, i }))) {
+    const requestIds = new Set(voucherRequests.map((v) => v.chainId));
+    const items = batches.map((batch: BatchBuilder, i: number) => ({ batch, i })).filter((i) => requestIds.has(i.batch.chainId));
+
+    for (const { batch, i } of items) {
       let existing = logs.get(i);
 
       if (!existing) {
@@ -540,30 +550,38 @@ export class ExecutionEngine {
         logs.set(i, existing);
       }
 
-      existing.actions.push(ExecutionType.wrap);
+      existing.actions.push(executionType);
       existing.nodes.push(...nodes.filter((n) => n.type === NodeType.input && BigInt(n.fromChainId!) === batch.chainId));
     }
   }
 
   // Add unwrap logs
-  private prepareUnwrapLogs(logs: Map<number, ExecutionLog>, batches: BatchBuilder[], actions: SupplyAction[], nodes: ExecutionGraphNode[]): void {
+  private prepareUnwrapLogs(
+    logs: Map<number, ExecutionLog>,
+    batches: BatchBuilder[],
+    actions: SupplyAction[],
+    destChainId: bigint,
+    nodes: ExecutionGraphNode[],
+  ): void {
     if (!actions.length) return;
 
-    for (const { batch, i } of batches.map((batch: BatchBuilder, i: number) => ({ batch, i }))) {
-      let existing = logs.get(i);
+    const batch = batches.map((batch: BatchBuilder, i: number) => ({ batch, i })).find((i) => i.batch.chainId === destChainId);
 
-      if (!existing) {
-        existing = {
-          chainId: batch.chainId,
-          actions: [],
-          nodes: [],
-        } as ExecutionLog;
-        logs.set(i, existing);
-      }
+    if (!batch) return;
 
-      existing.actions.push(ExecutionType.unwrap);
-      existing.nodes.push(...nodes.filter((n) => n.type === NodeType.bridge));
+    let existing = logs.get(batch.i);
+
+    if (!existing) {
+      existing = {
+        chainId: destChainId,
+        actions: [],
+        nodes: [],
+      } as ExecutionLog;
+      logs.set(batch.i, existing);
     }
+
+    existing.actions.push(ExecutionType.unwrap);
+    existing.nodes.push(...nodes.filter((n) => n.type === NodeType.bridge));
   }
 
   // Add voucher logs

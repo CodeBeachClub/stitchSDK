@@ -128,46 +128,43 @@ export class ExecutionEngine {
 
         destBatch.addAction(action);
 
-        this.prepareExecutionLogs(
-          executionlogs,
-          [builder.batchBuilders.length - 1],
-          executionGraph.filter((n) => n.type === NodeType.output),
-        );
+        this.prepareSupplyLogs(executionlogs, builder.batchBuilders.length - 1, destChainId, executionGraph);
 
         // --- Execute operation ---
+        builder.batchBuilders = this.sortBatchesByDestChainId(builder.batchBuilders, destChainId);
         const exec = await builder.build();
-        const batchLength = exec.builder.batchBuilders.length;
 
         await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
 
         const executionErrors: Error[] = [];
-        await exec.execute((type, action, index, revertReason) => {
-          try {
-            const isSupply = index === batchLength - 1;
 
-            const step = isSupply ? ExecutionType.supply : ExecutionType.bridge;
-            const nodes = this.getExecutionNodes(executionlogs, index);
+        await new Promise<void>((resolve, reject) => {
+          exec
+            .execute((type, action, index, revertReason) => {
+              const log = executionlogs.get(index);
+              const steps = log?.actions ?? [];
+              const nodes = log?.nodes ?? [];
 
-            this.handleExecutionResult(type, action, index, revertReason, step, nodes, callback);
-          } catch (error) {
-            executionErrors.push(error instanceof Error ? error : new Error(String(error)));
-          }
+              try {
+                this.handleExecutionResult(type, action, index, revertReason, steps, nodes, callback);
+              } catch (error) {
+                const errorMessage = `Execution failed with ${executionErrors.length} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
+                this.logger.error(errorMessage);
+                throw new Error(errorMessage);
+              }
+            })
+            .then(resolve)
+            .catch(reject);
         });
 
-        if (executionErrors.length > 0) {
-          const errorMessage = `Execution failed with ${executionErrors.length} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
-          this.logger.error(errorMessage);
-          throw new Error(errorMessage);
-        }
-
         this.logger.debug('Execution was successfully done');
-        if (callback) callback({ status: ExecutionStatus.done, type: ExecutionType.process, chainId: String(destChainId) }, ExecutionType.process);
+        if (callback) callback({ status: ExecutionStatus.done, types: [ExecutionType.process], chainId: destChainId }, ExecutionType.process);
       } catch (error) {
         if (callback) {
           callback(
             {
               status: ExecutionStatus.failed,
-              chainId: destChainId.toString(),
+              chainId: destChainId,
               error: error instanceof Error ? error.message : 'Unknown error',
             },
             undefined,
@@ -519,7 +516,7 @@ export class ExecutionEngine {
     for (const { batch, i } of batches.map((batch: BatchBuilder, i: number) => ({ batch, i }))) {
       logs.set(i, {
         chainId: batch.chainId,
-        nodes: nodes.filter((n) => n.type === NodeType.input && BigInt(n.fromChainId!) === batch.chainId),
+        nodes: nodes.filter((n) => n.chainId && BigInt(n.chainId) === batch.chainId && n.type === NodeType.input),
         actions: [ExecutionType.swap],
       });
     }
@@ -551,7 +548,7 @@ export class ExecutionEngine {
       }
 
       existing.actions.push(executionType);
-      existing.nodes.push(...nodes.filter((n) => n.type === NodeType.input && BigInt(n.fromChainId!) === batch.chainId));
+      existing.nodes.push(...nodes.filter((n) => n.chainId && BigInt(n.chainId) === batch.chainId && n.type === NodeType.input));
     }
   }
 
@@ -584,50 +581,32 @@ export class ExecutionEngine {
     existing.nodes.push(...nodes.filter((n) => n.type === NodeType.bridge));
   }
 
-  // Add voucher logs
-  private prepareVoucherLogs(logs: Map<number, ExecutionLog>, batches: BatchBuilder[], nonNativeRequests: VoucherRequest[], nodes: ExecutionGraphNode[]): void {
-    if (!nonNativeRequests.length) return;
+  // Add supply logs
+  private prepareSupplyLogs(logs: Map<number, ExecutionLog>, index: number, chainId: bigint, nodes: ExecutionGraphNode[]): void {
+    let existing = logs.get(index);
 
-    for (const { batch, i } of batches.map((batch: BatchBuilder, i: number) => ({ batch, i }))) {
-      let existing = logs.get(i);
-
-      const request = nonNativeRequests.find((r) => r.chainId === batch.chainId);
-      if (!request) continue;
-
-      if (!existing) {
-        existing = {
-          chainId: batch.chainId,
-          actions: [],
-          nodes: [],
-        } as ExecutionLog;
-        logs.set(i, existing);
-      }
-
-      existing.actions.push(ExecutionType.bridge);
-      existing.nodes.push(...nodes.filter((n) => n.type === NodeType.bridge));
+    if (!existing) {
+      existing = {
+        chainId,
+        actions: [],
+        nodes: [],
+      } as ExecutionLog;
+      logs.set(index, existing);
     }
+
+    existing.actions.push(ExecutionType.supply);
+    existing.nodes.push(...nodes.filter((n) => n.type === NodeType.output));
   }
 
-  private prepareSupplyLogs(logs: Map<number, ExecutionLog>, batches: BatchBuilder[], nodes: ExecutionGraphNode[]): void {
-    for (const { batch, i } of batches.map((batch: BatchBuilder, i: number) => ({ batch, i }))) {
-      let existing = logs.get(i);
+  private sortBatchesByDestChainId(batches: BatchBuilder[], destChainId: bigint): BatchBuilder[] {
+    return batches.slice().sort((a, b) => {
+      const aIsTarget = a.chainId === destChainId;
+      const bIsTarget = b.chainId === destChainId;
 
-      if (!existing) {
-        existing = {
-          chainId: batch.chainId,
-          actions: [],
-          nodes: [],
-        } as ExecutionLog;
-        logs.set(i, existing);
-      }
-
-      existing.actions.push(ExecutionType.unwrap);
-      existing.nodes.push(...nodes.filter((n) => n.type === NodeType.bridge));
-    }
-  }
-
-  private getExecutionNodes(index: Map<number, ExecutionGraphNode[]>, key: number): ExecutionGraphNode[] {
-    return index.get(key) ?? [];
+      if (aIsTarget && !bIsTarget) return 1;
+      if (!aIsTarget && bIsTarget) return -1;
+      return 0;
+    });
   }
 
   private handleExecutionResult(
@@ -635,12 +614,12 @@ export class ExecutionEngine {
     action: any,
     index: number,
     revertReason: string | undefined,
-    step: ExecutionType,
+    steps: ExecutionType[],
     executionNodes: ExecutionGraphNode[] | undefined,
     callback?: ExecutionCallback,
   ) {
     const result = {
-      type: step,
+      types: steps,
       status: state as ExecutionStatus,
       nodes: executionNodes?.map((node) => ({
         id: node.id,

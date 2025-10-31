@@ -142,7 +142,7 @@ export type SupplyAction =
   | WrapAction;
 
 export type ExecutionCallback = (
-  result: { status: ExecutionStatus; id?: number; parentId?: number; type?: ExecutionType; error?: string; chainId?: string },
+  result: { status: ExecutionStatus; id?: number; parentId?: number; types?: ExecutionType[]; error?: string; chainId?: bigint },
   action?: any,
   index?: number,
   revertReason?: string,

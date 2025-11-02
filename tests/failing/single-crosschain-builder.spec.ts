@@ -13,8 +13,10 @@ import {
   SetVarAction,
 } from 'chain-abstraction';
 
+import path from 'path';
+
 import { getDeployment } from 'chain-abstraction/dist/src/deployments/DeploymentFile';
-import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testnet';
+import { fund } from 'chain-abstraction/dist/src/sdk/testnet';
 
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { entryPoint08Abi, entryPoint08Address, EntryPointVersion } from 'viem/account-abstraction';
@@ -26,7 +28,7 @@ import { MultichainMorpho, MorphoSupplyAction, OdosSwapAction, MultichainOdos, M
 const asAddr = (s: string) => s as Address;
 
 // Deployment (produced by docker compose)
-const deploymentFile = './deployment/deployment.json';
+const deploymentFile = path.resolve('node_modules/chain-abstraction/docker/deployment/deployment.json');
 
 const ETH = BigInt(mainnet.id);
 const ARB = BigInt(arbitrum.id);
@@ -34,7 +36,6 @@ const OPT = BigInt(optimism.id);
 
 const paymasterEth: Address = getDeployment(deploymentFile, mainnet.id).paymaster;
 const paymasterArb: Address = getDeployment(deploymentFile, arbitrum.id).paymaster;
-const paymasterBase: Address = getDeployment(deploymentFile, base.id).paymaster;
 const paymasterOpt: Address = getDeployment(deploymentFile, optimism.id).paymaster;
 const accountFactoryAddress: Address = getDeployment(deploymentFile, arbitrum.id).accountFactory;
 
@@ -75,7 +76,6 @@ describe('DeFi Supply Actions', () => {
   let account: MultiChainSmartAccount;
   let clientEth: PublicClient;
   let clientArb: PublicClient;
-  let clientBase: PublicClient;
   let clientOpt: PublicClient;
   let multichain: MultichainClient;
 
@@ -236,16 +236,15 @@ describe('DeFi Supply Actions', () => {
       await new Promise<void>((resolve, reject) => {
         exec
           .execute(async (type, action, index, revertReason) => {
-            console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+            console.log(type, { ...action, userOp: undefined }, action.userOp?.sender, index, revertReason);
 
             if (type === CallbackType.Failed) {
               const msg = `UserOp failed at index ${index} (chain ${action.chainId}): ${revertReason || 'Unknown'}`;
               console.error(msg);
               reject(new Error(msg));
-              return;
             }
           })
-          .then(() => resolve())
+          .then(resolve)
           .catch(reject);
       });
 
@@ -310,16 +309,15 @@ describe('DeFi Supply Actions', () => {
       await new Promise<void>((resolve, reject) => {
         exec
           .execute(async (type, action, index, revertReason) => {
-            console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+            console.log(type, { ...action, userOp: undefined }, action.userOp?.sender, index, revertReason);
 
             if (type === CallbackType.Failed) {
               const msg = `UserOp failed at index ${index} (chain ${action.chainId}): ${revertReason || 'Unknown'}`;
               console.error(msg);
               reject(new Error(msg));
-              return;
             }
           })
-          .then(() => resolve())
+          .then(resolve)
           .catch(reject);
       });
 

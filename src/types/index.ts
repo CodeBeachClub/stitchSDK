@@ -108,6 +108,9 @@ export enum ExecutionStatus {
 
 export enum ExecutionType {
   swap = 'swap',
+  wrap = 'wrap',
+  unwrap = 'unwrap',
+  voucher = 'voucher',
   bridge = 'bridge',
   supply = 'supply',
   process = 'process',
@@ -139,7 +142,7 @@ export type SupplyAction =
   | WrapAction;
 
 export type ExecutionCallback = (
-  result: { status: ExecutionStatus; id?: number; parentId?: number; type?: ExecutionType; error?: string; chainId?: string },
+  result: { status: ExecutionStatus; id?: number; parentId?: number; types?: ExecutionType[]; error?: string; chainId?: bigint },
   action?: any,
   index?: number,
   revertReason?: string,
@@ -187,12 +190,17 @@ export interface ExecutionGraphData {
   output: OutputAsset;
 }
 
-// New state type for execution callbacks
 export interface ExecutionState {
   status: ExecutionStatus;
   id: number;
   parentId: number;
   type: ExecutionType;
+}
+
+export interface ExecutionLog {
+  chainId: bigint;
+  nodes: ExecutionGraphNode[];
+  actions: ExecutionType[];
 }
 
 export interface ChainActions {

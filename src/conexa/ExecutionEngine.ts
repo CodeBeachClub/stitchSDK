@@ -27,6 +27,7 @@ import {
   VoucherToken,
   VoucherRequest,
   ChainActions,
+  ExecutionLog,
 } from '../types';
 import { SupportedProtocols } from './enums/SupportedProtocols';
 import { TokenManager } from './tokens/TokenManager';
@@ -64,7 +65,7 @@ export class ExecutionEngine {
       throw new Error('Invalid output asset configuration');
     }
 
-    const executionNodes = new Map<number, ExecutionGraphNode[]>();
+    const executionlogs = new Map<number, ExecutionLog>();
 
     return this.withExecutionLock(async () => {
       try {
@@ -83,11 +84,7 @@ export class ExecutionEngine {
         const unwrapActions: SupplyAction[] = [];
 
         if (hasSwapActions) {
-          this.prepareExecutionNodes(
-            executionNodes,
-            swapBatches.map((_, i) => i),
-            executionGraph.filter((n) => n.type === NodeType.input),
-          );
+          this.prepareSwapLogs(executionlogs, swapBatches, executionGraph);
         }
 
         // --- Cross-chain handling ---
@@ -101,17 +98,16 @@ export class ExecutionEngine {
           unwrapActions.push(...this.prepareUnwrapActions(swapedChainIds, outputAsset, nativeRequests));
           batches.push(...this.initVoucherBatches(builder, batches, swapedChainIds, account, outputAsset, isNative, nonNativeRequests));
 
-          this.prepareExecutionNodes(
-            executionNodes,
-            [builder.batchBuilders.length - 1],
-            executionGraph.filter((n) => n.type === NodeType.bridge),
-          );
+          this.prepareCrossChainLogs(executionlogs, batches, nativeRequests, executionGraph, ExecutionType.wrap);
+          this.prepareCrossChainLogs(executionlogs, batches, nonNativeRequests, executionGraph, ExecutionType.voucher);
         }
 
         // --- Destination batch setup ---
-        const { batch: destBatch } = this.findOrCreateBatch(builder, batches, destChainId);
+        const { batch: destBatch, isNew } = this.findOrCreateBatch(builder, batches, destChainId);
 
         unwrapActions.forEach((a) => destBatch.addAction(a));
+
+        this.prepareUnwrapLogs(executionlogs, isNew ? [...batches, destBatch] : batches, unwrapActions, destChainId, executionGraph);
         const destAsset = {
           ...outputAsset,
           amount: hasSwapActions ? runtimeVar(`bal${destChainId}`) : outputAsset.amount,
@@ -132,46 +128,43 @@ export class ExecutionEngine {
 
         destBatch.addAction(action);
 
-        this.prepareExecutionNodes(
-          executionNodes,
-          [builder.batchBuilders.length - 1],
-          executionGraph.filter((n) => n.type === NodeType.output),
-        );
+        this.prepareSupplyLogs(executionlogs, builder.batchBuilders.length - 1, destChainId, executionGraph);
 
         // --- Execute operation ---
+        builder.batchBuilders = this.sortBatchesByDestChainId(builder.batchBuilders, destChainId);
         const exec = await builder.build();
-        const batchLength = exec.builder.batchBuilders.length;
 
         await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
 
         const executionErrors: Error[] = [];
-        await exec.execute((type, action, index, revertReason) => {
-          try {
-            const isSupply = index === batchLength - 1;
 
-            const step = isSupply ? ExecutionType.supply : ExecutionType.bridge;
-            const nodes = this.getExecutionNodes(executionNodes, index);
+        await new Promise<void>((resolve, reject) => {
+          exec
+            .execute((type, action, index, revertReason) => {
+              const log = executionlogs.get(index);
+              const steps = log?.actions ?? [];
+              const nodes = log?.nodes ?? [];
 
-            this.handleExecutionResult(type, action, index, revertReason, step, nodes, callback);
-          } catch (error) {
-            executionErrors.push(error instanceof Error ? error : new Error(String(error)));
-          }
+              try {
+                this.handleExecutionResult(type, action, index, revertReason, steps, nodes, callback);
+              } catch (error) {
+                const errorMessage = `Execution failed with ${executionErrors.length} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
+                this.logger.error(errorMessage);
+                throw new Error(errorMessage);
+              }
+            })
+            .then(resolve)
+            .catch(reject);
         });
 
-        if (executionErrors.length > 0) {
-          const errorMessage = `Execution failed with ${executionErrors.length} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
-          this.logger.error(errorMessage);
-          throw new Error(errorMessage);
-        }
-
         this.logger.debug('Execution was successfully done');
-        if (callback) callback({ status: ExecutionStatus.done, type: ExecutionType.process, chainId: String(destChainId) }, ExecutionType.process);
+        if (callback) callback({ status: ExecutionStatus.done, types: [ExecutionType.process], chainId: destChainId }, ExecutionType.process);
       } catch (error) {
         if (callback) {
           callback(
             {
               status: ExecutionStatus.failed,
-              chainId: destChainId.toString(),
+              chainId: destChainId,
               error: error instanceof Error ? error.message : 'Unknown error',
             },
             undefined,
@@ -518,15 +511,102 @@ export class ExecutionEngine {
     return this.splitNativeAndNonNative(tokens, chainId);
   }
 
-  private prepareExecutionNodes(index: Map<number, ExecutionGraphNode[]>, keys: number[], nodes: ExecutionGraphNode[]): void {
-    for (const key of keys) {
-      const existing = index.get(key) ?? [];
-      index.set(key, [...existing, ...nodes]);
+  // Add swap logs
+  private prepareSwapLogs(logs: Map<number, ExecutionLog>, batches: BatchBuilder[], nodes: ExecutionGraphNode[]): void {
+    for (const { batch, i } of batches.map((batch: BatchBuilder, i: number) => ({ batch, i }))) {
+      logs.set(i, {
+        chainId: batch.chainId,
+        nodes: nodes.filter((n) => n.chainId && BigInt(n.chainId) === batch.chainId && n.type === NodeType.input),
+        actions: [ExecutionType.swap],
+      });
     }
   }
 
-  private getExecutionNodes(index: Map<number, ExecutionGraphNode[]>, key: number): ExecutionGraphNode[] {
-    return index.get(key) ?? [];
+  // Add wrap logs
+  private prepareCrossChainLogs(
+    logs: Map<number, ExecutionLog>,
+    batches: BatchBuilder[],
+    voucherRequests: VoucherRequest[],
+    nodes: ExecutionGraphNode[],
+    executionType: ExecutionType,
+  ): void {
+    if (!voucherRequests.length) return;
+
+    const requestIds = new Set(voucherRequests.map((v) => v.chainId));
+    const items = batches.map((batch: BatchBuilder, i: number) => ({ batch, i })).filter((i) => requestIds.has(i.batch.chainId));
+
+    for (const { batch, i } of items) {
+      let existing = logs.get(i);
+
+      if (!existing) {
+        existing = {
+          chainId: batch.chainId,
+          actions: [],
+          nodes: [],
+        } as ExecutionLog;
+        logs.set(i, existing);
+      }
+
+      existing.actions.push(executionType);
+      existing.nodes.push(...nodes.filter((n) => n.chainId && BigInt(n.chainId) === batch.chainId && n.type === NodeType.input));
+    }
+  }
+
+  // Add unwrap logs
+  private prepareUnwrapLogs(
+    logs: Map<number, ExecutionLog>,
+    batches: BatchBuilder[],
+    actions: SupplyAction[],
+    destChainId: bigint,
+    nodes: ExecutionGraphNode[],
+  ): void {
+    if (!actions.length) return;
+
+    const batch = batches.map((batch: BatchBuilder, i: number) => ({ batch, i })).find((i) => i.batch.chainId === destChainId);
+
+    if (!batch) return;
+
+    let existing = logs.get(batch.i);
+
+    if (!existing) {
+      existing = {
+        chainId: destChainId,
+        actions: [],
+        nodes: [],
+      } as ExecutionLog;
+      logs.set(batch.i, existing);
+    }
+
+    existing.actions.push(ExecutionType.unwrap);
+    existing.nodes.push(...nodes.filter((n) => n.type === NodeType.bridge));
+  }
+
+  // Add supply logs
+  private prepareSupplyLogs(logs: Map<number, ExecutionLog>, index: number, chainId: bigint, nodes: ExecutionGraphNode[]): void {
+    let existing = logs.get(index);
+
+    if (!existing) {
+      existing = {
+        chainId,
+        actions: [],
+        nodes: [],
+      } as ExecutionLog;
+      logs.set(index, existing);
+    }
+
+    existing.actions.push(ExecutionType.supply);
+    existing.nodes.push(...nodes.filter((n) => n.type === NodeType.output));
+  }
+
+  private sortBatchesByDestChainId(batches: BatchBuilder[], destChainId: bigint): BatchBuilder[] {
+    return batches.slice().sort((a, b) => {
+      const aIsTarget = a.chainId === destChainId;
+      const bIsTarget = b.chainId === destChainId;
+
+      if (aIsTarget && !bIsTarget) return 1;
+      if (!aIsTarget && bIsTarget) return -1;
+      return 0;
+    });
   }
 
   private handleExecutionResult(
@@ -534,12 +614,12 @@ export class ExecutionEngine {
     action: any,
     index: number,
     revertReason: string | undefined,
-    step: ExecutionType,
+    steps: ExecutionType[],
     executionNodes: ExecutionGraphNode[] | undefined,
     callback?: ExecutionCallback,
   ) {
     const result = {
-      type: step,
+      types: steps,
       status: state as ExecutionStatus,
       nodes: executionNodes?.map((node) => ({
         id: node.id,

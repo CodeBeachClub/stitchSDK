@@ -20,6 +20,8 @@ import { entryPoint08Abi, entryPoint08Address, EntryPointVersion } from 'viem/ac
 import { toSimpleSmartAccount } from 'permissionless/accounts';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
+import path from 'path';
+
 import {
   MultichainAavePool,
   MultichainBeefy,
@@ -52,7 +54,7 @@ import {
 const asAddr = (s: string) => s as Address;
 
 // Deployment (produced by docker compose)
-const deploymentFile = './deployment/deployment.json';
+const deploymentFile = path.resolve('node_modules/chain-abstraction/docker/deployment/deployment.json');
 
 const ETH = BigInt(mainnet.id);
 const ARB = BigInt(arbitrum.id);

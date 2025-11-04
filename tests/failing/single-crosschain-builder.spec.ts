@@ -231,8 +231,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new MorphoSupplyAction(usdcVaultEthContract, runtimeVar(`bal${ETH}`), onBehalf));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await new Promise<void>((resolve, reject) => {
         exec
           .execute(async (type, action, index, revertReason) => {
@@ -304,8 +303,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new PendleSupplyAction(pendle, arbMarketAddress, WST_ETH, supplyAmount, onBehalf, 0n));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await new Promise<void>((resolve, reject) => {
         exec
           .execute(async (type, action, index, revertReason) => {

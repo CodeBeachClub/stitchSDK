@@ -257,7 +257,7 @@ describe('DeFi Supply Actions', () => {
         .addAction(new ApproveAction({ token: USDC, spender: aavePool.addressOn(ARB), value: maxUint256 }))
         .addAction(new AaveSupplyAction(aavePool, USDC, supplyAmount, onBehalf, 0));
 
-      const exec = await builder.build();
+      const exec = await builder.buildAndSign();
 
       //TEMP: currently, the SDK adds a paymaster for all operations on the chain - except for the first one.
       // so we fund the account with some ETH
@@ -265,7 +265,6 @@ describe('DeFi Supply Actions', () => {
       // but first transaction is before any such lock can happen)
       // await fund(clientArb, account.addressOn(ARB));
 
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
       await exec.execute(() => {});
 
       const logs = await clientArb.getLogs({
@@ -307,8 +306,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new AaveSupplyAction(aavePool, USDC, supplyAmount, onBehalf, 0));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -354,8 +352,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new MorphoSupplyAction(usdcVaultBaseContract, supplyAmount, onBehalf));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -398,8 +395,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new MorphoSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -429,8 +425,7 @@ describe('DeFi Supply Actions', () => {
 
       builder.createBatch(ETH).addAction(new LidoSupplyAction(lido, supplyAmount));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -469,8 +464,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new EigenSupplyAction(eigen, strategyAddress, USDC, supplyAmount));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -514,8 +508,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new BeefySupplyAction(usdcVaultEthContract, supplyAmount));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -555,8 +548,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new BeefySupplyAction(usdcVaultEthContract, supplyAmount));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -598,8 +590,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new YearnSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -641,8 +632,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new YearnSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -685,8 +675,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new PendleSupplyAction(pendle, ethMarketAddress, WST_ETH, supplyAmount, onBehalf, 0n));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -733,8 +722,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new PendleSupplyAction(pendle, ethMarketAddress, WST_ETH, supplyAmount, onBehalf, 0n));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -780,8 +768,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new TenderizeSupplyAction(marketEthContract, supplyAmount, onBehalf));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -828,8 +815,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new OriginEtherSupplyAction(oethVaultEthContract, WETH, supplyAmount, minSuplyAmount));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -871,8 +857,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new OriginEtherSupplyAction(ousdVaultEthContract, USDC, supplyAmount, minSuplyAmount));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -917,8 +902,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new LimitlessSupplyAction(baseMarketContract, supplyAmount, yesOutcomeIndex, 0n));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -973,8 +957,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new OdosSwapAction(odosSwap, data, 0n));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -1017,8 +1000,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new EigenSupplyAction(eigen, strategyAddress, USDC, supplyAmount));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -1076,8 +1058,7 @@ describe('DeFi Supply Actions', () => {
         )
         .addAction(new MorphoSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -1108,8 +1089,7 @@ describe('DeFi Supply Actions', () => {
 
       builder.createBatch(ETH).addAction(new WrapAction(weth, depositAmount));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -1129,8 +1109,7 @@ describe('DeFi Supply Actions', () => {
 
       builder.createBatch(ETH).addAction(new UnwrapAction(weth, depositAmount));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -1158,8 +1137,7 @@ describe('DeFi Supply Actions', () => {
 
       builder.createBatch(ETH).useAllVouchers().addAction(new UnwrapAction(weth, depositAmount)).addAction(new LidoSupplyAction(lido, depositAmount));
 
-      const exec = await builder.build();
-      await sdk.account.signUserOps(exec.getUserOpsToSign());
+      const exec = await builder.buildAndSign();
       await exec.execute((type, action, index, revertReason) => {
         console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
       });
@@ -1167,6 +1145,124 @@ describe('DeFi Supply Actions', () => {
       const afterBalance = await WETH.balanceOf(ETH, onBehalf);
 
       expect(Number(formatUnits(afterBalance, 18))).to.be.equal(Number(formatUnits(beforeBalance, 18)));
+    });
+  });
+
+  describe('OdosSwapAction in several destination batch', () => {
+    const usdcVaultEth = '0xdd0f28e19C1780eb6396170735D45153D261490d';
+    const ethData =
+      '0x83bd37f90001dac17f958d2ee523a2206206994597c13d831ec70001a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48030f424003101a891999990001365084B05Fa7d5028346bD21D842eD0601bAB5b80001A856139af24E63cc24D888728CD5eeF5746013740001D89Fee473c8866f36d448010B49C8D43d8158086000000000501020700030100000102001e026800010304050006ff00000000000000000000a856139af24e63cc24d888728cd5eef574601374dac17f958d2ee523a2206206994597c13d831ec78523bcadcda4bd329435940dcc49a7c4c0a14d94514910771af9ca656af840dff83e8264ecf986caa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48d4fa2d31b7968e448877f69a96de69f5de8cd23e0000000000000000';
+    const baseData =
+      '0x83bd37f90001fde4c96c8593536e31f229ea8f37b2ada2699bb20004030f4240030f411c1999990001bF44De8fc9EEEED8615b0b3bc095CB0ddef35e0900000001D89Fee473c8866f36d448010B49C8D43d815808600000000030102030009010101020000000700000100ff0000000000000000000000000000fde4c96c8593536e31f229ea8f37b2ada2699bb2833589fcd6edb6e08f4c7c32d4f71b54bda02913000000000000000000000000000000000000000000000000';
+    const arbData =
+      '0x83bd37f90008000a030f4240030f423f199999000103222a2b261a12091bBE271e763A7E26b64E25e20001FC43aAF89A71AcAa644842EE4219E8eB776574270001D89Fee473c8866f36d448010B49C8D43d815808600000000030102030049010100010201ff0000000000000000000000000000000000000000fc43aaf89a71acaa644842ee4219e8eb77657427fd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9000000000000000000000000000000000000000000000000';
+
+    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [{ chainId: ETH, address: usdcVaultEth }]);
+
+    const morphoDepositEventAbi = parseAbiItem('event Deposit(address indexed sender, address indexed owner, uint256 assets, uint256 shares)');
+
+    it('swap + cross-chain + deposit morpho', async () => {
+      const onBehalf = sdk.account.addressOn(ETH);
+      const supplyAmount = 1000000n;
+
+      const builder = sdk.createBuilder();
+
+      builder
+        .createBatch(ARB)
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(ARB),
+            value: 0n,
+          }),
+        )
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(ARB),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new OdosSwapAction(odosSwap, arbData, 0n))
+        .addVoucherRequest({
+          tokens: [{ token: USDC, amount: supplyAmount }],
+          destinationChainId: ETH,
+        });
+
+      builder
+        .createBatch(BASE)
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(BASE),
+            value: 0n,
+          }),
+        )
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(BASE),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new OdosSwapAction(odosSwap, baseData, 0n))
+        .addVoucherRequest({
+          tokens: [{ token: USDC, amount: supplyAmount }],
+          destinationChainId: ETH,
+        });
+
+      builder
+        .createBatch(ETH)
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(ETH),
+            value: 0n,
+          }),
+        )
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: odosSwap.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new OdosSwapAction(odosSwap, ethData, 0n))
+        .useAllVouchers()
+        .addAction(
+          new SetVarAction({
+            setVar: `bal${ETH}`,
+            target: USDC,
+            functionName: 'balanceOf',
+            args: [account],
+          }),
+        )
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: usdcVaultEthContract.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(new MorphoSupplyAction(usdcVaultEthContract, runtimeVar(`bal${ETH}`), onBehalf));
+
+      const exec = await builder.buildAndSign();
+      await exec.execute((type, action, index, revertReason) => {
+        console.log(`index: ${index}; state: ${type}, error: ${revertReason}`);
+      });
+
+      const logs = await clientEth.getLogs({
+        address: usdcVaultEthContract.addressOn(ETH),
+        event: morphoDepositEventAbi,
+        fromBlock: BigInt(await clientEth.getBlockNumber()) - 1n,
+        toBlock: 'latest',
+      });
+
+      const { sender, owner, assets, shares } = logs[0].args;
+      expect(sender).to.be.equal(onBehalf);
+      expect(owner).to.be.equal(onBehalf);
+      expect(shares).to.be.gt(0);
+      expect(assets).to.be.toBeGreaterThanOrEqual(supplyAmount);
     });
   });
 });

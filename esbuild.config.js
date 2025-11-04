@@ -66,25 +66,6 @@ await build({
   minify: false,
 });
 
-// Copy deployment folder to dist
-const deploymentSource = './deployment';
-const deploymentDest = './dist/deployment';
-
-if (existsSync(deploymentSource)) {
-  // Create destination directory if it doesn't exist
-  if (!existsSync(deploymentDest)) {
-    mkdirSync(deploymentDest, { recursive: true });
-  }
-
-  // Copy deployment.json
-  const sourceFile = join(deploymentSource, 'deployment.json');
-  const destFile = join(deploymentDest, 'deployment.json');
-
-  if (existsSync(sourceFile)) {
-    copyFileSync(sourceFile, destFile);
-    console.log('Deployment folder copied to dist/');
-  }
-}
 
 // Copy tokens.json to dist
 const tokensSource = './src/conexa/tokens/tokens.json';

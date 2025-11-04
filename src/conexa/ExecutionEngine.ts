@@ -3,7 +3,7 @@ import {
   CrossChainSdk,
   ApproveAction,
   MultichainToken,
-  CrossChainBuilder,
+  ICrossChainBuilder,
   BatchBuilder,
   SetVarAction,
   BaseMultichainSmartAccount,
@@ -77,7 +77,7 @@ export class ExecutionEngine {
         const isNative = isNativeToken(outputAsset.multichainToken.addressOn(destChainId).toLowerCase());
 
         // --- Prepare swap batches ---
-        const swapBatches = this.getSwapBatches(builder, account, outputAsset, isNative, swapActions!);
+        const swapBatches = this.getSwapBatches(builder, account, destChainId, outputAsset, isNative, swapActions!);
         const hasSwapActions = swapBatches.length > 0;
 
         const batches: BatchBuilder[] = [...swapBatches];
@@ -89,7 +89,7 @@ export class ExecutionEngine {
 
         // --- Cross-chain handling ---
         if (isCrossChain) {
-          const assetsByChain = this.groupAssetsAndNodes(inputAssets, outputAsset);
+          const assetsByChain = this.groupAssetsAndNodes(inputAssets, outputAsset, destChainId);
           const swapedChainIds = swapBatches.map((b) => b.chainId);
 
           const [nativeRequests, nonNativeRequests] = this.prepareVoucherRequests(assetsByChain);
@@ -107,7 +107,9 @@ export class ExecutionEngine {
 
         unwrapActions.forEach((a) => destBatch.addAction(a));
 
-        this.prepareUnwrapLogs(executionlogs, isNew ? [...batches, destBatch] : batches, unwrapActions, destChainId, executionGraph);
+        if (isNew) batches.push(destBatch);
+
+        this.prepareUnwrapLogs(executionlogs, batches, unwrapActions, destChainId, executionGraph);
         const destAsset = {
           ...outputAsset,
           amount: hasSwapActions ? runtimeVar(`bal${destChainId}`) : outputAsset.amount,
@@ -128,13 +130,10 @@ export class ExecutionEngine {
 
         destBatch.addAction(action);
 
-        this.prepareSupplyLogs(executionlogs, builder.batchBuilders.length - 1, destChainId, executionGraph);
+        this.prepareSupplyLogs(executionlogs, batches.length - 1, destChainId, executionGraph);
 
         // --- Execute operation ---
-        builder.batchBuilders = this.sortBatchesByDestChainId(builder.batchBuilders, destChainId);
-        const exec = await builder.build();
-
-        await this.crossChainSdk.account.signUserOps(exec.getUserOpsToSign());
+        const exec = await builder.buildAndSign();
 
         const executionErrors: Error[] = [];
 
@@ -179,8 +178,9 @@ export class ExecutionEngine {
 
   // Get batches for swap
   private getSwapBatches(
-    builder: CrossChainBuilder,
+    builder: ICrossChainBuilder,
     account: BaseMultichainSmartAccount,
+    destChainId: bigint,
     outputAsset: ExecutionOutput,
     isNative: boolean,
     swapActions: Map<bigint, ChainActions>,
@@ -189,6 +189,8 @@ export class ExecutionEngine {
 
     // Return empty array if no swap actions
     if (swapActions.size === 0) return [];
+
+    swapActions = this.sortSwapActionsByDestChainId(swapActions, destChainId);
 
     return Array.from(swapActions.entries())
       .filter(([_, items]) => items.actions.length > 0)
@@ -238,7 +240,7 @@ export class ExecutionEngine {
 
   /** Builds wrap batches for native assets */
   private prepareWrapBatches(
-    builder: CrossChainBuilder,
+    builder: ICrossChainBuilder,
     batches: BatchBuilder[],
     swapedChainIds: bigint[],
     outputAsset: ExecutionOutput,
@@ -278,7 +280,7 @@ export class ExecutionEngine {
 
   /** Builds voucher batches for non-native requests */
   private initVoucherBatches(
-    builder: CrossChainBuilder,
+    builder: ICrossChainBuilder,
     batches: BatchBuilder[],
     swapedChainIds: bigint[],
     account: BaseMultichainSmartAccount,
@@ -330,7 +332,7 @@ export class ExecutionEngine {
   }
 
   /** Finds an existing batch by chainId or creates a new one */
-  private findOrCreateBatch(builder: CrossChainBuilder, batches: BatchBuilder[], chainId: bigint): { batch: BatchBuilder; isNew: boolean } {
+  private findOrCreateBatch(builder: ICrossChainBuilder, batches: BatchBuilder[], chainId: bigint): { batch: BatchBuilder; isNew: boolean } {
     const existing = batches.find((b) => b.chainId === chainId);
     const batch = existing ?? builder.createBatch(chainId);
     return { batch, isNew: !existing };
@@ -358,7 +360,7 @@ export class ExecutionEngine {
   }
 
   // Group assets by their chainId
-  private groupAssetsAndNodes(inputAssets: ExecutionInput[], outputAsset: ExecutionOutput): Map<number, ExecutionInput[]> {
+  private groupAssetsAndNodes(inputAssets: ExecutionInput[], outputAsset: ExecutionOutput, destChainId: bigint): Map<number, ExecutionInput[]> {
     const assetsByChain = new Map<number, ExecutionInput[]>();
 
     inputAssets
@@ -371,7 +373,7 @@ export class ExecutionEngine {
         assetsByChain.get(chainId)!.push(asset);
       });
 
-    return assetsByChain;
+    return this.sortAssetsByDestChainId(assetsByChain, destChainId);
   }
 
   private createApproveActions(chainId: bigint, inputAssets: ExecutionInput[], outputAsset: ExecutionOutput): ApproveAction[] {
@@ -451,7 +453,7 @@ export class ExecutionEngine {
 
   // Prepare a single batch for a given chainId
   private prepareSwapBatch(
-    builder: CrossChainBuilder,
+    builder: ICrossChainBuilder,
     chainId: bigint,
     items: ChainActions,
     isNative: boolean,
@@ -548,7 +550,11 @@ export class ExecutionEngine {
       }
 
       existing.actions.push(executionType);
-      existing.nodes.push(...nodes.filter((n) => n.chainId && BigInt(n.chainId) === batch.chainId && n.type === NodeType.input));
+
+      const newNodes = nodes.filter((n) => n.chainId && BigInt(n.chainId) === batch.chainId && n.type === NodeType.input);
+      const uniqueNewNodes = newNodes.filter((n) => !existing.nodes.some((e) => e.id === n.id));
+
+      existing.nodes.push(...uniqueNewNodes);
     }
   }
 
@@ -578,7 +584,11 @@ export class ExecutionEngine {
     }
 
     existing.actions.push(ExecutionType.unwrap);
-    existing.nodes.push(...nodes.filter((n) => n.type === NodeType.bridge));
+
+    const newNodes = nodes.filter((n) => n.type === NodeType.bridge);
+    const uniqueNewNodes = newNodes.filter((n) => !existing.nodes.some((e) => e.id === n.id));
+
+    existing.nodes.push(...uniqueNewNodes);
   }
 
   // Add supply logs
@@ -598,15 +608,30 @@ export class ExecutionEngine {
     existing.nodes.push(...nodes.filter((n) => n.type === NodeType.output));
   }
 
-  private sortBatchesByDestChainId(batches: BatchBuilder[], destChainId: bigint): BatchBuilder[] {
-    return batches.slice().sort((a, b) => {
-      const aIsTarget = a.chainId === destChainId;
-      const bIsTarget = b.chainId === destChainId;
+  private sortSwapActionsByDestChainId(swapActions: Map<bigint, ChainActions>, destChainId: bigint): Map<bigint, ChainActions> {
+    const sortedEntries = Array.from(swapActions.entries()).sort(([aId], [bId]) => {
+      const aIsTarget = aId === destChainId;
+      const bIsTarget = bId === destChainId;
 
       if (aIsTarget && !bIsTarget) return 1;
       if (!aIsTarget && bIsTarget) return -1;
       return 0;
     });
+
+    return new Map(sortedEntries);
+  }
+
+  private sortAssetsByDestChainId(assetsByChain: Map<number, ExecutionInput[]>, destChainId: bigint): Map<number, ExecutionInput[]> {
+    const sortedEntries = Array.from(assetsByChain.entries()).sort(([aId], [bId]) => {
+      const aIsTarget = BigInt(aId) === destChainId;
+      const bIsTarget = BigInt(bId) === destChainId;
+
+      if (aIsTarget && !bIsTarget) return 1;
+      if (!aIsTarget && bIsTarget) return -1;
+      return 0;
+    });
+
+    return new Map(sortedEntries);
   }
 
   private handleExecutionResult(

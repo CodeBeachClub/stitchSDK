@@ -147,6 +147,7 @@ export class ExecutionEngine {
               try {
                 this.handleExecutionResult(type, action, index, revertReason, steps, nodes, callback);
               } catch (error) {
+                executionErrors.push(error instanceof Error ? error : new Error(String(error)));
                 const errorMessage = `Execution failed with ${executionErrors.length} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
                 this.logger.error(errorMessage);
                 throw new Error(errorMessage);
@@ -155,6 +156,12 @@ export class ExecutionEngine {
             .then(resolve)
             .catch(reject);
         });
+
+        if (executionErrors.length > 0) {
+          const errorMessage = `Execution failed with ${executionErrors.length} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
+          this.logger.error(errorMessage);
+          throw new Error(errorMessage);
+        }
 
         this.logger.debug('Execution was successfully done');
         if (callback) callback({ status: ExecutionStatus.done, types: [ExecutionType.process], chainId: destChainId }, ExecutionType.process);
@@ -194,12 +201,12 @@ export class ExecutionEngine {
 
     return Array.from(swapActions.entries())
       .filter(([_, items]) => items.actions.length > 0)
-      .map(([chainId, items]) => {
-        this.logger.debug(`Creating batch for chainId ${chainId}`, {
+      .map(([fromChainId, items]) => {
+        this.logger.debug(`Creating batch for chainId ${fromChainId}`, {
           actionsCount: items.actions.flatMap((group) => group.actions).length,
         });
 
-        return this.prepareSwapBatch(builder, chainId, items, isNative, account, outputAsset.multichainToken);
+        return this.prepareSwapBatch(builder, fromChainId, destChainId, items, isNative, account, outputAsset.multichainToken);
       });
   }
 
@@ -454,35 +461,36 @@ export class ExecutionEngine {
   // Prepare a single batch for a given chainId
   private prepareSwapBatch(
     builder: ICrossChainBuilder,
-    chainId: bigint,
+    fromChainId: bigint,
+    destChainId: bigint,
     items: ChainActions,
     isNative: boolean,
     account: BaseMultichainSmartAccount,
     targetToken: MultichainToken,
   ): BatchBuilder {
     // Create a single batch for the chainId
-    const batch = builder.createBatch(chainId);
+    const batch = builder.createBatch(fromChainId);
 
     // Process each action group
     for (const { actions } of items.actions) {
-      this.validateSwapActions(actions, chainId);
+      this.validateSwapActions(actions, fromChainId);
 
       for (const action of actions) {
         if (action instanceof ApproveAction) {
           this.logger.debug(`Adding ApproveAction to batch`, {
-            chainId,
+            chainId: fromChainId,
             value: action.data.value,
-            address: action.data.token.addressOn(chainId),
+            address: action.data.token.addressOn(fromChainId),
           });
         }
         batch.addAction(action);
       }
     }
 
-    if (!isNative) {
+    if (!isNative && fromChainId !== destChainId) {
       batch.addAction(
         new SetVarAction({
-          setVar: `bal${chainId}`,
+          setVar: `bal${fromChainId}`,
           target: targetToken,
           functionName: 'balanceOf',
           args: [account],

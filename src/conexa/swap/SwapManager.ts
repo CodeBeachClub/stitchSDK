@@ -1,6 +1,6 @@
 import { zeroAddress } from 'viem';
 import { CrossChainSdk } from 'chain-abstraction';
-import { SwapRequest, SwapResult } from '../../types';
+import { ExecutionInput, ExecutionOutput, SwapRequest, SwapResult } from '../../types';
 
 import { QuoteRequest, QuoteResponse, AssembleRequest, AssembleResponse } from './SwapTypes';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
@@ -66,6 +66,51 @@ export class SwapManager {
         error: error instanceof Error ? error.message : 'Unknown swap error',
       };
     }
+  }
+
+  async performBatchSwap(chainId: number, inputs: ExecutionInput[], output: ExecutionOutput, isExecuting?: boolean): Promise<SwapResult> {
+    const fromTokens = inputs.map((input) => ({
+      tokenAddress: input.multichainToken!.addressOn(BigInt(chainId))!,
+      amount: input.amount.toString(),
+    }));
+
+    const toTokenAddress = output.multichainToken!.addressOn(BigInt(chainId))!;
+    const userAddr = isExecuting ? this.sdk.account.addressOn(BigInt(chainId)) : privateKeyToAccount(generatePrivateKey()).address;
+
+    const quoteRequest: QuoteRequest = {
+      chainId,
+      gasPrice: GAS_PRICE,
+      inputTokens: fromTokens,
+      outputTokens: [
+        {
+          proportion: 1,
+          tokenAddress: toTokenAddress,
+        },
+      ],
+      referralCode: 0,
+      slippageLimitPercent: SLIPPAGE_LIMIT_PERCENT,
+      compact: true,
+      userAddr,
+    };
+
+    const quote = await this.getOdosQuote(quoteRequest);
+    const assembleRequest: AssembleRequest = {
+      pathId: quote.pathId,
+      simulate: false,
+      userAddr,
+    };
+
+    const assembleResponse = await this.assembleOdosTransaction(assembleRequest);
+
+    return {
+      success: true,
+      transactionData: assembleResponse.transaction.data,
+      outputAmount: BigInt(assembleResponse.outputTokens[0].amount),
+      inputAmount: inputs.reduce((sum, x) => sum + x.amount, 0n),
+      fromChainId: chainId,
+      fromTokenAddresses: fromTokens.map((t) => t.tokenAddress.toLowerCase()),
+      toTokenAddress,
+    };
   }
 
   private async getOdosQuote(request: QuoteRequest): Promise<QuoteResponse> {

@@ -1,4 +1,4 @@
-import { Chain, LocalAccount } from 'viem';
+import { Chain, LocalAccount, maxUint256 } from 'viem';
 import { CrossChainConfig, CrossChainSdk, MultichainClient, MultichainToken } from 'chain-abstraction';
 
 import {
@@ -16,6 +16,8 @@ import {
   ExecutionCallback,
   ChainActions,
   ChainDeploymentConfig,
+  ExecutionType,
+  ExecutionStatus,
 } from '../types';
 
 import { MultiChainSmartAccount } from 'chain-abstraction';
@@ -253,78 +255,82 @@ export class ConexaSDK {
       }
     }
 
+    const groupedByChainAndType = new Map<string, ExecutionInput[]>();
+    for (const input of updatedInputs) {
+      const chainId = input.chainId;
+      const tokenAddress = input.multichainToken!.addressOn(BigInt(chainId))!;
+      const isNative = isNativeToken(tokenAddress);
+      const key = `${chainId}_${isNative}`;
+
+      if (!groupedByChainAndType.has(key)) {
+        groupedByChainAndType.set(key, []);
+      }
+      groupedByChainAndType.get(key)!.push(input);
+    }
+
     // Perform swaps if required
     const swapResults: SwapResult[] = [];
+    const updatedInputsFinal: ExecutionInput[] = [];
+
     try {
-      updatedInputs = await Promise.all(
-        updatedInputs.map(async (input) => {
-          return this.processSwapForInput(input, outputWithToken, swapResults, isExecuting);
-        }),
-      );
+      const swapPromises = Array.from(groupedByChainAndType.entries()).map(async ([key, inputsGroup]) => {
+        const [chainIdStr, isNativeStr] = key.split('_');
+        const chainId = Number(chainIdStr);
+        const isNative = isNativeStr === 'true';
+
+        const needSwap = inputsGroup.filter((input) => this.needsSwap(input.multichainToken!, outputWithToken.multichainToken!, input.chainId));
+
+        if (needSwap.length === 0) {
+          return {
+            updatedInputs: inputsGroup,
+            swapResult: null,
+          };
+        }
+
+        const swapResult = await this.swapManager.performBatchSwap(chainId, needSwap, outputWithToken, isExecuting);
+
+        const totalInput = needSwap.reduce((sum, x) => sum + x.amount, 0n);
+        const updatedInputs = needSwap.map((input) => {
+          const proportion = isNative ? swapResult.outputAmount! : (input.amount * swapResult.outputAmount!) / totalInput;
+          const outputTokenAddress = outputWithToken.multichainToken.addressOn(BigInt(input.chainId));
+
+          return {
+            ...input,
+            address: outputTokenAddress!,
+            isSwapRequired: true,
+            amount: proportion,
+            symbol: outputWithToken.symbol,
+            decimals: outputWithToken.decimals,
+            voucherToken: this.tokenManager.createMultichainTokenFromAsset({
+              ...input,
+              address: outputTokenAddress!,
+              amount: proportion,
+            }),
+          };
+        });
+
+        return {
+          updatedInputs,
+          swapResult,
+        };
+      });
+
+      // run all swaps
+      const results = await Promise.all(swapPromises);
+
+      // join results
+      for (const { updatedInputs, swapResult } of results) {
+        updatedInputsFinal.push(...updatedInputs);
+        if (swapResult) swapResults.push(swapResult);
+      }
 
       // Recalculate output based on updated inputs
-      const updatedOutput = this.recalculateOutputAsset(updatedInputs, outputWithToken);
+      const updatedOutput = this.recalculateOutputAsset(updatedInputsFinal, outputWithToken);
 
       // Store graph data with original inputs and recalculated output
-      this.graphData = {
-        inputs,
-        output: updatedOutput,
-      };
+      this.graphData = { inputs, output: updatedOutput };
 
-      return {
-        swapResults,
-        updatedInputs,
-        updatedOutput,
-      };
-    } catch (error) {
-      throw error;
-    }
-  }
-
-  // Preparation of swap context
-  private async processSwapForInput(input: ExecutionInput, output: ExecutionOutput, swapResults: SwapResult[], isExecuting?: boolean): Promise<ExecutionInput> {
-    // Skip swap if not required
-    if (!this.needsSwap(input.multichainToken!, output.multichainToken!, input.chainId)) {
-      return input;
-    }
-
-    const swapRequest: SwapRequest = {
-      fromToken: input.multichainToken!,
-      toToken: output.multichainToken!,
-      toTokenDecimals: output.decimals,
-      fromChainId: input.chainId,
-      toChainId: input.chainId,
-      amount: input.amount,
-    };
-
-    try {
-      const swapResult = await this.swapManager.performSwap(swapRequest, isExecuting);
-      swapResults.push(swapResult);
-
-      if (!swapResult.success) {
-        throw new Error(`Swap failed: ${swapResult.error}`);
-      }
-
-      const outputTokenAddress = output.multichainToken.addressOn(BigInt(input.chainId));
-      if (outputTokenAddress) {
-        // Return a new updated input (immutability preserved)
-        return {
-          ...input,
-          originAddress: input.address,
-          address: outputTokenAddress,
-          isSwapRequired: true,
-          amount: swapResult.outputAmount!,
-          symbol: output.symbol,
-          decimals: output.decimals,
-          voucherToken: this.tokenManager.createMultichainTokenFromAsset({
-            ...input,
-            address: outputTokenAddress,
-            amount: swapResult.outputAmount!,
-          }),
-        };
-      }
-
-      return input;
+      return { swapResults, updatedInputs: updatedInputsFinal, updatedOutput };
     } catch (error) {
       throw error;
     }
@@ -349,13 +355,16 @@ export class ConexaSDK {
     for (const swapResult of swapResults) {
       if (swapResult.success && swapResult.transactionData && swapResult.fromChainId) {
         // Find the input token for the swap
-        const inputToken = inputsWithTokens.find((input) => input.originAddress?.toLowerCase() === swapResult.fromTokenAddress?.toLowerCase())?.multichainToken;
+        const chainId = BigInt(swapResult.fromChainId);
+        const inputTokens = inputsWithTokens.filter(
+          (input) => swapResult.fromTokenAddresses?.includes(input.originAddress!.toLowerCase()) && input.chainId === swapResult.fromChainId,
+        );
 
-        if (!inputToken) {
+        if (inputTokens.length !== swapResult.fromTokenAddresses?.length) {
           if (callback) {
             const callbackData = {
-              status: 'failed',
-              type: 'swap',
+              status: ExecutionStatus.failed,
+              types: [ExecutionType.swap],
               error: `Swap failed: token not found, chainId: ${swapResult.fromChainId}`,
             };
             callback(callbackData, undefined, undefined, undefined);
@@ -363,8 +372,7 @@ export class ConexaSDK {
           throw new Error(`Swap failed: token not found, chainId: ${swapResult.fromChainId}`);
         }
 
-        const isNative = isNativeToken(swapResult.fromTokenAddress!);
-        const chainId = BigInt(swapResult.fromChainId);
+        const isNative = isNativeToken(inputTokens[0]?.originAddress!);
 
         // Create swap actions array
         const swapActions: Array<ApproveAction | OdosSwapAction> = [
@@ -373,18 +381,23 @@ export class ConexaSDK {
 
         // Add approve actions for non-native tokens
         if (!isNative) {
-          swapActions.unshift(
-            new ApproveAction({
-              token: inputToken,
-              spender: odosSwap.addressOn(chainId),
-              value: 0n,
-            }),
-            new ApproveAction({
-              token: inputToken,
-              spender: odosSwap.addressOn(chainId),
-              value: swapResult.inputAmount! + swapResult.inputAmount! / 100n,
-            }),
-          );
+          for (const inputToken of inputTokens) {
+            const chainId = BigInt(swapResult.fromChainId);
+            const token = inputToken.multichainToken!;
+
+            swapActions.unshift(
+              new ApproveAction({
+                token,
+                spender: odosSwap.addressOn(chainId),
+                value: 0n,
+              }),
+              new ApproveAction({
+                token,
+                spender: odosSwap.addressOn(chainId),
+                value: maxUint256,
+              }),
+            );
+          }
         }
 
         // Check if chainId already exists in the Map

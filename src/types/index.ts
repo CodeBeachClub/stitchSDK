@@ -155,6 +155,7 @@ export interface ExecutionGraphNode {
   id?: number;
   parentId?: number;
   chainId?: number;
+  chain?: string;
   address?: string;
   amount?: string | bigint;
   decimals?: number;
@@ -177,6 +178,7 @@ export interface ExecutionGraph {
   protocolAddress: string;
   tokenAddress: string;
   chainId: number;
+  chain: string;
   amount: bigint;
   id: number;
   symbol: string;

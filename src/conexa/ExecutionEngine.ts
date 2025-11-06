@@ -31,6 +31,7 @@ import {
 } from '../types';
 import { SupportedProtocols } from './enums/SupportedProtocols';
 import { TokenManager } from './tokens/TokenManager';
+import { CHAIN_NAMES } from './utils/ChainNames';
 
 export class ExecutionEngine {
   private isExecuting: boolean = false;
@@ -77,7 +78,7 @@ export class ExecutionEngine {
         const isNative = isNativeToken(outputAsset.multichainToken.addressOn(destChainId).toLowerCase());
 
         // --- Prepare swap batches ---
-        const swapBatches = this.getSwapBatches(builder, account, destChainId, outputAsset, isNative, swapActions!);
+        const swapBatches = this.getSwapBatches(builder, account, destChainId, outputAsset, isNative, isCrossChain, swapActions!);
         const hasSwapActions = swapBatches.length > 0;
 
         const batches: BatchBuilder[] = [...swapBatches];
@@ -164,7 +165,7 @@ export class ExecutionEngine {
         }
 
         this.logger.debug('Execution was successfully done');
-        if (callback) callback({ status: ExecutionStatus.done, types: [ExecutionType.process], chainId: destChainId }, ExecutionType.process);
+        if (callback) callback({ status: ExecutionStatus.done, types: [ExecutionType.process], chainId: destChainId }, ExecutionType.process, batches.length);
       } catch (error) {
         if (callback) {
           callback(
@@ -190,6 +191,7 @@ export class ExecutionEngine {
     destChainId: bigint,
     outputAsset: ExecutionOutput,
     isNative: boolean,
+    isCrossChain: boolean,
     swapActions: Map<bigint, ChainActions>,
   ): BatchBuilder[] {
     this.logger.debug('Adding swap operations...', { swapActionsCount: swapActions.size });
@@ -206,7 +208,7 @@ export class ExecutionEngine {
           actionsCount: items.actions.flatMap((group) => group.actions).length,
         });
 
-        return this.prepareSwapBatch(builder, fromChainId, destChainId, items, isNative, account, outputAsset.multichainToken);
+        return this.prepareSwapBatch(builder, fromChainId, destChainId, items, isNative, isCrossChain, account, outputAsset.multichainToken);
       });
   }
 
@@ -314,7 +316,12 @@ export class ExecutionEngine {
         destinationChainId: destChainId,
       });
 
-      this.logger.debug('Added vouchers', { tokens, chainId: destChainId });
+      const summary = tokens
+        .map((t) => t.token.addressOn(destChainId))
+        .filter(Boolean)
+        .join(', ');
+
+      this.logger.debug(`Added vouchers on chain ${destChainId}: [${summary}]`);
       if (isNew) result.push(batch);
     }
 
@@ -465,11 +472,13 @@ export class ExecutionEngine {
     destChainId: bigint,
     items: ChainActions,
     isNative: boolean,
+    isCrossChain: boolean,
     account: BaseMultichainSmartAccount,
     targetToken: MultichainToken,
   ): BatchBuilder {
     // Create a single batch for the chainId
     const batch = builder.createBatch(fromChainId);
+    const isDestBatch = fromChainId === destChainId && !isCrossChain;
 
     // Process each action group
     for (const { actions } of items.actions) {
@@ -487,7 +496,7 @@ export class ExecutionEngine {
       }
     }
 
-    if (!isNative && fromChainId !== destChainId) {
+    if (!isNative && (fromChainId !== destChainId || (fromChainId === destChainId && !isCrossChain))) {
       batch.addAction(
         new SetVarAction({
           setVar: `bal${fromChainId}`,
@@ -654,9 +663,12 @@ export class ExecutionEngine {
     const result = {
       types: steps,
       status: state as ExecutionStatus,
+      chain: action?.chainId ? CHAIN_NAMES[Number(action.chainId)] : `chain ${action.chainId}`,
       nodes: executionNodes?.map((node) => ({
         id: node.id,
         parentId: node.parentId,
+        chain: node.chain,
+        token: node.type === NodeType.output ? node.tokenAddress : node.address,
       })),
       error: state === ExecutionStatus.failed ? revertReason || 'unknown reason' : undefined,
     };

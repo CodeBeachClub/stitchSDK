@@ -1,3 +1,4 @@
+import { CHAIN_NAMES } from 'conexa/utils/ChainNames';
 import { InputAsset, OutputAsset, ExecutionGraph, ExecutionGraphNode, NodeType } from '../../types';
 
 export class ExecutionGraphBuilder {
@@ -18,6 +19,7 @@ export class ExecutionGraphBuilder {
       protocolAddress: output.protocolAddress || '',
       tokenAddress: output.tokenAddress || '',
       chainId: output.chainId,
+      chain: CHAIN_NAMES[output.chainId] ?? `chain ${output.chainId}`,
       amount: outputAmount,
       symbol: output.symbol,
       decimals: output.decimals,
@@ -57,6 +59,7 @@ export class ExecutionGraphBuilder {
           id: nextId,
           parentId: bridgeId, // All inputs connect to bridge
           chainId: input.chainId,
+          chain: CHAIN_NAMES[input.chainId] ?? `chain ${input.chainId}`,
           address: input.address || '',
           amount: input.amount,
           decimals: input.decimals,

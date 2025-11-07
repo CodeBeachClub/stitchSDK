@@ -2,10 +2,10 @@
 # yarn lockfile v1
 
 
-"@account-abstraction/contracts@^0.8.0":
-  version "0.8.0"
-  resolved "https://registry.yarnpkg.com/@account-abstraction/contracts/-/contracts-0.8.0.tgz#7633687d95a331fa6ba0aa788e9384308b00539c"
-  integrity sha512-8krPx/gpnoT+5xAroagVCbeA7FbUigMZWXFKKPm+oghyr29Dksssdx5sI7xGv9212i4JPaDDUGFk58dpuwVgHA==
+"@account-abstraction/contracts@0.9.0-rc.1":
+  version "0.9.0-rc.1"
+  resolved "https://registry.yarnpkg.com/@account-abstraction/contracts/-/contracts-0.9.0-rc.1.tgz#4f0405050b12e819ab881f2010357beb75fc68a6"
+  integrity sha512-NEii5cuCEJaQ0ZUPAh6JtP/yuozLX4k9BJVu7ytX0QAjc4cT038H0fN0lAO129ou/Uwabj5xY9X+z06ChM3p7A==
   dependencies:
     "@openzeppelin/contracts" "^5.1.0"
     "@uniswap/v3-periphery" "^1.4.3"
@@ -807,13 +807,13 @@ chai@^5.2.0:
     loupe "^3.1.0"
     pathval "^2.0.0"
 
-"chain-abstraction@https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251023.195005.tar.gz":
-  version "1.0.0-20251023.195005"
-  resolved "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251023.195005.tar.gz#356e9df0d6e8a033169e13adfaa2bf9a3aefe3a6"
+"chain-abstraction@https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251106.105758.tar.gz":
+  version "1.0.0-20251106.105758"
+  resolved "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251106.105758.tar.gz#81c43de33567ccb34c05eae2654446de6f080100"
   dependencies:
-    "@account-abstraction/contracts" "^0.8.0"
-    permissionless "^0.2.57"
-    viem "^2.38.3"
+    "@account-abstraction/contracts" "0.9.0-rc.1"
+    permissionless "^0.2.53"
+    viem "^2.38.5"
 
 chalk@^4.0.0:
   version "4.1.2"
@@ -1414,7 +1414,7 @@ pathval@^2.0.0:
   resolved "https://registry.yarnpkg.com/pathval/-/pathval-2.0.1.tgz#8855c5a2899af072d6ac05d11e46045ad0dc605d"
   integrity sha512-//nshmD55c46FuFw26xV/xFAaB5HF9Xdap7HJBBnrKdAd6/GxDBaNA1870O79+9ueg61cZLSVc+OaFlfmObYVQ==
 
-permissionless@^0.2.57:
+permissionless@^0.2.53:
   version "0.2.57"
   resolved "https://registry.yarnpkg.com/permissionless/-/permissionless-0.2.57.tgz#52d9698e6b122483d5fb0ba5faef5cf40a167f1a"
   integrity sha512-QrzAoQGYPV/NJ2x5Sj18h7qed6f+kCyQAojrncN091UPiGqHjFNjgdsgreiv8pxlQgF4UcpuJUvsHLpOEBd6cQ==
@@ -1696,10 +1696,10 @@ v8-compile-cache-lib@^3.0.1:
   resolved "https://registry.yarnpkg.com/v8-compile-cache-lib/-/v8-compile-cache-lib-3.0.1.tgz#6336e8d71965cb3d35a1bbb7868445a7c05264bf"
   integrity sha512-wa7YjyUGfNZngI/vtK0UHAN+lgDCxBPCylVXGp0zu59Fz5aiGtNXaq3DhIov063MorB+VfufLh3JlF2KdTK3xg==
 
-viem@^2.38.3:
-  version "2.38.5"
-  resolved "https://registry.yarnpkg.com/viem/-/viem-2.38.5.tgz#30ea97c024f720794c7838d92ab0ca0dc001f271"
-  integrity sha512-EU2olUnWd5kBK1t3BicwaamPHGUANRYetoDLSVzDy7XQ8o8UswItnkQbufe3xTcdRCtb2JYMwjlgHZZ7fUoLdA==
+viem@^2.38.5:
+  version "2.38.6"
+  resolved "https://registry.yarnpkg.com/viem/-/viem-2.38.6.tgz#ab315bef8f872bce86f0f145e9b008b5e94f1904"
+  integrity sha512-aqO6P52LPXRjdnP6rl5Buab65sYa4cZ6Cpn+k4OLOzVJhGIK8onTVoKMFMT04YjDfyDICa/DZyV9HmvLDgcjkw==
   dependencies:
     "@noble/curves" "1.9.1"
     "@noble/hashes" "1.8.0"

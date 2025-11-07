@@ -123,6 +123,7 @@ describe('DeFi Supply Actions', () => {
       ],
       preferredProviders: [],
       expireTimeSeconds: 3600,
+      execTimeoutSeconds: 100,
     };
 
     const accounts = await Promise.all([

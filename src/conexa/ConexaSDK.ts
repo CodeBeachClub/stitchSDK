@@ -110,7 +110,9 @@ export class ConexaSDK {
   private async initialize(owner: LocalAccount): Promise<void> {
     // Create account
     try {
-      const chainAccounts = await Promise.all(Object.values(this.deployments).map((deployment) => deployment.getSimpleSmartAccount(owner)));
+      const chainAccounts = await Promise.all(
+        Object.values(this.deployments).map((deployment) => deployment.getSimpleSmartAccount(owner, deployment.entryPoint)),
+      );
       this.account = new MultiChainSmartAccount(owner, chainAccounts);
 
       this.crossChainSdk = new CrossChainSdk(this.account, this.crossChainConfig);

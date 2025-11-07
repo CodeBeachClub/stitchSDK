@@ -31,7 +31,7 @@ import {
 } from '../types';
 import { SupportedProtocols } from './enums/SupportedProtocols';
 import { TokenManager } from './tokens/TokenManager';
-import { CHAIN_NAMES } from './utils/ChainNames';
+import { CHAIN_NAMES } from './utils/constants/chain-names';
 
 export class ExecutionEngine {
   private isExecuting: boolean = false;
@@ -165,7 +165,17 @@ export class ExecutionEngine {
         }
 
         this.logger.debug('Execution was successfully done');
-        if (callback) callback({ status: ExecutionStatus.done, types: [ExecutionType.process], chainId: destChainId }, ExecutionType.process, batches.length);
+        if (callback)
+          callback(
+            {
+              status: ExecutionStatus.done,
+              types: [ExecutionType.process],
+              chainId: destChainId,
+              chain: CHAIN_NAMES[Number(destChainId)] ?? `chain ${destChainId}`,
+            },
+            ExecutionType.process,
+            batches.length,
+          );
       } catch (error) {
         if (callback) {
           callback(

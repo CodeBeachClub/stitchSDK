@@ -33,12 +33,15 @@ export class ChainDeployment {
     }) as any;
   }
 
-  async getSimpleSmartAccount(owner: LocalAccount): Promise<SmartAccount> {
+  async getSimpleSmartAccount(owner: LocalAccount, entryPointAddress: Address): Promise<SmartAccount> {
     return await toSimpleSmartAccount({
       owner,
       client: this.getPublicClient(),
-      entryPoint: ENTRY_POINT_CONFIG,
       factoryAddress: this.accountFactory,
+      entryPoint: {
+        ...ENTRY_POINT_CONFIG,
+        address: entryPointAddress,
+      },
     });
   }
 }

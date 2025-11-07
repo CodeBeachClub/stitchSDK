@@ -11,6 +11,3 @@ export { AssetKeyGenerator } from './utils/AssetKeyGenerator';
 
 // Commons
 export { Logger } from './common/logger';
-
-// Tokens
-// export { default as tokens } from './tokens/tokens.json' assert { type: 'json' };

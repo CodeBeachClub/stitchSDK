@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, existsSync } from 'fs';
-import { dirname, join } from 'path';
+import { join } from 'path';
 
 // Main bundle - exports all SDK components
 await build({

@@ -193,6 +193,7 @@ describe('DeFi Supply Actions', () => {
       ],
       preferredProviders: [],
       expireTimeSeconds: 3600,
+      execTimeoutSeconds: 100,
     };
 
     const accounts = await Promise.all([
@@ -236,7 +237,7 @@ describe('DeFi Supply Actions', () => {
 
     for (const token of [MATIC, WETH, WST_ETH, DAI]) {
       for (const chainId of [ETH, ARB, BASE, OPT]) {
-        const tokenAddress = token.addressOn(chainId);
+        const tokenAddress = token.deployments.get(chainId);
         if (!tokenAddress) continue;
 
         const client = multichain.on(chainId);

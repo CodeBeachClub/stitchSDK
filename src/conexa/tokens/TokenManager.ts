@@ -181,7 +181,7 @@ export class TokenManager {
 
     for (const token of ethTokens) {
       for (const chainId of [ETH, ARB, BASE, OPT]) {
-        const tokenAddress = token.addressOn(chainId);
+        const tokenAddress = token.deployments.get(chainId);
         if (!tokenAddress) continue;
 
         const client = this.multichainClient.on(chainId);

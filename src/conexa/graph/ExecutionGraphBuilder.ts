@@ -1,5 +1,5 @@
-import { CHAIN_NAMES } from 'conexa/utils/ChainNames';
 import { InputAsset, OutputAsset, ExecutionGraph, ExecutionGraphNode, NodeType } from '../../types';
+import { CHAIN_NAMES } from '../utils/constants/chain-names';
 
 export class ExecutionGraphBuilder {
   constructor() {}

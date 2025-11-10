@@ -6,6 +6,7 @@ import {
   CrossChainConfig,
   CrossChainSdk,
   debugSetTokenAmount,
+  ExecCallbackData,
   MultichainClient,
   MultiChainSmartAccount,
   MultichainToken,
@@ -40,9 +41,9 @@ const paymasterOpt: Address = getDeployment(deploymentFile, optimism.id).paymast
 const accountFactoryAddress: Address = getDeployment(deploymentFile, arbitrum.id).accountFactory;
 
 // Local bundler RPCs
-const urlEth = 'http://localhost:3000';
-const urlArb = 'http://localhost:3001';
-const urlOpt = 'http://localhost:3003';
+const urlEth = `${getDeployment(deploymentFile, mainnet.id).bundlerUrl}/rpc`;
+const urlArb = `${getDeployment(deploymentFile, arbitrum.id).bundlerUrl}/rpc`;
+const urlOpt = `${getDeployment(deploymentFile, optimism.id).bundlerUrl}/rpc`;
 
 const USDC_ADDRESSES = [
   { chainId: BigInt(mainnet.id), address: asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48') },
@@ -235,11 +236,11 @@ describe('DeFi Supply Actions', () => {
       const exec = await builder.buildAndSign();
       await new Promise<void>((resolve, reject) => {
         exec
-          .execute(async (type, action, index, revertReason) => {
-            console.log(type, { ...action, userOp: undefined }, action.userOp?.sender, index, revertReason);
+          .execute(async ({ type, index, txHash, revertReason }: ExecCallbackData) => {
+            console.log(type, { txHash, userOp: undefined }, index, revertReason);
 
             if (type === CallbackType.Failed) {
-              const msg = `UserOp failed at index ${index} (chain ${action.chainId}): ${revertReason || 'Unknown'}`;
+              const msg = `UserOp failed at index ${index} : ${revertReason || 'Unknown'}`;
               console.error(msg);
               reject(new Error(msg));
             }
@@ -307,11 +308,11 @@ describe('DeFi Supply Actions', () => {
       const exec = await builder.buildAndSign();
       await new Promise<void>((resolve, reject) => {
         exec
-          .execute(async (type, action, index, revertReason) => {
-            console.log(type, { ...action, userOp: undefined }, action.userOp?.sender, index, revertReason);
+          .execute(async ({ type, index, txHash, revertReason }: ExecCallbackData) => {
+            console.log(type, { txHash, userOp: undefined }, index, revertReason);
 
             if (type === CallbackType.Failed) {
-              const msg = `UserOp failed at index ${index} (chain ${action.chainId}): ${revertReason || 'Unknown'}`;
+              const msg = `UserOp failed at index ${index} : ${revertReason || 'Unknown'}`;
               console.error(msg);
               reject(new Error(msg));
             }

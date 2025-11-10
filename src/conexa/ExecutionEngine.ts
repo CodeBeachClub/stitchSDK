@@ -1,4 +1,4 @@
-import { Address, maxUint256 } from 'viem';
+import { Address, Hex, maxUint256 } from 'viem';
 import {
   CrossChainSdk,
   ApproveAction,
@@ -8,6 +8,7 @@ import {
   SetVarAction,
   BaseMultichainSmartAccount,
   runtimeVar,
+  ExecCallbackData,
 } from 'chain-abstraction';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 import { OdosSwapAction } from '../protocols';
@@ -136,20 +137,26 @@ export class ExecutionEngine {
         // --- Execute operation ---
         const exec = await builder.buildAndSign();
 
+        let resultTxHash;
         const executionErrors: Error[] = [];
 
         await new Promise<void>((resolve, reject) => {
           exec
-            .execute((type, action, index, revertReason) => {
+            .execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
               const log = executionlogs.get(index);
               const steps = log?.actions ?? [];
               const nodes = log?.nodes ?? [];
+              const chainId = batches[index]?.chainId;
+
+              if (index === batches.length - 1) {
+                resultTxHash = txHash;
+              }
 
               try {
-                this.handleExecutionResult(type, action, index, revertReason, steps, nodes, callback);
+                this.handleExecutionResult(type, chainId, index, txHash, revertReason, steps, nodes, callback);
               } catch (error) {
                 executionErrors.push(error instanceof Error ? error : new Error(String(error)));
-                const errorMessage = `Execution failed with ${executionErrors.length} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
+                const errorMessage = `Execution failed with index ${index} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
                 this.logger.error(errorMessage);
                 throw new Error(errorMessage);
               }
@@ -173,8 +180,8 @@ export class ExecutionEngine {
               chainId: destChainId,
               chain: CHAIN_NAMES[Number(destChainId)] ?? `chain ${destChainId}`,
             },
-            ExecutionType.process,
             batches.length,
+            resultTxHash,
           );
       } catch (error) {
         if (callback) {
@@ -663,8 +670,9 @@ export class ExecutionEngine {
 
   private handleExecutionResult(
     state: string,
-    action: any,
+    chainId: bigint,
     index: number,
+    txHash: Hex | undefined,
     revertReason: string | undefined,
     steps: ExecutionType[],
     executionNodes: ExecutionGraphNode[] | undefined,
@@ -673,7 +681,7 @@ export class ExecutionEngine {
     const result = {
       types: steps,
       status: state as ExecutionStatus,
-      chain: action?.chainId ? CHAIN_NAMES[Number(action.chainId)] : `chain ${action.chainId}`,
+      chain: chainId ? CHAIN_NAMES[Number(chainId)] : `chain ${chainId}`,
       nodes: executionNodes?.map((node) => ({
         id: node.id,
         parentId: node.parentId,
@@ -684,7 +692,7 @@ export class ExecutionEngine {
     };
 
     if (callback) {
-      callback(result, action, index, revertReason);
+      callback(result, index, txHash, revertReason);
     }
 
     if (state === ExecutionStatus.failed) {

@@ -5,6 +5,7 @@ import {
   CrossChainConfig,
   CrossChainSdk,
   debugSetTokenAmount,
+  ExecCallbackData,
   MultichainClient,
   MultiChainSmartAccount,
   MultichainToken,
@@ -68,10 +69,10 @@ const paymasterOpt: Address = getDeployment(deploymentFile, optimism.id).paymast
 const accountFactoryAddress: Address = getDeployment(deploymentFile, arbitrum.id).accountFactory;
 
 // Local bundler RPCs
-const urlEth = 'http://localhost:3000';
-const urlArb = 'http://localhost:3001';
-const urlBase = 'http://localhost:3002';
-const urlOpt = 'http://localhost:3003';
+const urlEth = `${getDeployment(deploymentFile, mainnet.id).bundlerUrl}/rpc`;
+const urlArb = `${getDeployment(deploymentFile, arbitrum.id).bundlerUrl}/rpc`;
+const urlBase = `${getDeployment(deploymentFile, base.id).bundlerUrl}/rpc`;
+const urlOpt = `${getDeployment(deploymentFile, optimism.id).bundlerUrl}/rpc`;
 
 const USDC_ADDRESSES = [
   { chainId: BigInt(mainnet.id), address: asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48') },
@@ -317,8 +318,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new AaveSupplyAction(aavePool, USDC, supplyAmount, onBehalf, 0));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientBase.getLogs({
@@ -363,8 +364,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new MorphoSupplyAction(usdcVaultBaseContract, supplyAmount, onBehalf));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientBase.getLogs({
@@ -406,8 +407,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new MorphoSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -436,8 +437,8 @@ describe('DeFi Supply Actions', () => {
       builder.createBatch(ETH).addAction(new LidoSupplyAction(lido, supplyAmount));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -475,8 +476,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new EigenSupplyAction(eigen, strategyAddress, USDC, supplyAmount));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -519,8 +520,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new BeefySupplyAction(usdcVaultEthContract, supplyAmount));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -559,8 +560,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new BeefySupplyAction(usdcVaultEthContract, supplyAmount));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -601,8 +602,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new YearnSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -643,8 +644,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new YearnSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -686,8 +687,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new PendleSupplyAction(pendle, ethMarketAddress, WST_ETH, supplyAmount, onBehalf, 0n));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -733,8 +734,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new PendleSupplyAction(pendle, ethMarketAddress, WST_ETH, supplyAmount, onBehalf, 0n));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -779,8 +780,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new TenderizeSupplyAction(marketEthContract, supplyAmount, onBehalf));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -826,8 +827,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new OriginEtherSupplyAction(oethVaultEthContract, WETH, supplyAmount, minSuplyAmount));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -868,8 +869,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new OriginEtherSupplyAction(ousdVaultEthContract, USDC, supplyAmount, minSuplyAmount));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -913,8 +914,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new LimitlessSupplyAction(baseMarketContract, supplyAmount, yesOutcomeIndex, 0n));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientBase.getLogs({
@@ -968,8 +969,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new OdosSwapAction(odosSwap, data, 0n));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -1011,8 +1012,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new EigenSupplyAction(eigen, strategyAddress, USDC, supplyAmount));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -1069,8 +1070,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new MorphoSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({
@@ -1100,8 +1101,8 @@ describe('DeFi Supply Actions', () => {
       builder.createBatch(ETH).addAction(new WrapAction(weth, depositAmount));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const afterBalance = await WETH.balanceOf(ETH, onBehalf);
@@ -1120,8 +1121,8 @@ describe('DeFi Supply Actions', () => {
       builder.createBatch(ETH).addAction(new UnwrapAction(weth, depositAmount));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const afterBalance = await clientEth.getBalance({ address: onBehalf });
@@ -1148,8 +1149,8 @@ describe('DeFi Supply Actions', () => {
       builder.createBatch(ETH).useAllVouchers().addAction(new UnwrapAction(weth, depositAmount)).addAction(new LidoSupplyAction(lido, depositAmount));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(type, { ...action, userOp: undefined }, action.userOp.sender, index, revertReason);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const afterBalance = await WETH.balanceOf(ETH, onBehalf);
@@ -1301,8 +1302,8 @@ describe('DeFi Supply Actions', () => {
         .addAction(new MorphoSupplyAction(usdcVaultEthContract, runtimeVar(`bal${ETH}`), onBehalf));
 
       const exec = await builder.buildAndSign();
-      await exec.execute((type, action, index, revertReason) => {
-        console.log(`index: ${index}; state: ${type}, error: ${revertReason}`);
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
       });
 
       const logs = await clientEth.getLogs({

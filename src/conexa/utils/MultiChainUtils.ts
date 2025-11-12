@@ -8,21 +8,25 @@ export function createCrossChainConfig(deployments: Record<ChainIds, ChainDeploy
       chainId: BigInt(ChainIds.ETH),
       publicClient: deployments[ChainIds.ETH].getPublicClient(),
       paymasterAddress: deployments[ChainIds.ETH].paymaster,
+      bundlerUrl: deployments[ChainIds.ETH].bundlerUrl,
     },
     {
       chainId: BigInt(ChainIds.ARB),
       publicClient: deployments[ChainIds.ARB].getPublicClient(),
       paymasterAddress: deployments[ChainIds.ARB].paymaster,
+      bundlerUrl: deployments[ChainIds.ARB].bundlerUrl,
     },
     {
       chainId: BigInt(ChainIds.BASE),
       publicClient: deployments[ChainIds.BASE].getPublicClient(),
       paymasterAddress: deployments[ChainIds.BASE].paymaster,
+      bundlerUrl: deployments[ChainIds.BASE].bundlerUrl,
     },
     {
       chainId: BigInt(ChainIds.OPTIMISM),
       publicClient: deployments[ChainIds.OPTIMISM].getPublicClient(),
       paymasterAddress: deployments[ChainIds.OPTIMISM].paymaster,
+      bundlerUrl: deployments[ChainIds.OPTIMISM].bundlerUrl,
     },
   ];
 

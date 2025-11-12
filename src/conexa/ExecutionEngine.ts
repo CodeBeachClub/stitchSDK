@@ -68,6 +68,7 @@ export class ExecutionEngine {
     }
 
     const executionlogs = new Map<number, ExecutionLog>();
+    const destChain = CHAIN_NAMES[Number(destChainId)] ?? `chain ${destChainId}`;
 
     return this.withExecutionLock(async () => {
       try {
@@ -177,23 +178,26 @@ export class ExecutionEngine {
             {
               status: ExecutionStatus.done,
               types: [ExecutionType.process],
+              chain: destChain,
               chainId: destChainId,
-              chain: CHAIN_NAMES[Number(destChainId)] ?? `chain ${destChainId}`,
             },
             batches.length,
             resultTxHash,
           );
       } catch (error) {
+        const revertReason = error instanceof Error ? error.message : 'Unknown error';
         if (callback) {
           callback(
             {
               status: ExecutionStatus.failed,
+              chain: destChain,
               chainId: destChainId,
-              error: error instanceof Error ? error.message : 'Unknown error',
+              error: revertReason,
+              types: [ExecutionType.process],
             },
+            0,
             undefined,
-            undefined,
-            undefined,
+            revertReason,
           );
         }
         throw error;
@@ -495,7 +499,6 @@ export class ExecutionEngine {
   ): BatchBuilder {
     // Create a single batch for the chainId
     const batch = builder.createBatch(fromChainId);
-    const isDestBatch = fromChainId === destChainId && !isCrossChain;
 
     // Process each action group
     for (const { actions } of items.actions) {
@@ -642,6 +645,7 @@ export class ExecutionEngine {
     existing.nodes.push(...nodes.filter((n) => n.type === NodeType.output));
   }
 
+  // Sort swap actions by chainId
   private sortSwapActionsByDestChainId(swapActions: Map<bigint, ChainActions>, destChainId: bigint): Map<bigint, ChainActions> {
     const sortedEntries = Array.from(swapActions.entries()).sort(([aId], [bId]) => {
       const aIsTarget = aId === destChainId;
@@ -655,6 +659,7 @@ export class ExecutionEngine {
     return new Map(sortedEntries);
   }
 
+  // Sort assets by chainId
   private sortAssetsByDestChainId(assetsByChain: Map<number, ExecutionInput[]>, destChainId: bigint): Map<number, ExecutionInput[]> {
     const sortedEntries = Array.from(assetsByChain.entries()).sort(([aId], [bId]) => {
       const aIsTarget = BigInt(aId) === destChainId;

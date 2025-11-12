@@ -22,14 +22,14 @@ export class ChainDeployment {
     const localChain = defineChain({
       ...this.chain,
       rpcUrls: {
-        public: { http: [this.bundlerUrl] },
-        default: { http: [this.bundlerUrl] },
+        public: { http: [this.nodeUrl] },
+        default: { http: [this.nodeUrl] },
       },
     });
 
     return createPublicClient({
       chain: localChain,
-      transport: http(this.bundlerUrl),
+      transport: http(this.nodeUrl),
     }) as any;
   }
 

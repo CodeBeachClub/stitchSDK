@@ -807,9 +807,9 @@ chai@^5.2.0:
     loupe "^3.1.0"
     pathval "^2.0.0"
 
-"chain-abstraction@https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251109.133802.tar.gz":
-  version "1.0.0-20251109.133802"
-  resolved "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251109.133802.tar.gz#b505fdde80365e6ab0346676135174919245189e"
+"chain-abstraction@https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251111.220116.tar.gz":
+  version "1.0.0-20251111.220116"
+  resolved "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251111.220116.tar.gz#a62645dc3ba7689a732607238d5766148b63474b"
   dependencies:
     "@account-abstraction/contracts" "0.9.0-rc.1"
     permissionless "^0.2.53"

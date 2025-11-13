@@ -17,7 +17,7 @@ import { getDeployment } from 'chain-abstraction/dist/src/deployments/Deployment
 import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testnet';
 
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { entryPoint08Abi, entryPoint08Address, EntryPointVersion } from 'viem/account-abstraction';
+import { entryPoint08Abi, EntryPointVersion } from 'viem/account-abstraction';
 import { toSimpleSmartAccount } from 'permissionless/accounts';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
@@ -34,6 +34,8 @@ import {
   MultichainOriginEther,
   MultichainPendle,
   MultichainTenderize,
+  MultichainUniswapFactory,
+  MultichainUniswapRouter,
   MultichainWeth,
   MultichainYearn,
   AaveSupplyAction,
@@ -49,6 +51,7 @@ import {
   OdosSwapAction,
   WrapAction,
   UnwrapAction,
+  UniswapAddLiquidityAction,
   OutcomeIndex,
 } from '../../src';
 
@@ -68,11 +71,18 @@ const paymasterBase: Address = getDeployment(deploymentFile, base.id).paymaster;
 const paymasterOpt: Address = getDeployment(deploymentFile, optimism.id).paymaster;
 const accountFactoryAddress: Address = getDeployment(deploymentFile, arbitrum.id).accountFactory;
 
-// Local bundler RPCs
-const urlEth = `${getDeployment(deploymentFile, mainnet.id).bundlerUrl}/rpc`;
-const urlArb = `${getDeployment(deploymentFile, arbitrum.id).bundlerUrl}/rpc`;
-const urlBase = `${getDeployment(deploymentFile, base.id).bundlerUrl}/rpc`;
-const urlOpt = `${getDeployment(deploymentFile, optimism.id).bundlerUrl}/rpc`;
+// Local RPCs & Bundlers
+const urlEth = getDeployment(deploymentFile, mainnet.id).nodeUrl;
+const urlArb = getDeployment(deploymentFile, arbitrum.id).nodeUrl;
+const urlBase = getDeployment(deploymentFile, base.id).nodeUrl;
+const urlOpt = getDeployment(deploymentFile, optimism.id).nodeUrl;
+
+const bundlerUrlEth = getDeployment(deploymentFile, mainnet.id).bundlerUrl;
+const bundlerUrlArb = getDeployment(deploymentFile, arbitrum.id).bundlerUrl;
+const bundlerUrlBase = getDeployment(deploymentFile, base.id).bundlerUrl;
+const bundlerUrlOpt = getDeployment(deploymentFile, optimism.id).bundlerUrl;
+
+const entryPointAddress = getDeployment(deploymentFile, optimism.id).entryPoint;
 
 const USDC_ADDRESSES = [
   { chainId: BigInt(mainnet.id), address: asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48') },
@@ -113,7 +123,7 @@ const MATIC_ADDRESSES = [{ chainId: BigInt(mainnet.id), address: asAddr('0x7D1Af
 
 const entryPoint = {
   version: '0.8' as EntryPointVersion,
-  address: entryPoint08Address as Address,
+  address: entryPointAddress as Address,
   abi: entryPoint08Abi,
 };
 
@@ -140,6 +150,8 @@ describe('DeFi Supply Actions', () => {
   let pendle: MultichainPendle;
   let odosSwap: MultichainOdos;
   let weth: MultichainWeth;
+  let uniswapFactory: MultichainUniswapFactory;
+  let uniswapRouter: MultichainUniswapRouter;
 
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
@@ -182,15 +194,17 @@ describe('DeFi Supply Actions', () => {
     pendle = new MultichainPendle(multichain);
     odosSwap = new MultichainOdos(multichain);
     weth = new MultichainWeth(multichain);
+    uniswapFactory = new MultichainUniswapFactory(multichain);
+    uniswapRouter = new MultichainUniswapRouter(multichain);
 
     const providerEOA: Address = asAddr('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266');
 
     const config: CrossChainConfig = {
       chains: [
-        { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth },
-        { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb },
-        { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase },
-        { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt },
+        { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth, bundlerUrl: bundlerUrlEth },
+        { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb, bundlerUrl: bundlerUrlArb },
+        { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase, bundlerUrl: bundlerUrlBase },
+        { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt, bundlerUrl: bundlerUrlOpt },
       ],
       preferredProviders: [],
       expireTimeSeconds: 3600,
@@ -1318,6 +1332,123 @@ describe('DeFi Supply Actions', () => {
       expect(owner).to.be.equal(onBehalf);
       expect(shares).to.be.gt(0);
       expect(assets).to.be.toBeGreaterThanOrEqual(supplyAmount);
+    });
+  });
+
+  describe('V2UniswapAddLiquidityAction', () => {
+    it('addLiquidity', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(BASE);
+
+      const amountADesired = 200000n;
+      const amountBDesired = 100000n;
+      const deadline = BigInt(Math.floor(Date.now() / 1000) + 60 * 5); // 5 minutes
+
+      const [balanceUsdcBefore, balanceUsdtBefore] = await Promise.all([USDC.balanceOf(BASE, onBehalf), USDT.balanceOf(BASE, onBehalf)]);
+
+      builder
+        .createBatch(BASE)
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: uniswapRouter.addressOn(BASE),
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: uniswapRouter.addressOn(BASE),
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new UniswapAddLiquidityAction(
+            uniswapRouter,
+            uniswapFactory,
+            onBehalf,
+            USDC.addressOn(BASE),
+            USDT.addressOn(BASE),
+            amountADesired,
+            amountBDesired,
+            0n,
+            0n,
+            deadline,
+          ),
+        );
+
+      const exec = await builder.buildAndSign();
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
+      });
+
+      const [balanceUsdcAfter, balanceUsdtAfter] = await Promise.all([USDC.balanceOf(BASE, onBehalf), USDT.balanceOf(BASE, onBehalf)]);
+
+      expect(Number(formatUnits(balanceUsdcBefore, 18))).to.be.gt(Number(formatUnits(balanceUsdcAfter, 18)));
+      expect(Number(formatUnits(balanceUsdtBefore, 18))).to.be.gt(Number(formatUnits(balanceUsdtAfter, 18)));
+    });
+
+    it('cross-chain + addLiquidity', async () => {
+      const builder = sdk.createBuilder();
+      const onBehalf = sdk.account.addressOn(ETH);
+
+      const amountADesired = 400000n;
+      const amountBDesired = 300000n;
+      const deadline = BigInt(Math.floor(Date.now() / 1000) + 60 * 5); // 5 minutes
+
+      const [balanceUsdcBefore, balanceUsdtBefore] = await Promise.all([USDC.balanceOf(ARB, onBehalf), USDT.balanceOf(BASE, onBehalf)]);
+
+      builder.createBatch(ARB).addVoucherRequest({
+        tokens: [{ token: USDC, amount: amountADesired }],
+        destinationChainId: ETH,
+      });
+
+      builder.createBatch(BASE).addVoucherRequest({
+        tokens: [{ token: USDT, amount: amountBDesired }],
+        destinationChainId: ETH,
+      });
+
+      builder
+        .createBatch(ETH)
+        .useAllVouchers()
+        .addAction(
+          new ApproveAction({
+            token: USDC,
+            spender: uniswapRouter.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new ApproveAction({
+            token: USDT,
+            spender: uniswapRouter.addressOn(ETH),
+            value: maxUint256,
+          }),
+        )
+        .addAction(
+          new UniswapAddLiquidityAction(
+            uniswapRouter,
+            uniswapFactory,
+            onBehalf,
+            USDC.addressOn(ETH),
+            USDT.addressOn(ETH),
+            amountADesired,
+            amountBDesired,
+            0n,
+            0n,
+            deadline,
+          ),
+        );
+
+      const exec = await builder.buildAndSign();
+      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, index, revertReason);
+      });
+
+      const [balanceUsdcAfter, balanceUsdtAfter] = await Promise.all([USDC.balanceOf(ARB, onBehalf), USDT.balanceOf(BASE, onBehalf)]);
+
+      expect(Number(formatUnits(balanceUsdcBefore, 18))).to.be.gt(Number(formatUnits(balanceUsdcAfter, 18)));
+      expect(Number(formatUnits(balanceUsdtBefore, 18))).to.be.gt(Number(formatUnits(balanceUsdtAfter, 18)));
     });
   });
 });

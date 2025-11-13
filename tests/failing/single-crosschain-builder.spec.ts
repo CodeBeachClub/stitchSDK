@@ -20,7 +20,7 @@ import { getDeployment } from 'chain-abstraction/dist/src/deployments/Deployment
 import { fund } from 'chain-abstraction/dist/src/sdk/testnet';
 
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { entryPoint08Abi, entryPoint08Address, EntryPointVersion } from 'viem/account-abstraction';
+import { entryPoint08Abi, EntryPointVersion } from 'viem/account-abstraction';
 import { toSimpleSmartAccount } from 'permissionless/accounts';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
@@ -40,10 +40,16 @@ const paymasterArb: Address = getDeployment(deploymentFile, arbitrum.id).paymast
 const paymasterOpt: Address = getDeployment(deploymentFile, optimism.id).paymaster;
 const accountFactoryAddress: Address = getDeployment(deploymentFile, arbitrum.id).accountFactory;
 
-// Local bundler RPCs
-const urlEth = `${getDeployment(deploymentFile, mainnet.id).bundlerUrl}/rpc`;
-const urlArb = `${getDeployment(deploymentFile, arbitrum.id).bundlerUrl}/rpc`;
-const urlOpt = `${getDeployment(deploymentFile, optimism.id).bundlerUrl}/rpc`;
+// Local RPCs & Bundlers
+const urlEth = getDeployment(deploymentFile, mainnet.id).nodeUrl;
+const urlArb = getDeployment(deploymentFile, arbitrum.id).nodeUrl;
+const urlOpt = getDeployment(deploymentFile, optimism.id).nodeUrl;
+
+const bundlerUrlEth = getDeployment(deploymentFile, mainnet.id).bundlerUrl;
+const bundlerUrlArb = getDeployment(deploymentFile, arbitrum.id).bundlerUrl;
+const bundlerUrlOpt = getDeployment(deploymentFile, optimism.id).bundlerUrl;
+
+const entryPointAddress = getDeployment(deploymentFile, optimism.id).entryPoint;
 
 const USDC_ADDRESSES = [
   { chainId: BigInt(mainnet.id), address: asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48') },
@@ -68,7 +74,7 @@ const WST_ETH_ADDRESSES = [
 
 const entryPoint = {
   version: '0.8' as EntryPointVersion,
-  address: entryPoint08Address as Address,
+  address: entryPointAddress as Address,
   abi: entryPoint08Abi,
 };
 
@@ -118,9 +124,9 @@ describe('DeFi Supply Actions', () => {
 
     const config: CrossChainConfig = {
       chains: [
-        { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth },
-        { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb },
-        { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt },
+        { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth, bundlerUrl: bundlerUrlEth },
+        { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb, bundlerUrl: bundlerUrlArb },
+        { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt, bundlerUrl: bundlerUrlOpt },
       ],
       preferredProviders: [],
       expireTimeSeconds: 3600,

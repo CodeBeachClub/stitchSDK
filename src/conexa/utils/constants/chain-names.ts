@@ -1,5 +1,5 @@
 export const CHAIN_NAMES: Record<number, string> = {
-  1: 'Ethereum Mainnet',
+  1: 'Ethereum',
   10: 'Optimism',
   56: 'BNB Chain',
   137: 'Polygon',

@@ -445,7 +445,12 @@ export class ConexaSDK {
   }
 
   // Only for local testing
-  public async localMint(): Promise<void> {
-    await this.tokenManager.localMint(this.deployments);
+  public async userMint(): Promise<void> {
+    await this.tokenManager.userMint(this.deployments);
+  }
+
+  // Only for local testing
+  public async paymasterMint(): Promise<void> {
+    await this.tokenManager.paymasterMint(this.deployments);
   }
 }

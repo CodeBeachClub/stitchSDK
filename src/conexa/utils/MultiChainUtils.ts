@@ -34,7 +34,7 @@ export function createCrossChainConfig(deployments: Record<ChainIds, ChainDeploy
     chains,
     preferredProviders: [],
     expireTimeSeconds: 3600,
-    execTimeoutSeconds: 100,
+    execTimeoutSeconds: 1000,
   };
 
   const multichainClient = new MultichainClient(chains.map((c) => c.publicClient));

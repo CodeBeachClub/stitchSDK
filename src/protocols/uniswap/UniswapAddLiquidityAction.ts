@@ -1,10 +1,12 @@
 import { type Address } from 'viem';
-import { BaseAction, BatchBuilder, MultichainContract, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
+import { MultichainUniswapRouter } from './MultichainUniswapRouter';
+import { MultichainUniswapFactory } from './MultichainUniswapFactory';
 
 export class UniswapAddLiquidityAction implements BaseAction {
   constructor(
-    private readonly router: MultichainContract,
-    private readonly factory: MultichainContract,
+    private readonly router: MultichainUniswapRouter,
+    private readonly factory: MultichainUniswapFactory,
     private readonly receiver: Address,
     private readonly tokenA: Address,
     private readonly tokenB: Address,

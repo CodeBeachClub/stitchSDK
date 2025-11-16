@@ -14,8 +14,6 @@ import {
   SetVarAction,
 } from 'chain-abstraction';
 
-import path from 'path';
-
 import { getDeployment } from 'chain-abstraction/dist/src/deployments/DeploymentFile';
 import { fund } from 'chain-abstraction/dist/src/sdk/testnet';
 
@@ -29,7 +27,7 @@ import { MultichainMorpho, MorphoSupplyAction, OdosSwapAction, MultichainOdos, M
 const asAddr = (s: string) => s as Address;
 
 // Deployment (produced by docker compose)
-const deploymentFile = path.resolve('node_modules/chain-abstraction/docker/deployment/deployment.json');
+const deploymentFile = './deployment/deployment.json';
 
 const ETH = BigInt(mainnet.id);
 const ARB = BigInt(arbitrum.id);

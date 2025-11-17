@@ -8,5 +8,6 @@ export * from './oeth';
 export * from './odos';
 export * from './pendle';
 export * from './tenderize';
+export * from './uniswap';
 export * from './yearn';
 export * from './native';

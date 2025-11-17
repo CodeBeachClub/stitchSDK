@@ -17,11 +17,9 @@ import { getDeployment } from 'chain-abstraction/dist/src/deployments/Deployment
 import { debugMintAndDeposit, fund } from 'chain-abstraction/dist/src/sdk/testnet';
 
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { entryPoint08Abi, entryPoint08Address, EntryPointVersion } from 'viem/account-abstraction';
+import { entryPoint08Abi, EntryPointVersion } from 'viem/account-abstraction';
 import { toSimpleSmartAccount } from 'permissionless/accounts';
 import { arbitrum, base, mainnet, optimism } from 'viem/chains';
-
-import path from 'path';
 
 import {
   MultichainAavePool,
@@ -55,7 +53,7 @@ import {
 const asAddr = (s: string) => s as Address;
 
 // Deployment (produced by docker compose)
-const deploymentFile = path.resolve('node_modules/chain-abstraction/docker/deployment/deployment.json');
+const deploymentFile = './deployment/deployment.json';
 
 const ETH = BigInt(mainnet.id);
 const ARB = BigInt(arbitrum.id);
@@ -68,11 +66,18 @@ const paymasterBase: Address = getDeployment(deploymentFile, base.id).paymaster;
 const paymasterOpt: Address = getDeployment(deploymentFile, optimism.id).paymaster;
 const accountFactoryAddress: Address = getDeployment(deploymentFile, arbitrum.id).accountFactory;
 
-// Local bundler RPCs
-const urlEth = `${getDeployment(deploymentFile, mainnet.id).bundlerUrl}/rpc`;
-const urlArb = `${getDeployment(deploymentFile, arbitrum.id).bundlerUrl}/rpc`;
-const urlBase = `${getDeployment(deploymentFile, base.id).bundlerUrl}/rpc`;
-const urlOpt = `${getDeployment(deploymentFile, optimism.id).bundlerUrl}/rpc`;
+// Local RPCs & Bundlers
+const urlEth = getDeployment(deploymentFile, mainnet.id).nodeUrl;
+const urlArb = getDeployment(deploymentFile, arbitrum.id).nodeUrl;
+const urlBase = getDeployment(deploymentFile, base.id).nodeUrl;
+const urlOpt = getDeployment(deploymentFile, optimism.id).nodeUrl;
+
+const bundlerUrlEth = getDeployment(deploymentFile, mainnet.id).bundlerUrl;
+const bundlerUrlArb = getDeployment(deploymentFile, arbitrum.id).bundlerUrl;
+const bundlerUrlBase = getDeployment(deploymentFile, base.id).bundlerUrl;
+const bundlerUrlOpt = getDeployment(deploymentFile, optimism.id).bundlerUrl;
+
+const entryPointAddress = getDeployment(deploymentFile, optimism.id).entryPoint;
 
 const USDC_ADDRESSES = [
   { chainId: BigInt(mainnet.id), address: asAddr('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48') },
@@ -113,7 +118,7 @@ const MATIC_ADDRESSES = [{ chainId: BigInt(mainnet.id), address: asAddr('0x7D1Af
 
 const entryPoint = {
   version: '0.8' as EntryPointVersion,
-  address: entryPoint08Address as Address,
+  address: entryPointAddress as Address,
   abi: entryPoint08Abi,
 };
 
@@ -187,10 +192,10 @@ describe('DeFi Supply Actions', () => {
 
     const config: CrossChainConfig = {
       chains: [
-        { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth },
-        { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb },
-        { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase },
-        { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt },
+        { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth, bundlerUrl: bundlerUrlEth },
+        { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb, bundlerUrl: bundlerUrlArb },
+        { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase, bundlerUrl: bundlerUrlBase },
+        { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt, bundlerUrl: bundlerUrlOpt },
       ],
       preferredProviders: [],
       expireTimeSeconds: 3600,

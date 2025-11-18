@@ -1,6 +1,6 @@
 {
   "name": "stitch-sdk",
-  "version": "1.0.83",
+  "version": "1.0.88",
   "description": "",
   "main": "dist/index.js",
   "types": "dist/types/index.d.ts",
@@ -31,7 +31,7 @@
     "url": "git+https://github.com/OfirOrg/sdk.git"
   },
   "dependencies": {
-    "chain-abstraction": "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251112.110201.tar.gz",
+    "chain-abstraction": "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251117.93954.tar.gz",
     "dotenv": "^17.2.1",
     "permissionless": "^0.2.53",
     "viem": "^2.38.5"

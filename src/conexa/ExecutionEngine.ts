@@ -138,12 +138,12 @@ export class ExecutionEngine {
         // --- Execute operation ---
         const exec = await builder.buildAndSign();
 
-        let resultTxHash;
+        let resultTxHash, lastRequestIds;
         const executionErrors: Error[] = [];
 
         await new Promise<void>((resolve, reject) => {
           exec
-            .execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
+            .execute(({ type, index, txHash, requestIds, revertReason }: ExecCallbackData) => {
               const log = executionlogs.get(index);
               const steps = log?.actions ?? [];
               const nodes = log?.nodes ?? [];
@@ -151,13 +151,14 @@ export class ExecutionEngine {
 
               if (index === batches.length - 1) {
                 resultTxHash = txHash;
+                lastRequestIds = requestIds;
               }
 
               try {
-                this.handleExecutionResult(type, chainId, index, txHash, revertReason, steps, nodes, callback);
+                this.handleExecutionResult(type, chainId, index, requestIds, txHash, revertReason, steps, nodes, callback);
               } catch (error) {
                 executionErrors.push(error instanceof Error ? error : new Error(String(error)));
-                const errorMessage = `Execution failed with index ${index} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
+                const errorMessage = `Execution failed with index ${index} requestIds: ${requestIds?.map((requestId) => requestId).join(', ')} errors: ${executionErrors.map((e) => e.message).join('; ')}`;
                 this.logger.error(errorMessage);
                 throw new Error(errorMessage);
               }
@@ -182,6 +183,7 @@ export class ExecutionEngine {
               chainId: destChainId,
             },
             batches.length,
+            lastRequestIds,
             resultTxHash,
           );
       } catch (error) {
@@ -196,6 +198,7 @@ export class ExecutionEngine {
               types: [ExecutionType.process],
             },
             0,
+            undefined,
             undefined,
             revertReason,
           );
@@ -677,6 +680,7 @@ export class ExecutionEngine {
     state: string,
     chainId: bigint,
     index: number,
+    requestIds: Hex[] | undefined,
     txHash: Hex | undefined,
     revertReason: string | undefined,
     steps: ExecutionType[],
@@ -697,7 +701,7 @@ export class ExecutionEngine {
     };
 
     if (callback) {
-      callback(result, index, txHash, revertReason);
+      callback(result, index, requestIds, txHash, revertReason);
     }
 
     if (state === ExecutionStatus.failed) {

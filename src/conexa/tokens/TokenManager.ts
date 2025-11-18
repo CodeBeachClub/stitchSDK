@@ -106,6 +106,8 @@ export class TokenManager {
     const BASE = BigInt(base.id);
     const OPT = BigInt(optimism.id);
 
+    const usdcBase = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
+
     // USDC & USDT tokens
     const stableTokens = tokensData
       .filter((token) => ['usdc', 'usdt'].includes(token.symbol.toLowerCase())) // Error with other tokens
@@ -119,7 +121,7 @@ export class TokenManager {
 
     //ETH tokens
     const ethTokens = tokensData
-      .filter((token) => ['matic', 'wsteth', 'dai'].includes(token.symbol.toLowerCase()))
+      .filter((token) => ['matic', 'wsteth', 'weth'].includes(token.symbol.toLowerCase()))
       .map((token) =>
         Object.entries(token.addresses).map(([chainId, address]) => ({
           chainId: BigInt(chainId),
@@ -154,7 +156,12 @@ export class TokenManager {
       await Promise.all([
         debugSetTokenAmount(ethClientWrapper, token, this.crossChainSdk.account, 10000000n),
         debugSetTokenAmount(arbClientWrapper, token, this.crossChainSdk.account, 10000000n),
-        debugSetTokenAmount(baseClientWrapper, token, this.crossChainSdk.account, 10000000n),
+        debugSetTokenAmount(
+          baseClientWrapper,
+          token,
+          this.crossChainSdk.account,
+          token.addressOn(BASE).toLowerCase() === usdcBase.toLowerCase() ? 0n : 10000000n,
+        ),
         debugSetTokenAmount(optClientWrapper, token, this.crossChainSdk.account, 10000000n),
       ]);
     }
@@ -176,8 +183,9 @@ export class TokenManager {
         if (!tokenAddress) continue;
 
         const clientWrapper = this.crossChainSdk.config.chains.on(chainId);
+        const amount = chainId === ETH ? 0n : 1000000000n;
 
-        await Promise.all([debugSetTokenAmount(clientWrapper, token, this.crossChainSdk.account, 1000000000n)]);
+        await Promise.all([debugSetTokenAmount(clientWrapper, token, this.crossChainSdk.account, amount)]);
       }
     }
   }

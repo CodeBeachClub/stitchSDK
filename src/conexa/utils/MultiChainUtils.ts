@@ -3,7 +3,7 @@ import { ChainIds } from '../enums/ChainIds';
 import { ChainDeployment } from 'conexa/config/ChainDeployment';
 
 export function createCrossChainConfig(deployments: Record<ChainIds, ChainDeployment>) {
-  const chains = [
+  const chainsInfoOverride = [
     {
       chainId: BigInt(ChainIds.ETH),
       publicClient: deployments[ChainIds.ETH].getPublicClient(),
@@ -31,13 +31,12 @@ export function createCrossChainConfig(deployments: Record<ChainIds, ChainDeploy
   ];
 
   const crossChainConfig: CrossChainConfig = {
-    chains,
-    preferredProviders: [],
+    chainsInfoOverride,
     expireTimeSeconds: 3600,
     execTimeoutSeconds: 1000,
   };
 
-  const multichainClient = new MultichainClient(chains.map((c) => c.publicClient));
+  const multichainClient = new MultichainClient(chainsInfoOverride.map((c) => c.publicClient));
 
   return { crossChainConfig, multichainClient };
 }

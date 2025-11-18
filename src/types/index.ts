@@ -145,6 +145,7 @@ export type SupplyAction =
 export type ExecutionCallback = (
   result: { status: ExecutionStatus; id?: number; parentId?: number; types?: ExecutionType[]; error?: string; chainId?: bigint; chain?: string },
   index?: number,
+  requestIds?: string[],
   txHash?: string,
   revertReason?: string,
 ) => void;

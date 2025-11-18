@@ -121,12 +121,11 @@ describe('DeFi Supply Actions', () => {
     pendle = new MultichainPendle(multichain);
 
     const config: CrossChainConfig = {
-      chains: [
+      chainsInfoOverride: [
         { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth, bundlerUrl: bundlerUrlEth },
         { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb, bundlerUrl: bundlerUrlArb },
         { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt, bundlerUrl: bundlerUrlOpt },
       ],
-      preferredProviders: [],
       expireTimeSeconds: 3600,
       execTimeoutSeconds: 100,
     };
@@ -240,8 +239,8 @@ describe('DeFi Supply Actions', () => {
       const exec = await builder.buildAndSign();
       await new Promise<void>((resolve, reject) => {
         exec
-          .execute(async ({ type, index, txHash, revertReason }: ExecCallbackData) => {
-            console.log(type, { txHash, userOp: undefined }, index, revertReason);
+          .execute(async ({ type, index, txHash, requestIds, revertReason }: ExecCallbackData) => {
+            console.log(type, { txHash, userOp: undefined }, requestIds, index, revertReason);
 
             if (type === CallbackType.Failed) {
               const msg = `UserOp failed at index ${index} : ${revertReason || 'Unknown'}`;
@@ -312,8 +311,8 @@ describe('DeFi Supply Actions', () => {
       const exec = await builder.buildAndSign();
       await new Promise<void>((resolve, reject) => {
         exec
-          .execute(async ({ type, index, txHash, revertReason }: ExecCallbackData) => {
-            console.log(type, { txHash, userOp: undefined }, index, revertReason);
+          .execute(async ({ type, index, txHash, requestIds, revertReason }: ExecCallbackData) => {
+            console.log(type, { txHash, userOp: undefined }, requestIds, index, revertReason);
 
             if (type === CallbackType.Failed) {
               const msg = `UserOp failed at index ${index} : ${revertReason || 'Unknown'}`;

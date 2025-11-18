@@ -118,13 +118,12 @@ describe('Pool Supply Actions', () => {
     uniswapRouter = new MultichainUniswapRouter(multichain);
 
     const config: CrossChainConfig = {
-      chains: [
+      chainsInfoOverride: [
         { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth, bundlerUrl: bundlerUrlEth },
         { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb, bundlerUrl: bundlerUrlArb },
         { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase, bundlerUrl: bundlerUrlBase },
         { chainId: OPT, publicClient: clientOpt, paymasterAddress: paymasterOpt, bundlerUrl: bundlerUrlOpt },
       ],
-      preferredProviders: [],
       expireTimeSeconds: 3600,
       execTimeoutSeconds: 100,
     };
@@ -206,8 +205,8 @@ describe('Pool Supply Actions', () => {
         );
 
       const exec = await builder.buildAndSign();
-      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
-        console.log(type, { txHash, userOp: undefined }, index, revertReason);
+      await exec.execute(({ type, index, txHash, requestIds, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, requestIds, index, revertReason);
       });
 
       const [balanceUsdcAfter, balanceUsdtAfter] = await Promise.all([USDC.balanceOf(BASE, onBehalf), USDT.balanceOf(BASE, onBehalf)]);
@@ -269,8 +268,8 @@ describe('Pool Supply Actions', () => {
         );
 
       const exec = await builder.buildAndSign();
-      await exec.execute(({ type, index, txHash, revertReason }: ExecCallbackData) => {
-        console.log(type, { txHash, userOp: undefined }, index, revertReason);
+      await exec.execute(({ type, index, txHash, requestIds, revertReason }: ExecCallbackData) => {
+        console.log(type, { txHash, userOp: undefined }, requestIds, index, revertReason);
       });
 
       const [balanceUsdcAfter, balanceUsdtAfter] = await Promise.all([USDC.balanceOf(ARB, onBehalf), USDT.balanceOf(BASE, onBehalf)]);

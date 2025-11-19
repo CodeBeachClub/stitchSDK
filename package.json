@@ -11,6 +11,7 @@
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
+    "test:crosschain": "vitest run -t \"cross-chain \\\\+ addLiquidity\"",
     "test:pools": "vitest run tests/unit/pools.spec.ts",
     "test:protocols": "vitest run tests/unit/protocols.spec.ts",
     "test:failing": "vitest run single-crosschain-builder.spec.ts",

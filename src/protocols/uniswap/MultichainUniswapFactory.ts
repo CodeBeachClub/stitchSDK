@@ -1,6 +1,6 @@
 import { MultichainContract, MultichainClient } from 'chain-abstraction';
-import { UNISWAP_FACTORY_ADDRESSES } from '../addresses';
-import { UNISWAP_FACTORY_ABI } from './abi';
+import { UNISWAP_FACTORY_ADDRESSES } from './addresses';
+import { UNISWAP_FACTORY_ABI } from './factory-abi';
 
 export class MultichainUniswapFactory extends MultichainContract {
   constructor(client: MultichainClient) {

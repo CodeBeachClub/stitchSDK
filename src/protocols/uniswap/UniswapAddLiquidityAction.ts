@@ -1,7 +1,7 @@
 import { type Address } from 'viem';
 import { BaseAction, BatchBuilder, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
-import { MultichainUniswapRouter } from './MultichainUniswapRouter';
-import { MultichainUniswapFactory } from './MultichainUniswapFactory';
+import { MultichainUniswapRouter } from './contracts/MultichainUniswapRouter';
+import { MultichainUniswapFactory } from './contracts/MultichainUniswapFactory';
 
 export class UniswapAddLiquidityAction implements BaseAction {
   constructor(

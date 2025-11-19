@@ -1,14 +1,35 @@
 import { Abi } from 'viem';
 
 export const UNISWAP_FACTORY_ABI = [
-  { inputs: [{ internalType: 'address', name: '_feeToSetter', type: 'address' }], payable: false, stateMutability: 'nonpayable', type: 'constructor' },
+  {
+    inputs: [
+      {
+        internalType: 'address',
+        name: '_feeToSetter',
+        type: 'address',
+      },
+    ],
+    payable: false,
+    stateMutability: 'nonpayable',
+    type: 'constructor',
+  },
   {
     anonymous: false,
     inputs: [
       { indexed: true, internalType: 'address', name: 'token0', type: 'address' },
-      { indexed: true, internalType: 'address', name: 'token1', type: 'address' },
+      {
+        indexed: true,
+        internalType: 'address',
+        name: 'token1',
+        type: 'address',
+      },
       { indexed: false, internalType: 'address', name: 'pair', type: 'address' },
-      { indexed: false, internalType: 'uint256', name: '', type: 'uint256' },
+      {
+        indexed: false,
+        internalType: 'uint256',
+        name: '',
+        type: 'uint256',
+      },
     ],
     name: 'PairCreated',
     type: 'event',
@@ -35,7 +56,11 @@ export const UNISWAP_FACTORY_ABI = [
     constant: false,
     inputs: [
       { internalType: 'address', name: 'tokenA', type: 'address' },
-      { internalType: 'address', name: 'tokenB', type: 'address' },
+      {
+        internalType: 'address',
+        name: 'tokenB',
+        type: 'address',
+      },
     ],
     name: 'createPair',
     outputs: [{ internalType: 'address', name: 'pair', type: 'address' }],
@@ -65,7 +90,11 @@ export const UNISWAP_FACTORY_ABI = [
     constant: true,
     inputs: [
       { internalType: 'address', name: '', type: 'address' },
-      { internalType: 'address', name: '', type: 'address' },
+      {
+        internalType: 'address',
+        name: '',
+        type: 'address',
+      },
     ],
     name: 'getPair',
     outputs: [{ internalType: 'address', name: '', type: 'address' }],

@@ -1,6 +1,6 @@
 import { CrossChainConfig, MultichainClient } from 'chain-abstraction';
 import { ChainIds } from '../enums/ChainIds';
-import { ChainDeployment } from 'conexa/config/ChainDeployment';
+import { ChainDeployment } from 'stitch/config/ChainDeployment';
 
 export function createCrossChainConfig(deployments: Record<ChainIds, ChainDeployment>) {
   const chainsInfoOverride = [

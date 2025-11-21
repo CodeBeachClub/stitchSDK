@@ -53,7 +53,7 @@ import { createCrossChainConfig } from './utils/MultiChainUtils';
 import { isNativeToken } from './utils/isNativeToken';
 import { ChainIds } from './enums/ChainIds';
 
-export class ConexaSDK {
+export class StitchSDK {
   private account!: MultiChainSmartAccount;
   private chains: Chain[];
   private inputManager: AssetManager;
@@ -74,7 +74,7 @@ export class ConexaSDK {
 
   deployments: Record<ChainIds, ChainDeployment>;
 
-  // Private constructor - use createConexaSDK instead
+  // Private constructor - use createStitchSDK instead
   private constructor(owner: LocalAccount, configs: Record<ChainIds, ChainDeploymentConfig>, chains: Chain[]) {
     this.chains = chains;
 
@@ -99,9 +99,9 @@ export class ConexaSDK {
     this.protocolActionBuilder = new ProtocolActionBuilder(aavePool, eigen, lido, pendle, weth);
   }
 
-  // Static factory method to create and initialize ConexaSDK
-  public static async createConexaSDK(owner: LocalAccount, deployments: Record<ChainIds, ChainDeployment>, chains: Chain[]): Promise<ConexaSDK> {
-    const sdk = new ConexaSDK(owner, deployments, chains);
+  // Static factory method to create and initialize StitchSDK
+  public static async createStitchSDK(owner: LocalAccount, deployments: Record<ChainIds, ChainDeployment>, chains: Chain[]): Promise<StitchSDK> {
+    const sdk = new StitchSDK(owner, deployments, chains);
     await sdk.initialize(owner);
 
     return sdk;
@@ -130,7 +130,7 @@ export class ConexaSDK {
     return SUPPORTED_PROTOCOLS;
   }
 
-  // conexa SDK is full of functions exposing other fucntions, this is bad practice
+  // stitch SDK is full of functions exposing other fucntions, this is bad practice
   public getProtocolInfo(protocolType: SupportedProtocols): ProtocolInfo {
     return this.actionManager.getProtocolInfo(protocolType);
   }

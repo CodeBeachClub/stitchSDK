@@ -8,7 +8,7 @@ import { ChainIds } from '../enums/ChainIds';
 import { InputAsset, OutputAsset, TokenInfo } from '../../types';
 
 import tokensData from './tokens.json';
-import { ChainDeployment } from 'conexa/config/ChainDeployment';
+import { ChainDeployment } from 'stitch/config/ChainDeployment';
 
 export class TokenManager {
   private nativeToWrapped: Record<string, string> = { ETH: 'WETH' };

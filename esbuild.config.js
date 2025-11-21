@@ -16,14 +16,14 @@ await build({
   keepNames: true,
 });
 
-// Bundle for ConexaSDK - main SDK class
+// Bundle for StitchSDK - main SDK class
 await build({
-  entryPoints: ['src/conexa/ConexaSDK.ts'],
+  entryPoints: ['src/stitch/StitchSDK.ts'],
   bundle: true,
   platform: 'browser',
   target: 'es2020',
   format: 'esm',
-  outfile: 'dist/ConexaSDK.js',
+  outfile: 'dist/StitchSDK.js',
   sourcemap: true,
   minify: false,
   treeShaking: false,
@@ -68,8 +68,8 @@ await build({
 
 
 // Copy tokens.json to dist
-const tokensSource = './src/conexa/tokens/tokens.json';
-const tokensDestDir = './dist/conexa/tokens';
+const tokensSource = './src/stitch/tokens/tokens.json';
+const tokensDestDir = './dist/stitch/tokens';
 const tokensDest = join(tokensDestDir, 'tokens.json');
 
 if (existsSync(tokensSource)) {
@@ -79,7 +79,7 @@ if (existsSync(tokensSource)) {
   }
 
   copyFileSync(tokensSource, tokensDest);
-  console.log('tokens.json copied to dist/conexa/tokens/');
+  console.log('tokens.json copied to dist/stitch/tokens/');
 }
 
 

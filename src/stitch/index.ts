@@ -1,5 +1,5 @@
 // Main SDK class
-export { ConexaSDK } from './ConexaSDK';
+export { StitchSDK } from './StitchSDK';
 
 // Core managers
 export { AssetManager } from './AssetManager';

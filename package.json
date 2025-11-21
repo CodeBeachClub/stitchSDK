@@ -1,6 +1,6 @@
 {
   "name": "stitch-sdk",
-  "version": "1.0.88",
+  "version": "1.0.91",
   "description": "",
   "main": "dist/index.js",
   "types": "dist/types/index.d.ts",
@@ -11,9 +11,11 @@
     "test": "vitest",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage",
-    "test:pools": "vitest run tests/unit/pools.spec.ts",
-    "test:protocols": "vitest run tests/unit/protocols.spec.ts",
-    "test:failing": "vitest run single-crosschain-builder.spec.ts",
+    "test:pools": "vitest run tests/pools.spec.ts",
+    "test:protocols": "vitest run tests/protocols.spec.ts",
+    "test:swaps": "vitest run tests/swaps.spec.ts",
+    "test:limitless": "vitest run tests/limitless.spec.ts",
+    "test:wrap": "vitest run tests/wrap-unwrap.spec.ts",
     "runall": "yarn dockers-run ; yarn main; yarn dockers-down",
     "dockers": "ca-dockers",
     "dockers-run": "ca-dockers run --rm wait-for-all",
@@ -55,12 +57,12 @@
       "types": "./dist/types/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./ConexaSDK": {
-      "types": "./dist/types/conexa/ConexaSDK.d.ts",
-      "default": "./dist/ConexaSDK.js"
+    "./StitchSDK": {
+      "types": "./dist/types/stitch/StitchSDK.d.ts",
+      "default": "./dist/StitchSDK.js"
     },
     "./tokens": {
-      "default": "./dist/conexa/tokens/tokens.json"
+      "default": "./dist/stitch/tokens/tokens.json"
     }
   },
   "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"

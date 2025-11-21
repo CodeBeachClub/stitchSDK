@@ -16,7 +16,7 @@ import {
 
 import { Address, Chain } from 'viem';
 import { MultichainToken, MultichainContract, BatchBuilder, ApproveAction, RuntimeVar } from 'chain-abstraction';
-import { SupportedProtocols } from '../conexa/enums/SupportedProtocols';
+import { SupportedProtocols } from '../stitch/enums/SupportedProtocols';
 
 export * from './Protocols';
 

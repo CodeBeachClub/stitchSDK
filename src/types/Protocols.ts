@@ -1,4 +1,4 @@
-import { SupportedProtocols } from '../conexa/enums/SupportedProtocols';
+import { SupportedProtocols } from '../stitch/enums/SupportedProtocols';
 
 export interface ProtocolInfo {
   type: SupportedProtocols;

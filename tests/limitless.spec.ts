@@ -1,17 +1,15 @@
 import { describe, beforeAll, it, expect } from 'vitest';
 import { maxUint256, parseAbiItem } from 'viem';
-import { ApproveAction, CrossChainSdk, debugSetTokenAmount, MultiChainSmartAccount, MultichainToken } from 'chain-abstraction';
-
-import { fund } from 'chain-abstraction/dist/src/sdk/testnet';
+import { ApproveAction, CrossChainSdk, debugSetTokenAmount, MultichainToken, fund } from '@eil-protocol/sdk';
+import { MultiChainSmartAccount } from '@eil-protocol/accounts';
 
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { toSimpleSmartAccount } from 'permissionless/accounts';
 
 import { MultichainLimitless, LimitlessSupplyAction, OutcomeIndex, executeWithLogs } from '../src';
+
+import { crossChainConfig } from './config/deployment';
 import { ARB, BASE, ETH, OPT } from './config/chains';
 import { USDC_ADDRESSES } from './config/token';
-
-import { accountFactoryAddress, clientArb, clientBase, clientEth, clientOpt, entryPoint, multichain, crossChainConfig } from './config/deployment';
 
 describe('Limitless Buy Actions', () => {
   let sdk: CrossChainSdk;
@@ -22,24 +20,16 @@ describe('Limitless Buy Actions', () => {
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
 
-    USDC = new MultichainToken(multichain, USDC_ADDRESSES);
+    sdk = new CrossChainSdk(crossChainConfig);
 
-    const accounts = await Promise.all([
-      toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientOpt, entryPoint, factoryAddress: accountFactoryAddress }),
-    ]);
-
-    account = new MultiChainSmartAccount(owner, accounts);
-
-    sdk = new CrossChainSdk(account, crossChainConfig);
+    account = await MultiChainSmartAccount.create(owner, sdk);
+    USDC = sdk.createToken('USDC', USDC_ADDRESSES);
 
     // TEMP: fund the source chain account with a bit of ETH for the first op
-    const ethClientWrapper = sdk.config.chains.on(ETH);
-    const arbClientWrapper = sdk.config.chains.on(ARB);
-    const baseClientWrapper = sdk.config.chains.on(BASE);
-    const optClientWrapper = sdk.config.chains.on(OPT);
+    const ethClientWrapper = sdk.networkEnv.chains.clientOn(ETH);
+    const arbClientWrapper = sdk.networkEnv.chains.clientOn(ARB);
+    const baseClientWrapper = sdk.networkEnv.chains.clientOn(BASE);
+    const optClientWrapper = sdk.networkEnv.chains.clientOn(OPT);
 
     await Promise.all([
       fund(ethClientWrapper, account.addressOn(ETH), 1000000000000000000n),
@@ -59,22 +49,23 @@ describe('Limitless Buy Actions', () => {
 
   // Provide actual active market address
   describe('LimitlessSupplyAction', () => {
-    const baseMarketAddress = '{Active market address}'; // From https://api.limitless.exchange/markets/active?page=1&limit=25
-
-    const baseMarketContract = MultichainLimitless.createMultichainContract(multichain, [{ chainId: BASE, address: baseMarketAddress }]);
-    const limitlessDepositEventAbi = parseAbiItem(
-      'event FPMMBuy(address indexed buyer, uint256 investmentAmount, uint256 feeAmount, uint256 indexed outcomeIndex, uint256 outcomeTokensBought)',
-    );
-
     it('deposit', async () => {
+      const baseMarketAddress = '0x73e8C110a472BBfA91864B398D636CD455EecAdf'; // From https://api.limitless.exchange/markets/active?page=1&limit=25
+
+      const baseMarketContract = MultichainLimitless.createMultichainContract(sdk.networkEnv.chains, [{ chainId: BASE, address: baseMarketAddress }]);
+      const limitlessDepositEventAbi = parseAbiItem(
+        'event FPMMBuy(address indexed buyer, uint256 investmentAmount, uint256 feeAmount, uint256 indexed outcomeIndex, uint256 outcomeTokensBought)',
+      );
+
       const builder = sdk.createBuilder();
-      const onBehalf = sdk.account.addressOn(BASE);
+      const onBehalf = account.addressOn(BASE);
+      const clientBase = sdk.networkEnv.chains.clientOn(BASE);
 
       const supplyAmount = 10000001n;
       const yesOutcomeIndex = OutcomeIndex.yes;
 
       builder
-        .createBatch(BASE)
+        .startBatch(BASE)
         .addAction(
           new ApproveAction({
             token: USDC,
@@ -84,7 +75,7 @@ describe('Limitless Buy Actions', () => {
         )
         .addAction(new LimitlessSupplyAction(baseMarketContract, supplyAmount, yesOutcomeIndex, 0n));
 
-      const exec = await builder.buildAndSign();
+      const exec = await builder.useAccount(account).buildAndSign();
       await executeWithLogs(exec);
 
       const logs = await clientBase.getLogs({

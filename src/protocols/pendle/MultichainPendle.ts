@@ -1,4 +1,4 @@
-import { MultichainContract, MultichainClient, type AddressPerChain } from 'chain-abstraction';
+import { MultichainContract, MultichainClient, type AddressPerChain } from '@eil-protocol/sdk';
 import { PENDLE_ADDRESSES } from '../addresses';
 import { PENDLE_ROUTER_ABI } from './abi';
 

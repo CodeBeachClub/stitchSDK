@@ -1,4 +1,4 @@
-import { MultichainContract, MultichainClient, type AddressPerChain } from 'chain-abstraction';
+import { MultichainContract, MultichainClient, type AddressPerChain } from '@eil-protocol/sdk';
 import { Abi } from 'viem';
 import { EIGEN_LAYER_ADDRESSES } from '../addresses';
 import { EIGEN_LAYER_ABI } from './abi';

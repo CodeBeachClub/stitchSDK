@@ -1,4 +1,4 @@
-import { MultichainContract, MultichainClient } from 'chain-abstraction';
+import { MultichainContract, MultichainClient } from '@eil-protocol/sdk';
 import { AAVE_UI_INCENTIVE_DATA_PROVIDER_ADDRESSES } from '../addresses';
 import { AAVE_UI_INCENTIVE_ABI } from './abi';
 

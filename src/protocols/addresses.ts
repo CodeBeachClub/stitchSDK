@@ -1,6 +1,6 @@
 import { mainnet, sepolia, arbitrum, base, optimism } from 'viem/chains';
 
-import { type AddressPerChain } from 'chain-abstraction';
+import { type AddressPerChain } from '@eil-protocol/sdk';
 
 export const AAVE_POOL_ADDRESSES: AddressPerChain = [
   { chainId: BigInt(mainnet.id), address: '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2' },

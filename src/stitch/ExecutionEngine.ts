@@ -9,7 +9,9 @@ import {
   BaseMultichainSmartAccount,
   runtimeVar,
   ExecCallbackData,
-} from 'chain-abstraction';
+} from '@eil-protocol/sdk';
+import { MultiChainSmartAccount } from '@eil-protocol/accounts';
+
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 import { OdosSwapAction } from '../protocols';
 import { Logger } from './common/logger';
@@ -40,6 +42,7 @@ export class ExecutionEngine {
 
   constructor(
     private readonly crossChainSdk: CrossChainSdk,
+    private readonly account: MultiChainSmartAccount,
     private readonly protocolActionBuilder: ProtocolActionBuilder,
     private readonly tokenManager: TokenManager,
   ) {}
@@ -76,11 +79,10 @@ export class ExecutionEngine {
         const isCrossChain = this.isCrossChainOperation(inputAssets, outputAsset);
 
         const builder = this.crossChainSdk.createBuilder();
-        const account = this.crossChainSdk.account;
         const isNative = isNativeToken(outputAsset.multichainToken.addressOn(destChainId).toLowerCase());
 
         // --- Prepare swap batches ---
-        const swapBatches = this.getSwapBatches(builder, account, destChainId, outputAsset, isNative, isCrossChain, swapActions!);
+        const swapBatches = this.getSwapBatches(builder, this.account, destChainId, outputAsset, isNative, isCrossChain, swapActions!);
         const hasSwapActions = swapBatches.length > 0;
 
         const batches: BatchBuilder[] = [...swapBatches];
@@ -99,7 +101,7 @@ export class ExecutionEngine {
 
           batches.push(...this.prepareWrapBatches(builder, batches, swapedChainIds, outputAsset, nativeRequests));
           unwrapActions.push(...this.prepareUnwrapActions(swapedChainIds, outputAsset, nativeRequests));
-          batches.push(...this.initVoucherBatches(builder, batches, swapedChainIds, account, outputAsset, isNative, nonNativeRequests));
+          batches.push(...this.initVoucherBatches(builder, batches, swapedChainIds, this.account, outputAsset, isNative, nonNativeRequests));
 
           this.prepareCrossChainLogs(executionlogs, batches, nativeRequests, executionGraph, ExecutionType.wrap);
           this.prepareCrossChainLogs(executionlogs, batches, nonNativeRequests, executionGraph, ExecutionType.voucher);
@@ -136,7 +138,7 @@ export class ExecutionEngine {
         this.prepareSupplyLogs(executionlogs, batches.length - 1, destChainId, executionGraph);
 
         // --- Execute operation ---
-        const exec = await builder.buildAndSign();
+        const exec = await builder.useAccount(this.account).buildAndSign();
 
         let resultTxHash, lastRequestIds;
         const executionErrors: Error[] = [];
@@ -333,6 +335,7 @@ export class ExecutionEngine {
       const { batch, isNew } = this.findOrCreateBatch(builder, batches, chainId);
 
       batch.addVoucherRequest({
+        ref: `${CHAIN_NAMES[Number(chainId)]}-req-id`,
         tokens: tokens.map((x) => ({
           token: x.token,
           amount: swapedChainIds.includes(chainId) ? runtimeVar(`bal${chainId}`) : x.amount,
@@ -372,7 +375,7 @@ export class ExecutionEngine {
   /** Finds an existing batch by chainId or creates a new one */
   private findOrCreateBatch(builder: ICrossChainBuilder, batches: BatchBuilder[], chainId: bigint): { batch: BatchBuilder; isNew: boolean } {
     const existing = batches.find((b) => b.chainId === chainId);
-    const batch = existing ?? builder.createBatch(chainId);
+    const batch = existing ?? builder.startBatch(chainId);
     return { batch, isNew: !existing };
   }
 
@@ -473,7 +476,7 @@ export class ExecutionEngine {
   }
 
   private getAccountAddress(chainId: number): Address {
-    return this.crossChainSdk.account.addressOn(BigInt(chainId));
+    return this.account.addressOn(BigInt(chainId));
   }
 
   private async withExecutionLock<T>(fn: () => Promise<T>): Promise<T> {
@@ -501,7 +504,7 @@ export class ExecutionEngine {
     targetToken: MultichainToken,
   ): BatchBuilder {
     // Create a single batch for the chainId
-    const batch = builder.createBatch(fromChainId);
+    const batch = builder.startBatch(fromChainId);
 
     // Process each action group
     for (const { actions } of items.actions) {

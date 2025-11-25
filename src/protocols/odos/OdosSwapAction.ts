@@ -1,5 +1,5 @@
 import { type Address, decodeFunctionData } from 'viem';
-import { BaseAction, BatchBuilder, FunctionCall, MultichainContract, prepareCallWithRuntimeVars } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, FunctionCall, MultichainContract, prepareCallWithRuntimeVars } from '@eil-protocol/sdk';
 
 export class OdosSwapAction implements BaseAction {
   constructor(

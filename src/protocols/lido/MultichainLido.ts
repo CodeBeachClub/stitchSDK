@@ -1,4 +1,4 @@
-import { MultichainContract, MultichainClient } from 'chain-abstraction';
+import { MultichainContract, MultichainClient } from '@eil-protocol/sdk';
 import { LIDO_ADDRESSES } from '../addresses';
 import { LIDO_ABI } from './abi';
 

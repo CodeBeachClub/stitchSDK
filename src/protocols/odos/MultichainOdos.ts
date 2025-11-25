@@ -1,5 +1,5 @@
 import { Abi } from 'viem';
-import { MultichainContract, MultichainClient, type AddressPerChain } from 'chain-abstraction';
+import { MultichainContract, MultichainClient, type AddressPerChain } from '@eil-protocol/sdk';
 import { SWAP_ABI } from './abi';
 import { SWAP_ADDRESSES } from '../addresses';
 

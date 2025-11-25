@@ -1,4 +1,4 @@
-import { MultichainContract, MultichainClient, type AddressPerChain } from 'chain-abstraction';
+import { MultichainContract, MultichainClient, type AddressPerChain } from '@eil-protocol/sdk';
 import { BEEFY_ADDRESSES } from '../addresses';
 import { BEEFY_VAULT_ABI } from './abi';
 

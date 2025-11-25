@@ -1,21 +1,22 @@
 import { describe, beforeAll, it, expect } from 'vitest';
-import { maxUint256, parseAbiItem } from 'viem';
-import { ApproveAction, CrossChainSdk, debugSetTokenAmount, MultiChainSmartAccount, MultichainToken } from 'chain-abstraction';
-
-import { fund } from 'chain-abstraction/dist/src/sdk/testnet';
+import { maxUint256, parseAbiItem, PublicClient } from 'viem';
+import { ApproveAction, CrossChainSdk, debugSetTokenAmount, MultichainToken, fund, MultichainClient } from '@eil-protocol/sdk';
+import { MultiChainSmartAccount } from '@eil-protocol/accounts';
 
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { toSimpleSmartAccount } from 'permissionless/accounts';
 
 import { MultichainEigen, MultichainMorpho, MultichainOdos, EigenSupplyAction, MorphoSupplyAction, OdosSwapAction, executeWithLogs } from '../src';
+
+import { crossChainConfig } from './config/deployment';
 import { ARB, BASE, ETH, OPT } from './config/chains';
 import { USDC_ADDRESSES, USDT_ADDRESSES } from './config/token';
 
-import { accountFactoryAddress, crossChainConfig, clientArb, clientBase, clientEth, clientOpt, entryPoint, multichain } from './config/deployment';
-
 describe('Swap Actions', () => {
   let sdk: CrossChainSdk;
+  let multichainClient: MultichainClient;
   let account: MultiChainSmartAccount;
+
+  let clientEth: PublicClient;
 
   let USDC: MultichainToken;
   let USDT: MultichainToken;
@@ -25,28 +26,24 @@ describe('Swap Actions', () => {
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
 
-    USDC = new MultichainToken(multichain, USDC_ADDRESSES);
-    USDT = new MultichainToken(multichain, USDT_ADDRESSES);
+    sdk = new CrossChainSdk(crossChainConfig);
 
-    eigen = new MultichainEigen(multichain);
-    odosSwap = new MultichainOdos(multichain);
+    account = await MultiChainSmartAccount.create(owner, sdk);
+    multichainClient = sdk.networkEnv.chains;
 
-    const accounts = await Promise.all([
-      toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientOpt, entryPoint, factoryAddress: accountFactoryAddress }),
-    ]);
+    USDC = sdk.createToken('USDC', USDC_ADDRESSES);
+    USDT = sdk.createToken('USDT', USDT_ADDRESSES);
 
-    account = new MultiChainSmartAccount(owner, accounts);
-
-    sdk = new CrossChainSdk(account, crossChainConfig);
+    eigen = new MultichainEigen(multichainClient);
+    odosSwap = new MultichainOdos(multichainClient);
 
     // TEMP: fund the source chain account with a bit of ETH for the first op
-    const ethClientWrapper = sdk.config.chains.on(ETH);
-    const arbClientWrapper = sdk.config.chains.on(ARB);
-    const baseClientWrapper = sdk.config.chains.on(BASE);
-    const optClientWrapper = sdk.config.chains.on(OPT);
+    const ethClientWrapper = sdk.networkEnv.chains.clientOn(ETH);
+    const arbClientWrapper = sdk.networkEnv.chains.clientOn(ARB);
+    const baseClientWrapper = sdk.networkEnv.chains.clientOn(BASE);
+    const optClientWrapper = sdk.networkEnv.chains.clientOn(OPT);
+
+    clientEth = sdk.networkEnv.chains.clientOn(ETH);
 
     await Promise.all([
       fund(ethClientWrapper, account.addressOn(ETH), 1000000000000000000n),
@@ -76,7 +73,7 @@ describe('Swap Actions', () => {
     const arbData =
       '0x83bd37f90008000a030186a00301863e0ccccc000103222a2b261a12091bBE271e763A7E26b64E25e200014396723133fF5E977DEb7e8014399dcD3A5730400001e778321F1117c92b9002dA690Ac72C45fdD80F140000000003010203004e0101000102007ffffff0ff000000000000000000000000000000004396723133ff5e977deb7e8014399dcd3a573040fd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9000000000000000000000000000000000000000000000000';
 
-    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichain, [{ chainId: ETH, address: usdcVaultEth }]);
+    const usdcVaultEthContract = MultichainMorpho.createMultichainContract(multichainClient, [{ chainId: ETH, address: usdcVaultEth }]);
 
     const swapEventAbi = parseAbiItem(
       'event Swap(address sender, uint256 inputAmount, address inputToken, uint256 amountOut, address outputToken, int256 slippage, uint32 referralCode)',
@@ -86,13 +83,13 @@ describe('Swap Actions', () => {
 
     it('swap', async () => {
       const builder = sdk.createBuilder();
-      const onBehalf = sdk.account.addressOn(ETH);
+      const onBehalf = account.addressOn(ETH);
 
       const fromTokenAddress = USDT.addressOn(ETH);
       const toTokenAddress = USDC.addressOn(ETH);
 
       builder
-        .createBatch(ETH)
+        .startBatch(ETH)
         .addAction(
           // The current approvals are being reset
           new ApproveAction({
@@ -110,7 +107,7 @@ describe('Swap Actions', () => {
         )
         .addAction(new OdosSwapAction(odosSwap, data, 0n));
 
-      const exec = await builder.buildAndSign();
+      const exec = await builder.useAccount(account).useAccount(account).buildAndSign();
       await executeWithLogs(exec);
 
       const logs = await clientEth.getLogs({
@@ -135,12 +132,12 @@ describe('Swap Actions', () => {
 
     it('swap + deposit eigen', async () => {
       const builder = sdk.createBuilder();
-      const onBehalf = sdk.account.addressOn(ETH);
+      const onBehalf = account.addressOn(ETH);
 
       const supplyAmount = 200001n;
 
       builder
-        .createBatch(ETH)
+        .startBatch(ETH)
         .addAction(
           // The current approvals are being reset
           new ApproveAction({
@@ -166,7 +163,7 @@ describe('Swap Actions', () => {
         )
         .addAction(new EigenSupplyAction(eigen, strategyAddress, USDC, supplyAmount));
 
-      const exec = await builder.buildAndSign();
+      const exec = await builder.useAccount(account).useAccount(account).buildAndSign();
       await executeWithLogs(exec);
 
       const logs = await clientEth.getLogs({
@@ -187,13 +184,13 @@ describe('Swap Actions', () => {
     });
 
     it('swap + cross-chain + deposit morpho', async () => {
-      const onBehalf = sdk.account.addressOn(ETH);
+      const onBehalf = account.addressOn(ETH);
       const supplyAmount = 100000n;
 
       const builder = sdk.createBuilder();
 
       builder
-        .createBatch(ARB)
+        .startBatch(ARB)
         .addAction(
           // The current approvals are being reset
           new ApproveAction({
@@ -211,12 +208,13 @@ describe('Swap Actions', () => {
         )
         .addAction(new OdosSwapAction(odosSwap, arbData, 0n))
         .addVoucherRequest({
+          ref: 'usdc-arb-req-id',
           tokens: [{ token: USDC, amount: supplyAmount }],
           destinationChainId: ETH,
         });
 
       builder
-        .createBatch(ETH)
+        .startBatch(ETH)
         .useAllVouchers()
         .addAction(
           new ApproveAction({
@@ -227,7 +225,7 @@ describe('Swap Actions', () => {
         )
         .addAction(new MorphoSupplyAction(usdcVaultEthContract, supplyAmount, onBehalf));
 
-      const exec = await builder.buildAndSign();
+      const exec = await builder.useAccount(account).useAccount(account).buildAndSign();
       await executeWithLogs(exec);
 
       const logs = await clientEth.getLogs({

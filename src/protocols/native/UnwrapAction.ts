@@ -1,4 +1,4 @@
-import { BaseAction, BatchBuilder, MultichainContract, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, RuntimeVar, prepareCallWithRuntimeVars } from '@eil-protocol/sdk';
 
 export class UnwrapAction implements BaseAction {
   constructor(

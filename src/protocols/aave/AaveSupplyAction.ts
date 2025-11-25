@@ -1,4 +1,4 @@
-import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from '@eil-protocol/sdk';
 import { Address, Hex } from 'viem';
 
 const UINT16_MAX = 65_535;

@@ -2,7 +2,7 @@
 # yarn lockfile v1
 
 
-"@account-abstraction/contracts@0.9.0-rc.1":
+"@account-abstraction/contracts@^0.9.0-rc.1":
   version "0.9.0-rc.1"
   resolved "https://registry.yarnpkg.com/@account-abstraction/contracts/-/contracts-0.9.0-rc.1.tgz#4f0405050b12e819ab881f2010357beb75fc68a6"
   integrity sha512-NEii5cuCEJaQ0ZUPAh6JtP/yuozLX4k9BJVu7ytX0QAjc4cT038H0fN0lAO129ou/Uwabj5xY9X+z06ChM3p7A==
@@ -21,6 +21,28 @@
   integrity sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==
   dependencies:
     "@jridgewell/trace-mapping" "0.3.9"
+
+"@eil-protocol/accounts@^0.1.2":
+  version "0.1.2"
+  resolved "https://registry.yarnpkg.com/@eil-protocol/accounts/-/accounts-0.1.2.tgz#67759827a6ed21149e85177a5fddb11a47c8446e"
+  integrity sha512-bXxe44vcfC4WCxyHSV8x/uVe1pCzrRygMuHx7Hnupj6pYpU4KZ2E2QtjQJ2esZmzpV3Bssavk08y4JtSDsG6RA==
+  dependencies:
+    permissionless "^0.3.2"
+
+"@eil-protocol/contracts@^0.1.0":
+  version "0.1.0"
+  resolved "https://registry.yarnpkg.com/@eil-protocol/contracts/-/contracts-0.1.0.tgz#de887382dcc90d004386bf186aec9ace0bdd5a18"
+  integrity sha512-He1u4Gq7KsflHuS7dAe5M6xhuXE4OroYqN+gdh0zvxxTZhavJYpMBKPIOE2RBPvYk23fbIf5PtoLEuttB/B3tw==
+  dependencies:
+    "@account-abstraction/contracts" "^0.9.0-rc.1"
+    "@openzeppelin/contracts" "^5.5.0"
+
+"@eil-protocol/sdk@^0.1.2":
+  version "0.1.2"
+  resolved "https://registry.yarnpkg.com/@eil-protocol/sdk/-/sdk-0.1.2.tgz#c27c5871e522c854b3836067f32857355416c9c7"
+  integrity sha512-qMTs8JKXCWVjBtqcnD0Qq/fSm5EZLGbZCORR/dpbnlnEcvgXlnRGEpF/RbND9AAK1kN+FSrKvpO12Eyfk3H7eg==
+  dependencies:
+    "@eil-protocol/contracts" "^0.1.0"
 
 "@esbuild/aix-ppc64@0.25.11":
   version "0.25.11"
@@ -322,6 +344,11 @@
   version "5.4.0"
   resolved "https://registry.yarnpkg.com/@openzeppelin/contracts/-/contracts-5.4.0.tgz#177594bdb2d86c71f5d1052fe40cb4edb95fb20f"
   integrity sha512-eCYgWnLg6WO+X52I16TZt8uEjbtdkgLC0SUX/xnAksjjrQI4Xfn4iBRoI5j55dmlOhDv1Y7BoR3cU7e3WWhC6A==
+
+"@openzeppelin/contracts@^5.5.0":
+  version "5.5.0"
+  resolved "https://registry.yarnpkg.com/@openzeppelin/contracts/-/contracts-5.5.0.tgz#24e8a2f9598de484dcb223512af656edf52bc0e8"
+  integrity sha512-R8hq4zmKKWP2c7OxeRgAcjZwvF5W0Qq2OIX7degrtdM52Q9xYr4MLJdUAVPKGUewNJ1qo+M6YiZLLnNUnjP/gg==
 
 "@pkgr/core@^0.2.9":
   version "0.2.9"
@@ -806,14 +833,6 @@ chai@^5.2.0:
     deep-eql "^5.0.1"
     loupe "^3.1.0"
     pathval "^2.0.0"
-
-"chain-abstraction@https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251117.93954.tar.gz":
-  version "1.0.0-20251117.93954"
-  resolved "https://ca-proj.netlify.app/chain-abstraction-v1.0.0-20251117.93954.tar.gz#9df6ec56a21af69ea978d5dd5ed18bcceae2c194"
-  dependencies:
-    "@account-abstraction/contracts" "0.9.0-rc.1"
-    permissionless "^0.2.53"
-    viem "^2.38.5"
 
 chalk@^4.0.0:
   version "4.1.2"
@@ -1418,6 +1437,11 @@ permissionless@^0.2.53:
   version "0.2.57"
   resolved "https://registry.yarnpkg.com/permissionless/-/permissionless-0.2.57.tgz#52d9698e6b122483d5fb0ba5faef5cf40a167f1a"
   integrity sha512-QrzAoQGYPV/NJ2x5Sj18h7qed6f+kCyQAojrncN091UPiGqHjFNjgdsgreiv8pxlQgF4UcpuJUvsHLpOEBd6cQ==
+
+permissionless@^0.3.2:
+  version "0.3.2"
+  resolved "https://registry.yarnpkg.com/permissionless/-/permissionless-0.3.2.tgz#334398236c7b2747dddbf78509471af03f8fba51"
+  integrity sha512-/YlcuybrW9ph+IQ0/vwRWZooEElXnsEgvXLJ/+HA1iU0kwIeTcxx4xlA6TiVZ/zTTsovS3+cSgVa8n7Sz/oTXg==
 
 picocolors@^1.1.1:
   version "1.1.1"

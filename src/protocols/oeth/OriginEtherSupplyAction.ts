@@ -1,4 +1,4 @@
-import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from '@eil-protocol/sdk';
 
 export class OriginEtherSupplyAction implements BaseAction {
   constructor(

@@ -1,5 +1,5 @@
 import { zeroAddress, type Address } from 'viem';
-import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from '@eil-protocol/sdk';
 
 import { DEFAULT_APPROX, EMPTY_LIMIT_ORDER, EMPTY_SWAP } from './constants';
 

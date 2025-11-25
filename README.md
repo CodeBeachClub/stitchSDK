@@ -53,7 +53,7 @@ The SDK currently provides:
 The SDK uses **[Tenderly](https://tenderly.co/)** for:
 
 - **RPC endpoints**
-- **Bundlers** (for handling _UserOperations_ and \*account-abstraction flows, **ERC-4337\***)
+- **Bundlers** (for handling _UserOperations_ and _account-abstraction flows_, **_ERC-4337_**)
 
 Tenderly configuration — including RPC URLs, bundler URLs, chain IDs, and contract addresses — is stored in:
 

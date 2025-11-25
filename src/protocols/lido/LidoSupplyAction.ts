@@ -1,5 +1,5 @@
 import { type Address, getAddress, zeroAddress } from 'viem';
-import { BaseAction, BatchBuilder, MultichainContract, RuntimeVar } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, RuntimeVar } from '@eil-protocol/sdk';
 
 export class LidoSupplyAction implements BaseAction {
   constructor(

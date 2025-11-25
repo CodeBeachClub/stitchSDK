@@ -4,8 +4,9 @@ import { arbitrum, base, mainnet, optimism } from 'viem/chains';
 
 import { ETH, ARB, BASE, OPT } from './chains';
 
-import { getDeployment } from 'chain-abstraction/dist/src/deployments/DeploymentFile';
-import { CrossChainConfig, MultichainClient } from 'chain-abstraction';
+import { getDeployment } from './deploymentFile';
+
+import { CrossChainConfig, MultichainClient } from '@eil-protocol/sdk';
 
 // Deployment (produced by docker compose)
 const deploymentFile = './deployment/deployment.json';
@@ -60,7 +61,7 @@ export const clientOpt = createPublicClient({ chain: optLocal, transport: http(u
 export const multichain = new MultichainClient([clientEth, clientArb, clientBase, clientOpt]);
 
 export const crossChainConfig: CrossChainConfig = {
-  chainsInfoOverride: [
+  chainInfos: [
     { chainId: ETH, publicClient: clientEth, paymasterAddress: paymasterEth, bundlerUrl: bundlerUrlEth },
     { chainId: ARB, publicClient: clientArb, paymasterAddress: paymasterArb, bundlerUrl: bundlerUrlArb },
     { chainId: BASE, publicClient: clientBase, paymasterAddress: paymasterBase, bundlerUrl: bundlerUrlBase },

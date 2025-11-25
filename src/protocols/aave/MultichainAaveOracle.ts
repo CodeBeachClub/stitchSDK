@@ -1,4 +1,4 @@
-import { MultichainContract, MultichainClient } from 'chain-abstraction';
+import { MultichainContract, MultichainClient } from '@eil-protocol/sdk';
 import { AAVE_ORACLE_ADDRESSES } from '../addresses';
 import { AAVE_ORACLE_ABI } from './abi';
 

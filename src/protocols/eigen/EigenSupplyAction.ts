@@ -1,5 +1,5 @@
 import { type Address } from 'viem';
-import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, MultichainToken, RuntimeVar, prepareCallWithRuntimeVars } from '@eil-protocol/sdk';
 
 export class EigenSupplyAction implements BaseAction {
   constructor(

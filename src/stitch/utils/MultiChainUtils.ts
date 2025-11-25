@@ -1,9 +1,9 @@
-import { CrossChainConfig, MultichainClient } from 'chain-abstraction';
+import { CrossChainConfig, MultichainClient } from '@eil-protocol/sdk';
 import { ChainIds } from '../enums/ChainIds';
 import { ChainDeployment } from 'stitch/config/ChainDeployment';
 
 export function createCrossChainConfig(deployments: Record<ChainIds, ChainDeployment>) {
-  const chainsInfoOverride = [
+  const chainInfos = [
     {
       chainId: BigInt(ChainIds.ETH),
       publicClient: deployments[ChainIds.ETH].getPublicClient(),
@@ -31,12 +31,12 @@ export function createCrossChainConfig(deployments: Record<ChainIds, ChainDeploy
   ];
 
   const crossChainConfig: CrossChainConfig = {
-    chainsInfoOverride,
+    chainInfos,
     expireTimeSeconds: 3600,
     execTimeoutSeconds: 1000,
   };
 
-  const multichainClient = new MultichainClient(chainsInfoOverride.map((c) => c.publicClient));
+  const multichainClient = new MultichainClient(chainInfos.map((c) => c.publicClient));
 
   return { crossChainConfig, multichainClient };
 }

@@ -1,5 +1,7 @@
 import { Chain, LocalAccount, maxUint256 } from 'viem';
-import { CrossChainConfig, CrossChainSdk, MultichainClient, MultichainToken } from 'chain-abstraction';
+
+import { CrossChainConfig, CrossChainSdk, MultichainClient, MultichainToken } from '@eil-protocol/sdk';
+import { MultiChainSmartAccount } from '@eil-protocol/accounts';
 
 import {
   InputAsset,
@@ -20,8 +22,6 @@ import {
   ExecutionStatus,
 } from '../types';
 
-import { MultiChainSmartAccount } from 'chain-abstraction';
-
 import { AssetManager } from './AssetManager';
 import { ActionManager } from './ActionManager';
 import { ExecutionEngine } from './ExecutionEngine';
@@ -32,22 +32,12 @@ import { TokenManager } from './tokens/TokenManager';
 import { ExecutionGraphBuilder } from './graph/ExecutionGraphBuilder';
 import { ProtocolActionBuilder } from './actionBuilders/ProtocolActionBuilder';
 
-import {
-  MultichainAavePool,
-  MultichainBeefy,
-  MultichainEigen,
-  MultichainLido,
-  MultichainMorpho,
-  MultichainOdos,
-  MultichainPendle,
-  MultichainWeth,
-  OdosSwapAction,
-} from '../protocols';
+import { MultichainAavePool, MultichainEigen, MultichainLido, MultichainOdos, MultichainPendle, MultichainWeth, OdosSwapAction } from '../protocols';
 
 /* Only for local testing */
 import { ChainDeployment } from './config/ChainDeployment';
 
-import { ApproveAction } from 'chain-abstraction';
+import { ApproveAction } from '@eil-protocol/sdk';
 import { SupportedProtocols } from './enums/SupportedProtocols';
 import { createCrossChainConfig } from './utils/MultiChainUtils';
 import { isNativeToken } from './utils/isNativeToken';
@@ -110,16 +100,13 @@ export class StitchSDK {
   private async initialize(owner: LocalAccount): Promise<void> {
     // Create account
     try {
-      const chainAccounts = await Promise.all(
-        Object.values(this.deployments).map((deployment) => deployment.getSimpleSmartAccount(owner, deployment.entryPoint)),
-      );
-      this.account = new MultiChainSmartAccount(owner, chainAccounts);
+      this.crossChainSdk = new CrossChainSdk(this.crossChainConfig);
 
-      this.crossChainSdk = new CrossChainSdk(this.account, this.crossChainConfig);
+      this.account = await MultiChainSmartAccount.create(owner, this.crossChainSdk);
 
       this.swapManager = new SwapManager(this.crossChainSdk);
       this.tokenManager = new TokenManager(this.multichainClient, this.crossChainSdk);
-      this.executionEngine = new ExecutionEngine(this.crossChainSdk, this.protocolActionBuilder, this.tokenManager);
+      this.executionEngine = new ExecutionEngine(this.crossChainSdk, this.account, this.protocolActionBuilder, this.tokenManager);
     } catch (error) {
       throw new Error(`Failed to initialize SDK: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
@@ -446,11 +433,11 @@ export class StitchSDK {
 
   // Only for local testing
   public async userMint(): Promise<void> {
-    await this.tokenManager.userMint(this.deployments);
+    await this.tokenManager.userMint(this.account);
   }
 
   // Only for local testing
   public async paymasterMint(): Promise<void> {
-    await this.tokenManager.paymasterMint(this.deployments);
+    await this.tokenManager.paymasterMint(this.account);
   }
 }

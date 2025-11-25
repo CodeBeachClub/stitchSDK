@@ -1,4 +1,4 @@
-import { MultichainContract, MultichainClient, type AddressPerChain } from 'chain-abstraction';
+import { MultichainContract, MultichainClient, type AddressPerChain } from '@eil-protocol/sdk';
 import { TENDERIZE_ADDRESSES } from '../addresses';
 import { TENDERIZE_ABI } from './abi';
 

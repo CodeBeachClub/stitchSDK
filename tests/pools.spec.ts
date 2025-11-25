@@ -1,20 +1,19 @@
 import { describe, beforeAll, it, expect } from 'vitest';
 import { formatUnits, maxUint256 } from 'viem';
-import { ApproveAction, CrossChainSdk, debugSetTokenAmount, MultiChainSmartAccount, MultichainToken } from 'chain-abstraction';
-
-import { fund } from 'chain-abstraction/dist/src/sdk/testnet';
+import { ApproveAction, CrossChainSdk, debugSetTokenAmount, MultichainToken, fund, MultichainClient } from '@eil-protocol/sdk';
+import { MultiChainSmartAccount } from '@eil-protocol/accounts';
 
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { toSimpleSmartAccount } from 'permissionless/accounts';
 
 import { executeWithLogs, MultichainUniswapFactory, MultichainUniswapRouter, UniswapAddLiquidityAction } from '../src';
+
+import { crossChainConfig } from './config/deployment';
 import { ARB, BASE, ETH, OPT } from './config/chains';
 import { USDC_ADDRESSES, USDT_ADDRESSES } from './config/token';
 
-import { accountFactoryAddress, clientArb, clientBase, clientEth, clientOpt, entryPoint, multichain, crossChainConfig } from './config/deployment';
-
 describe('Pool Supply Actions', () => {
   let sdk: CrossChainSdk;
+  let multichainClient: MultichainClient;
   let account: MultiChainSmartAccount;
 
   let USDC: MultichainToken;
@@ -25,28 +24,24 @@ describe('Pool Supply Actions', () => {
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
 
-    USDC = new MultichainToken(multichain, USDC_ADDRESSES);
-    USDT = new MultichainToken(multichain, USDT_ADDRESSES);
+    sdk = new CrossChainSdk(crossChainConfig);
 
-    uniswapFactory = new MultichainUniswapFactory(multichain);
-    uniswapRouter = new MultichainUniswapRouter(multichain);
+    account = await MultiChainSmartAccount.create(owner, sdk);
+    multichainClient = sdk.networkEnv.chains;
 
-    const accounts = await Promise.all([
-      toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientOpt, entryPoint, factoryAddress: accountFactoryAddress }),
-    ]);
+    USDC = sdk.createToken('USDC', USDC_ADDRESSES);
+    USDT = sdk.createToken('USDT', USDT_ADDRESSES);
 
-    account = new MultiChainSmartAccount(owner, accounts);
+    uniswapFactory = new MultichainUniswapFactory(multichainClient);
+    uniswapRouter = new MultichainUniswapRouter(multichainClient);
 
-    sdk = new CrossChainSdk(account, crossChainConfig);
+    account = await MultiChainSmartAccount.create(owner, sdk);
 
     // TEMP: fund the source chain account with a bit of ETH for the first op
-    const ethClientWrapper = sdk.config.chains.on(ETH);
-    const arbClientWrapper = sdk.config.chains.on(ARB);
-    const baseClientWrapper = sdk.config.chains.on(BASE);
-    const optClientWrapper = sdk.config.chains.on(OPT);
+    const ethClientWrapper = sdk.networkEnv.chains.clientOn(ETH);
+    const arbClientWrapper = sdk.networkEnv.chains.clientOn(ARB);
+    const baseClientWrapper = sdk.networkEnv.chains.clientOn(BASE);
+    const optClientWrapper = sdk.networkEnv.chains.clientOn(OPT);
 
     await Promise.all([
       fund(ethClientWrapper, account.addressOn(ETH), 1000000000000000000n),
@@ -68,7 +63,7 @@ describe('Pool Supply Actions', () => {
   describe('V2UniswapAddLiquidityAction', () => {
     it('addLiquidity', async () => {
       const builder = sdk.createBuilder();
-      const onBehalf = sdk.account.addressOn(BASE);
+      const onBehalf = account.addressOn(BASE);
 
       const amountADesired = 200000n;
       const amountBDesired = 100000n;
@@ -77,7 +72,7 @@ describe('Pool Supply Actions', () => {
       const [balanceUsdcBefore, balanceUsdtBefore] = await Promise.all([USDC.balanceOf(BASE, onBehalf), USDT.balanceOf(BASE, onBehalf)]);
 
       builder
-        .createBatch(BASE)
+        .startBatch(BASE)
         .addAction(
           new ApproveAction({
             token: USDC,
@@ -107,7 +102,7 @@ describe('Pool Supply Actions', () => {
           ),
         );
 
-      const exec = await builder.buildAndSign();
+      const exec = await builder.useAccount(account).buildAndSign();
       await executeWithLogs(exec);
 
       const [balanceUsdcAfter, balanceUsdtAfter] = await Promise.all([USDC.balanceOf(BASE, onBehalf), USDT.balanceOf(BASE, onBehalf)]);
@@ -118,7 +113,7 @@ describe('Pool Supply Actions', () => {
 
     it('cross-chain + addLiquidity', async () => {
       const builder = sdk.createBuilder();
-      const onBehalf = sdk.account.addressOn(ETH);
+      const onBehalf = account.addressOn(ETH);
 
       const amountADesired = 400000n;
       const amountBDesired = 300000n;
@@ -126,18 +121,20 @@ describe('Pool Supply Actions', () => {
 
       const [balanceUsdcBefore, balanceUsdtBefore] = await Promise.all([USDC.balanceOf(ARB, onBehalf), USDT.balanceOf(BASE, onBehalf)]);
 
-      builder.createBatch(ARB).addVoucherRequest({
+      builder.startBatch(ARB).addVoucherRequest({
+        ref: 'usdc-arb-req-id',
         tokens: [{ token: USDC, amount: amountADesired }],
         destinationChainId: ETH,
       });
 
-      builder.createBatch(BASE).addVoucherRequest({
+      builder.startBatch(BASE).addVoucherRequest({
+        ref: 'usdt-arb-req-id',
         tokens: [{ token: USDT, amount: amountBDesired }],
         destinationChainId: ETH,
       });
 
       builder
-        .createBatch(ETH)
+        .startBatch(ETH)
         .useAllVouchers()
         .addAction(
           new ApproveAction({
@@ -168,7 +165,7 @@ describe('Pool Supply Actions', () => {
           ),
         );
 
-      const exec = await builder.buildAndSign();
+      const exec = await builder.useAccount(account).buildAndSign();
       await executeWithLogs(exec);
 
       const [balanceUsdcAfter, balanceUsdtAfter] = await Promise.all([USDC.balanceOf(ARB, onBehalf), USDT.balanceOf(BASE, onBehalf)]);

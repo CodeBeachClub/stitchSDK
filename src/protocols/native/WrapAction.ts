@@ -1,4 +1,4 @@
-import { BaseAction, BatchBuilder, MultichainContract, RuntimeVar } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, MultichainContract, RuntimeVar } from '@eil-protocol/sdk';
 
 export class WrapAction implements BaseAction {
   constructor(

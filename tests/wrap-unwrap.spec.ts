@@ -1,20 +1,19 @@
 import { describe, beforeAll, it, expect } from 'vitest';
 import { formatUnits } from 'viem';
-import { CrossChainSdk, debugSetTokenAmount, MultiChainSmartAccount, MultichainToken } from 'chain-abstraction';
-
-import { fund } from 'chain-abstraction/dist/src/sdk/testnet';
+import { CrossChainSdk, debugSetTokenAmount, MultichainToken, fund, MultichainClient } from '@eil-protocol/sdk';
+import { MultiChainSmartAccount } from '@eil-protocol/accounts';
 
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { toSimpleSmartAccount } from 'permissionless/accounts';
 
 import { MultichainLido, MultichainWeth, LidoSupplyAction, WrapAction, UnwrapAction, executeWithLogs } from '../src';
+
+import { crossChainConfig } from './config/deployment';
 import { ARB, BASE, ETH, OPT } from './config/chains';
 import { WETH_ADDRESSES } from './config/token';
 
-import { accountFactoryAddress, clientArb, clientBase, clientEth, clientOpt, crossChainConfig, entryPoint, multichain } from './config/deployment';
-
 describe('Wrap/Unwrap Actions', () => {
   let sdk: CrossChainSdk;
+  let multichainClient: MultichainClient;
   let account: MultiChainSmartAccount;
 
   let WETH: MultichainToken;
@@ -25,27 +24,21 @@ describe('Wrap/Unwrap Actions', () => {
   beforeAll(async () => {
     const owner = privateKeyToAccount(generatePrivateKey());
 
-    WETH = new MultichainToken(multichain, WETH_ADDRESSES);
+    sdk = new CrossChainSdk(crossChainConfig);
 
-    lido = new MultichainLido(multichain);
-    weth = new MultichainWeth(multichain);
+    account = await MultiChainSmartAccount.create(owner, sdk);
+    multichainClient = sdk.networkEnv.chains;
 
-    const accounts = await Promise.all([
-      toSimpleSmartAccount({ owner, client: clientArb, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientEth, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientBase, entryPoint, factoryAddress: accountFactoryAddress }),
-      toSimpleSmartAccount({ owner, client: clientOpt, entryPoint, factoryAddress: accountFactoryAddress }),
-    ]);
+    WETH = sdk.createToken('WETH', WETH_ADDRESSES);
 
-    account = new MultiChainSmartAccount(owner, accounts);
-
-    sdk = new CrossChainSdk(account, crossChainConfig);
+    lido = new MultichainLido(multichainClient);
+    weth = new MultichainWeth(multichainClient);
 
     // TEMP: fund the source chain account with a bit of ETH for the first op
-    const ethClientWrapper = sdk.config.chains.on(ETH);
-    const arbClientWrapper = sdk.config.chains.on(ARB);
-    const baseClientWrapper = sdk.config.chains.on(BASE);
-    const optClientWrapper = sdk.config.chains.on(OPT);
+    const ethClientWrapper = sdk.networkEnv.chains.clientOn(ETH);
+    const arbClientWrapper = sdk.networkEnv.chains.clientOn(ARB);
+    const baseClientWrapper = sdk.networkEnv.chains.clientOn(BASE);
+    const optClientWrapper = sdk.networkEnv.chains.clientOn(OPT);
 
     await Promise.all([
       fund(ethClientWrapper, account.addressOn(ETH), 1000000000000000000n),
@@ -59,7 +52,7 @@ describe('Wrap/Unwrap Actions', () => {
         const tokenAddress = token.deployments.get(chainId);
         if (!tokenAddress) continue;
 
-        const clientWrapper = sdk.config.chains.on(chainId);
+        const clientWrapper = sdk.networkEnv.chains.clientOn(chainId);
         await debugSetTokenAmount(clientWrapper, token, account, 10000000000000000000n);
       }
     }
@@ -68,15 +61,15 @@ describe('Wrap/Unwrap Actions', () => {
   describe('WrapAndUnwrapAction', () => {
     it('wrap action', async () => {
       const builder = sdk.createBuilder();
-      const onBehalf = sdk.account.addressOn(ETH);
+      const onBehalf = account.addressOn(ETH);
 
       const depositAmount = 1000000000000004n;
 
       const beforeBalance = await WETH.balanceOf(ETH, onBehalf);
 
-      builder.createBatch(ETH).addAction(new WrapAction(weth, depositAmount));
+      builder.startBatch(ETH).addAction(new WrapAction(weth, depositAmount));
 
-      const exec = await builder.buildAndSign();
+      const exec = await builder.useAccount(account).buildAndSign();
       await executeWithLogs(exec);
 
       const afterBalance = await WETH.balanceOf(ETH, onBehalf);
@@ -86,15 +79,16 @@ describe('Wrap/Unwrap Actions', () => {
 
     it('unwrap action', async () => {
       const builder = sdk.createBuilder();
-      const onBehalf = sdk.account.addressOn(ETH);
+      const clientEth = sdk.networkEnv.chains.clientOn(ETH);
+      const onBehalf = account.addressOn(ETH);
 
       const depositAmount = 1000000000000022n;
 
       const beforeBalance = await clientEth.getBalance({ address: onBehalf });
 
-      builder.createBatch(ETH).addAction(new UnwrapAction(weth, depositAmount));
+      builder.startBatch(ETH).addAction(new UnwrapAction(weth, depositAmount));
 
-      const exec = await builder.buildAndSign();
+      const exec = await builder.useAccount(account).buildAndSign();
       await executeWithLogs(exec);
 
       const afterBalance = await clientEth.getBalance({ address: onBehalf });
@@ -104,23 +98,24 @@ describe('Wrap/Unwrap Actions', () => {
 
     it('wrap + unwrap + cross-chain + deposit', async () => {
       const builder = sdk.createBuilder();
-      const onBehalf = sdk.account.addressOn(ETH);
+      const onBehalf = account.addressOn(ETH);
 
       const depositAmount = 1000000000000004n;
 
       const beforeBalance = await WETH.balanceOf(ETH, onBehalf);
 
       builder
-        .createBatch(ARB)
+        .startBatch(ARB)
         .addAction(new WrapAction(weth, depositAmount))
         .addVoucherRequest({
+          ref: 'weth-arb-ref-id',
           tokens: [{ token: WETH, amount: depositAmount }],
           destinationChainId: ETH,
         });
 
-      builder.createBatch(ETH).useAllVouchers().addAction(new UnwrapAction(weth, depositAmount)).addAction(new LidoSupplyAction(lido, depositAmount));
+      builder.startBatch(ETH).useAllVouchers().addAction(new UnwrapAction(weth, depositAmount)).addAction(new LidoSupplyAction(lido, depositAmount));
 
-      const exec = await builder.buildAndSign();
+      const exec = await builder.useAccount(account).buildAndSign();
       await executeWithLogs(exec);
 
       const afterBalance = await WETH.balanceOf(ETH, onBehalf);

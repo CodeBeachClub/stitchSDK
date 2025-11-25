@@ -1,5 +1,5 @@
 import { type Address } from 'viem';
-import { BaseAction, BatchBuilder, RuntimeVar, prepareCallWithRuntimeVars } from 'chain-abstraction';
+import { BaseAction, BatchBuilder, RuntimeVar, prepareCallWithRuntimeVars } from '@eil-protocol/sdk';
 import { MultichainUniswapRouter } from './MultichainUniswapRouter';
 import { MultichainUniswapFactory } from './MultichainUniswapFactory';
 

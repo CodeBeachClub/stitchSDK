@@ -1,4 +1,4 @@
-import { MultichainContract, MultichainClient } from 'chain-abstraction';
+import { MultichainContract, MultichainClient } from '@eil-protocol/sdk';
 import { WETH_ADDRESSES } from '../addresses';
 import { WETH_ABI } from './abi';
 
